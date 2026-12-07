@@ -1,0 +1,271 @@
+/* 경기 여행 가이드 - 디자인 파일입니다. 색은 맨 위 변수에 모아 두고, 다크 모드는 변수만 바꿉니다. */
+
+:root { /* 밝은 화면의 색과 크기 변수입니다. */
+  --bg: #f6f8f7; /* 페이지 바탕색입니다. */
+  --surface: #ffffff; /* 카드 바탕색입니다. */
+  --surface-2: #eef3f1; /* 버튼·빈 그림 바탕색입니다. */
+  --text: #17211f; /* 기본 글자색입니다. */
+  --muted: #5b6965; /* 흐린 글자색입니다. */
+  --line: #dde5e2; /* 테두리색입니다. */
+  --brand: #0f766e; /* 대표색(청록)입니다. */
+  --brand-strong: #0b5c56; /* 대표색 진한 버전입니다. */
+  --brand-soft: #d9f0ec; /* 대표색 옅은 버전입니다. */
+  --accent: #f59e0b; /* 강조색(주황)입니다. */
+  --hot: #dc2626; /* 마감 임박 표시색입니다. */
+  --shadow: 0 1px 2px rgb(16 24 22 / 6%), 0 8px 24px rgb(16 24 22 / 8%); /* 카드 그림자입니다. */
+  --radius: 16px; /* 카드 모서리 둥글기입니다. */
+  --max: 1180px; /* 본문 최대 폭입니다. */
+  --header-h: 60px; /* 위쪽 메뉴 높이입니다. */
+  color-scheme: light; /* 입력칸·스크롤바를 밝은 모양으로 그립니다. */
+} /* 밝은 화면 변수를 마칩니다. */
+
+:root[data-theme="dark"] { /* 다크 모드(🌙 버튼 또는 기기 설정)일 때 어두운 화면 색으로 바꿉니다. */
+    color-scheme: dark; /* 입력칸·스크롤바도 어두운 모양으로 그립니다. */
+    --bg: #0e1413; /* 어두운 바탕색입니다. */
+    --surface: #161e1c; /* 어두운 카드색입니다. */
+    --surface-2: #1f2a27; /* 어두운 버튼 바탕색입니다. */
+    --text: #e8efed; /* 밝은 글자색입니다. */
+    --muted: #9fb0ab; /* 흐린 글자색입니다. */
+    --line: #2a3734; /* 어두운 테두리색입니다. */
+    --brand: #2dd4bf; /* 밝은 청록입니다. (어두운 바탕에서 잘 보이게) */
+    --brand-strong: #5eead4; /* 더 밝은 청록입니다. */
+    --brand-soft: #123c37; /* 어두운 옅은 청록입니다. */
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%); /* 어두운 화면 그림자입니다. */
+} /* 어두운 화면 변수를 마칩니다. */
+
+* { box-sizing: border-box; } /* 테두리·여백을 폭 안에 포함해서 계산합니다. */
+[hidden] { display: none !important; } /* hidden 속성이 있으면 꼭 숨깁니다. */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 12px); } /* 구역 이동을 부드럽게 하고, 메뉴에 가리지 않게 합니다. */
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Pretendard", system-ui, -apple-system, "Malgun Gothic", sans-serif; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; } /* 기본 글꼴·색·줄바꿈입니다. */
+a { color: var(--brand); } /* 링크색입니다. */
+img { display: block; max-width: 100%; } /* 사진이 넘치지 않게 합니다. */
+button, input, select { font: inherit; color: inherit; } /* 입력 요소도 같은 글꼴을 씁니다. */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } /* 키보드로 이동할 때 위치가 잘 보이게 합니다. */
+
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 14px; border-radius: 10px; background: var(--brand); color: #fff; } /* 평소에는 숨어 있는 건너뛰기 링크입니다. */
+.skip-link:focus { top: 12px; } /* 키보드로 가면 보입니다. */
+
+.top-bar { position: sticky; top: 0; z-index: 20; height: var(--header-h); background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid var(--line); } /* 스크롤해도 위에 붙어 있는 반투명 메뉴 줄입니다. */
+.top-inner { max-width: var(--max); height: 100%; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 20px; } /* 로고와 메뉴를 한 줄로 놓습니다. */
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.1rem; color: var(--text); text-decoration: none; white-space: nowrap; } /* 로고 글자입니다. */
+.logo-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brand-soft); } /* 로고 그림 상자입니다. */
+.main-nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; } /* 메뉴 링크 줄입니다. (좁으면 옆으로 밀어서 봅니다) */
+.main-nav::-webkit-scrollbar { display: none; } /* 메뉴 스크롤바를 숨깁니다. */
+.main-nav a { padding: 8px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; transition: background 0.2s, color 0.2s; } /* 메뉴 링크 모양입니다. */
+.main-nav a:hover, .main-nav a.active { background: var(--brand-soft); color: var(--brand-strong); } /* 마우스를 올리거나 현재 구역이면 강조합니다. */
+.menu-toggle { display: none; } /* 햄버거 버튼은 PC에서 숨깁니다. */
+.theme-toggle { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 1.1rem; line-height: 1; cursor: pointer; transition: background 0.2s, transform 0.15s; } /* 🌙/☀️ 다크 모드 버튼입니다. */
+.theme-toggle:hover { background: var(--surface-2); } /* 마우스를 올리면 살짝 진해집니다. */
+.theme-toggle:active { transform: scale(0.92); } /* 누르면 살짝 작아집니다. */
+
+@media (min-width: 768px) and (max-width: 1023px) { /* 태블릿 폭에서는 메뉴 6개와 🌙 버튼이 한 줄에 들어가게 */
+  .top-inner { gap: 12px; } /* 로고·메뉴·버튼 사이를 좁힙니다. */
+  .main-nav a { padding: 8px 9px; font-size: 0.9rem; } /* 메뉴 글자와 여백을 조금 줄입니다. */
+} /* 태블릿 메뉴를 마칩니다. */
+
+@media (max-width: 767px) { /* 휴대폰에서는 햄버거 메뉴로 바꿉니다. */
+  .top-inner { position: relative; gap: 8px; } /* 로고는 왼쪽, 🌙·☰ 버튼은 오른쪽에 둡니다. */
+  .theme-toggle { margin-left: auto; width: 44px; height: 44px; } /* 🌙 버튼을 오른쪽으로 밀고, 손가락으로 누르기 좋게 키웁니다. */
+  .menu-toggle { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; } /* ☰ 버튼 모양입니다. (손가락으로 누르기 좋게 44px) */
+  .menu-toggle span { display: block; height: 2px; border-radius: 2px; background: var(--text); transition: transform 0.25s, opacity 0.2s; } /* 세 줄 하나하나입니다. */
+  .menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); } /* 열리면 첫 줄을 돌려 ✕를 만듭니다. */
+  .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; } /* 가운데 줄은 숨깁니다. */
+  .menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); } /* 셋째 줄을 반대로 돌립니다. */
+  .main-nav { position: absolute; top: calc(100% + 1px); left: 0; right: 0; display: none; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 0; padding: 12px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 16px 30px rgb(0 0 0 / 18%); overflow: visible; } /* 메뉴 판은 평소에 숨기고, 열리면 헤더 아래에 2열로 펼칩니다. */
+  .main-nav.open { display: grid; animation: menu-drop 0.2s ease-out; } /* open이 붙으면 보입니다. */
+  .main-nav a { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 1rem; text-align: center; } /* 메뉴 링크를 누르기 좋은 큰 버튼으로 만듭니다. */
+} /* 휴대폰 메뉴를 마칩니다. */
+@keyframes menu-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } } /* 메뉴 판이 위에서 살짝 내려오는 움직임입니다. */
+
+.hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(1200px 500px at 85% -10%, #34d399 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #0ea5e9 0%, transparent 55%), linear-gradient(135deg, #0f766e, #134e4a 60%, #1e3a5f); } /* 청록·하늘색이 섞인 첫 화면 배경입니다. */
+.hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 90px; background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 12%)); pointer-events: none; } /* 아래쪽을 살짝 어둡게 해서 깊이감을 줍니다. */
+.hero-inner { position: relative; z-index: 1; max-width: var(--max); margin: 0 auto; padding: 56px 20px 40px; } /* 첫 화면 내용 상자입니다. */
+.hero-kicker { display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: 999px; background: rgb(255 255 255 / 16%); font-size: 0.9rem; font-weight: 600; } /* 작은 설명 꼬리표입니다. */
+.hero h1 { margin: 0; font-size: clamp(1.8rem, 4.6vw, 3rem); line-height: 1.25; letter-spacing: -0.02em; } /* 큰 제목입니다. (화면 폭에 맞춰 크기가 바뀝니다) */
+.hero .accent { color: #fde68a; } /* 제목 속 "경기도"를 노란색으로 강조합니다. */
+.hero-desc { margin: 12px 0 28px; font-size: 1.05rem; opacity: 0.92; } /* 제목 아래 설명입니다. */
+
+.finder { display: flex; gap: 10px; align-items: flex-end; padding: 12px; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 18px 40px rgb(0 0 0 / 25%); max-width: 820px; } /* 지역·검색어 찾기 상자입니다. */
+.finder-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; } /* 이름표와 입력칸을 세로로 놓습니다. */
+.finder-field.grow { flex: 1; } /* 검색어 칸은 남는 폭을 다 씁니다. */
+.finder-label { padding-left: 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); } /* 칸 이름표입니다. */
+.finder select, .finder input { height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); min-width: 0; width: 100%; } /* 고르기·입력칸 모양입니다. */
+.finder select { min-width: 150px; cursor: pointer; } /* 지역 고르기 칸은 최소 폭을 둡니다. */
+.finder input:focus, .finder select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); } /* 입력 중인 칸을 강조합니다. */
+.finder-button { height: 48px; padding: 0 26px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s; } /* 찾기 버튼입니다. */
+.finder-button:hover { background: var(--brand-strong); } /* 마우스를 올리면 진해집니다. */
+.finder-button:active { transform: scale(0.97); } /* 누르면 살짝 작아집니다. */
+[data-theme="dark"] .finder-button { color: #06201d; } /* 다크 모드에서는 밝은 버튼에 어두운 글자를 씁니다. */
+
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; } /* 날씨와 요약 숫자 줄입니다. */
+.weather { margin: 0; padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / 14%); font-size: 0.95rem; } /* 날씨 알약 모양입니다. */
+.weather a { color: #bbf7d0; font-size: 0.8rem; white-space: nowrap; } /* 날씨 출처 링크입니다. */
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; } /* 요약 숫자 칸들입니다. */
+.stats a { display: flex; align-items: baseline; gap: 6px; padding: 8px 14px; border-radius: 12px; background: rgb(255 255 255 / 12%); color: #fff; text-decoration: none; transition: background 0.2s; } /* 숫자 한 칸 모양입니다. (누르면 그 구역으로 이동) */
+.stats a:hover { background: rgb(255 255 255 / 22%); } /* 마우스를 올리면 밝아집니다. */
+.stats strong { font-size: 1.25rem; } /* 숫자를 크게 보여 줍니다. */
+.stats span:last-child { font-size: 0.85rem; opacity: 0.85; } /* 숫자 이름은 작게 보여 줍니다. */
+
+.notice-bar { max-width: var(--max); margin: 16px auto 0; padding: 12px 16px; border-radius: 12px; background: #fef3c7; color: #78350f; font-weight: 600; } /* 키·연결 오류 안내 줄입니다. */
+
+main { max-width: var(--max); margin: 0 auto; padding: 0 20px; } /* 본문 폭과 양옆 여백입니다. */
+.section { padding: 48px 0 8px; } /* 구역 사이 간격입니다. */
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; } /* 구역 제목 줄입니다. */
+.section-head h2 { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.7rem); letter-spacing: -0.01em; } /* 구역 제목입니다. */
+.section-desc { margin: 4px 0 0; color: var(--muted); } /* 구역 설명입니다. */
+
+.tabs { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--surface-2); } /* 탭 묶음입니다. */
+.tab { padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; } /* 탭 버튼입니다. */
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); } /* 고른 탭을 강조합니다. */
+
+.chips { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; } /* 종류 버튼 줄입니다. (좁으면 옆으로 밀어서 봅니다) */
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 600; cursor: pointer; transition: border-color 0.2s, background 0.2s; } /* 종류 버튼 모양입니다. */
+.chip:hover { border-color: var(--brand); } /* 마우스를 올리면 테두리를 강조합니다. */
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; } /* 고른 버튼은 대표색으로 칠합니다. */
+[data-theme="dark"] .chip[aria-pressed="true"] { color: #06201d; } /* 다크 모드에서는 어두운 글자를 씁니다. */
+.chip-count { font-size: 0.8rem; opacity: 0.75; } /* 버튼 속 개수입니다. */
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; } /* 카드를 폭에 맞춰 여러 줄로 놓습니다. */
+.card { position: relative; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; } /* 카드 모양입니다. */
+.card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(16 24 22 / 8%), 0 16px 36px rgb(16 24 22 / 14%); } /* 마우스를 올리면 살짝 떠오릅니다. */
+.card-button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; } /* 카드 전체를 누를 수 있는 버튼입니다. */
+.card-media { aspect-ratio: 4 / 3; background: var(--surface-2); overflow: hidden; } /* 사진 칸입니다. (가로 4 : 세로 3) */
+.card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; } /* 사진을 칸에 꽉 채웁니다. */
+.card:hover .card-media img { transform: scale(1.05); } /* 마우스를 올리면 사진이 살짝 커집니다. */
+.card-media.placeholder { display: grid; place-items: center; font-size: 3rem; background: linear-gradient(135deg, var(--brand-soft), var(--surface-2)); } /* 사진이 없을 때 그림을 가운데 놓습니다. */
+.event-card .card-media { aspect-ratio: 3 / 4; } /* 행사 카드는 포스터 비율(세로로 긴)로 보여 줍니다. */
+.card-body { padding: 14px 16px 16px; } /* 카드 글 부분입니다. */
+.card-tag { margin: 0 0 4px; color: var(--brand); font-size: 0.85rem; font-weight: 700; } /* 분류 글자입니다. */
+.card-title { margin: 0; font-size: 1.05rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 이름은 두 줄까지만 보여 줍니다. */
+.card-sub { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; } /* 카드 아래 작은 정보입니다. */
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 한 줄로 자르고 …을 붙입니다. */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: 0.78rem; font-weight: 700; } /* 작은 꼬리표입니다. */
+.card-badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(15 23 42 / 78%); color: #fff; font-size: 0.8rem; font-weight: 700; backdrop-filter: blur(4px); } /* 사진 위 D-day 표시입니다. */
+.card-badge.hot { background: var(--hot); } /* 마감 임박이면 빨간색입니다. */
+
+.card-badge.star { background: rgb(180 83 9 / 92%); } /* 대표 명소 표시는 주황색입니다. */
+.card-media.placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } /* 사진 없음 그림과 글자를 세로로 놓습니다. */
+.card-media.placeholder small { font-size: 0.75rem; font-weight: 600; color: var(--muted); } /* "사진 없음" 글자입니다. */
+.card-media.tone-1 { background: linear-gradient(135deg, #dbeafe, #e0f2fe); } /* 펜션: 하늘색 배경입니다. */
+.card-media.tone-2 { background: linear-gradient(135deg, #fde68a, #fef3c7); } /* 한옥: 노란 배경입니다. */
+.card-media.tone-3 { background: linear-gradient(135deg, #bbf7d0, #dcfce7); } /* 캠핑: 초록 배경입니다. */
+.card-media.tone-4 { background: linear-gradient(135deg, #e9d5ff, #f3e8ff); } /* 호텔·리조트: 보라 배경입니다. */
+[data-theme="dark"] .card-media.tone-1 { background: linear-gradient(135deg, #1e3a5f, #172554); } /* 펜션: 어두운 파랑입니다. */
+[data-theme="dark"] .card-media.tone-2 { background: linear-gradient(135deg, #4a3a12, #3b2f0e); } /* 한옥: 어두운 노랑입니다. */
+[data-theme="dark"] .card-media.tone-3 { background: linear-gradient(135deg, #14532d, #123524); } /* 캠핑: 어두운 초록입니다. */
+[data-theme="dark"] .card-media.tone-4 { background: linear-gradient(135deg, #3b2160, #2e1a4a); } /* 호텔·리조트: 어두운 보라입니다. */
+.section-note { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); } /* 숙소 사진 안내 같은 작은 설명입니다. */
+
+.theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } /* 테마 카드 8개를 4칸씩 두 줄로 놓습니다. */
+.theme-card.random-card { background: linear-gradient(135deg, #c2410c, #7c2d12); color: #fff; } /* 무작위 추천 카드는 진한 주황 배경입니다. (흰 글자가 잘 보이게) */
+.theme-card.random-card .theme-text { padding: 14px; } /* 무작위 카드 글자 여백입니다. */
+.theme-card { position: relative; display: flex; align-items: flex-end; min-height: 150px; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); color: #fff; text-align: left; cursor: pointer; box-shadow: var(--shadow); transition: transform 0.2s, box-shadow 0.2s; } /* 사진 위에 글자가 있는 테마 카드입니다. */
+.theme-card:hover:not(:disabled) { transform: translateY(-3px); } /* 마우스를 올리면 살짝 떠오릅니다. */
+.theme-card:disabled { cursor: not-allowed; opacity: 0.45; } /* 장소가 없는 테마는 흐리게 합니다. */
+.theme-card[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent), var(--shadow); } /* 고른 테마는 주황 테두리를 둘러 줍니다. */
+.theme-bg { position: absolute; inset: 0; } /* 배경 사진 자리입니다. */
+.theme-bg img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; } /* 사진을 꽉 채웁니다. */
+.theme-card:hover .theme-bg img { transform: scale(1.06); } /* 마우스를 올리면 사진이 살짝 커집니다. */
+.theme-bg.placeholder { display: grid; place-items: center; font-size: 3rem; background: linear-gradient(135deg, #0f766e, #1e3a5f); } /* 사진이 없으면 청록 배경에 그림을 넣습니다. */
+.theme-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 78%), rgb(0 0 0 / 10%) 70%); } /* 글자가 잘 보이게 아래를 어둡게 합니다. */
+.theme-text { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; } /* 테마 글자 묶음입니다. */
+.theme-emoji { font-size: 1.4rem; } /* 테마 그림입니다. */
+.theme-text strong { font-size: 1.05rem; } /* 테마 이름입니다. */
+.theme-text small { font-size: 0.8rem; opacity: 0.9; } /* 테마 설명과 개수입니다. */
+.theme-pick { position: absolute; top: 10px; left: 10px; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #1f1300; font-size: 0.75rem; font-weight: 800; } /* 날씨 추천 표시입니다. */
+.theme-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-strong); } /* 고른 테마 표시 줄입니다. */
+.theme-bar .chip { color: var(--text); } /* 테마 해제 버튼 글자색입니다. */
+.photo-toggle { align-self: flex-end; } /* 제목 줄 오른쪽 아래에 맞춥니다. */
+.empty .action.primary { margin-top: 4px; } /* 안내 상자 속 버튼 간격입니다. */
+
+.skeleton { pointer-events: none; } /* 불러오는 중 카드는 누를 수 없습니다. */
+.skeleton .card-media, .skeleton span { background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; } /* 반짝이며 지나가는 빈 칸입니다. */
+.skeleton span { display: block; height: 14px; margin-bottom: 10px; border-radius: 6px; } /* 빈 글자 줄입니다. */
+.skeleton span:last-child { width: 60%; } /* 두 번째 줄은 짧게 합니다. */
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } } /* 반짝임 움직임입니다. */
+
+.empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; } /* 결과 없음·오류 안내 상자입니다. */
+.empty p { margin: 0; max-width: 520px; } /* 안내 글자 폭을 제한합니다. */
+.empty-emoji { font-size: 2.2rem; } /* 안내 그림입니다. */
+
+.more-row { display: flex; justify-content: center; margin-top: 20px; } /* 더 보기 버튼 줄입니다. */
+.more-button { padding: 12px 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; cursor: pointer; transition: border-color 0.2s, color 0.2s; } /* 더 보기 버튼입니다. */
+.more-button:hover { border-color: var(--brand); color: var(--brand); } /* 마우스를 올리면 강조합니다. */
+
+.tour-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; } /* 시티투어 카드 목록입니다. */
+.tour-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); } /* 시티투어 카드입니다. */
+.tour-head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } /* 시·군과 코스 이름입니다. */
+.tour-head h3 { margin: 0; font-size: 1.1rem; } /* 코스 이름입니다. */
+.tour-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; } /* 운행·요금·타는 곳 세 칸입니다. */
+.tour-info div { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); min-width: 0; } /* 정보 한 칸입니다. */
+.tour-info dt { font-size: 0.75rem; color: var(--muted); font-weight: 700; } /* 칸 이름입니다. */
+.tour-info dd { margin: 0; font-size: 0.9rem; font-weight: 600; } /* 칸 내용입니다. */
+.stops { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; } /* 코스 정류장 목록입니다. */
+.stops li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border-radius: 999px; border: 1px solid var(--line); font-size: 0.88rem; } /* 정류장 하나입니다. */
+.stop-no { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 0.75rem; font-weight: 800; flex: none; } /* 정류장 순서 번호입니다. */
+[data-theme="dark"] .stop-no { color: #06201d; } /* 다크 모드에서는 어두운 글자를 씁니다. */
+.tour-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; } /* 예약·전화 버튼 줄입니다. */
+
+.action { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 700; font-size: 0.92rem; text-decoration: none; cursor: pointer; transition: border-color 0.2s, background 0.2s; } /* 일반 버튼(링크) 모양입니다. */
+.action:hover { border-color: var(--brand); } /* 마우스를 올리면 강조합니다. */
+.action.primary { background: var(--brand); border-color: var(--brand); color: #fff; } /* 주요 버튼은 대표색으로 칠합니다. */
+.action.primary:hover { background: var(--brand-strong); } /* 마우스를 올리면 진해집니다. */
+[data-theme="dark"] .action.primary { color: #06201d; } /* 다크 모드에서는 어두운 글자를 씁니다. */
+
+.detail { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 30px 80px rgb(0 0 0 / 35%); overflow: auto; } /* 상세 정보 창입니다. */
+.detail::backdrop { background: rgb(8 15 14 / 55%); backdrop-filter: blur(3px); } /* 창 뒤 배경을 어둡게 합니다. */
+.detail[open] { animation: pop 0.22s ease-out; } /* 열릴 때 살짝 튀어나옵니다. */
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } } /* 튀어나오는 움직임입니다. */
+.detail-body { position: relative; } /* 닫기 버튼 위치 기준입니다. */
+.detail-close { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(15 23 42 / 65%); color: #fff; font-size: 1.1rem; cursor: pointer; } /* 닫기(✕) 버튼입니다. */
+.detail-media { aspect-ratio: 16 / 10; background: var(--surface-2); } /* 상세 사진 칸입니다. */
+.detail-media img { width: 100%; height: 100%; object-fit: cover; } /* 사진을 꽉 채웁니다. */
+.detail-media.placeholder { display: grid; place-items: center; font-size: 3rem; } /* 사진을 못 불러오면 그림을 보여 줍니다. */
+.detail-content { padding: 22px 24px 24px; } /* 상세 글 부분입니다. */
+.detail-content h2 { margin: 0 0 8px; padding-right: 36px; font-size: 1.4rem; line-height: 1.35; } /* 상세 제목입니다. (닫기 버튼과 겹치지 않게 오른쪽 여백) */
+.detail-media + .detail-content h2 { padding-right: 0; } /* 사진이 있으면 닫기 버튼이 사진 위에 있어서 여백이 필요 없습니다. */
+.detail-summary { margin: 0 0 12px; color: var(--muted); } /* 설명 글입니다. */
+.info-list { margin: 12px 0 18px; } /* 정보 목록입니다. */
+.info-row { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } /* 정보 한 줄(이름 | 내용)입니다. */
+.info-row dt { color: var(--muted); font-weight: 700; font-size: 0.9rem; } /* 정보 이름입니다. */
+.info-row dd { margin: 0; } /* 정보 내용입니다. */
+.detail-actions { display: flex; flex-wrap: wrap; gap: 8px; } /* 지도·길찾기 버튼 줄입니다. */
+.detail-source { margin: 16px 0 0; color: var(--muted); font-size: 0.8rem; } /* 데이터 출처입니다. */
+
+.footer { margin-top: 64px; padding: 32px 20px 40px; border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 0.88rem; text-align: center; } /* 아래 출처 영역입니다. */
+.footer p { max-width: var(--max); margin: 4px auto; } /* 출처 글자 폭을 맞춥니다. */
+.footer-note { margin-top: 10px !important; font-weight: 600; } /* 이용 안내 문구입니다. */
+
+@media (max-width: 900px) { /* 태블릿 크기 이하에서는 */
+  .hero-inner { padding: 40px 20px 32px; } /* 첫 화면 여백을 줄입니다. */
+  .hero-meta { flex-direction: column; align-items: flex-start; } /* 날씨와 숫자를 위아래로 놓습니다. */
+  .tour-list { grid-template-columns: 1fr; } /* 시티투어 카드를 한 줄에 하나씩 놓습니다. */
+} /* 태블릿 크기를 마칩니다. */
+
+@media (max-width: 640px) { /* 휴대폰 크기에서는 */
+  :root { --header-h: 54px; } /* 메뉴 줄을 조금 낮춥니다. */
+  .top-inner { gap: 10px; padding: 0 12px; } /* 메뉴 여백을 줄입니다. */
+  .hero-inner { padding: 32px 16px 28px; } /* 첫 화면 여백을 줄입니다. */
+  .finder { flex-direction: column; align-items: stretch; } /* 찾기 상자 칸을 세로로 쌓습니다. */
+  .finder select { min-width: 0; } /* 지역 칸 최소 폭을 없앱니다. */
+  main { padding: 0 16px; } /* 본문 양옆 여백을 16px로 줄입니다. */
+  .section { padding-top: 36px; } /* 구역 간격을 줄입니다. */
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } /* 카드를 두 줄씩 놓습니다. */
+  .card-body { padding: 10px 12px 12px; } /* 카드 글 여백을 줄입니다. */
+  .card-title { font-size: 0.95rem; } /* 카드 제목을 조금 작게 합니다. */
+  .card-sub, .card-tag { font-size: 0.8rem; } /* 카드 작은 글자를 줄입니다. */
+  .tour-info { grid-template-columns: 1fr; } /* 시티투어 정보를 세로로 쌓습니다. */
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* 테마 카드를 두 줄씩 놓습니다. */
+  .theme-card { min-height: 120px; } /* 테마 카드 높이를 줄입니다. */
+  .info-row { grid-template-columns: 1fr; gap: 2px; } /* 상세 정보 이름과 내용을 위아래로 놓습니다. */
+  .detail { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; } /* 상세 창을 아래에서 올라오는 판처럼 보여 줍니다. */
+} /* 휴대폰 크기를 마칩니다. */
+
+@media (max-width: 360px) { /* 아주 좁은 휴대폰(320px 등)에서는 */
+  .card-grid { grid-template-columns: 1fr; } /* 카드를 한 줄에 하나씩 놓습니다. */
+  .stats a { padding: 6px 10px; } /* 요약 칸을 작게 합니다. */
+} /* 아주 좁은 화면을 마칩니다. */
+
+@media (prefers-reduced-motion: reduce) { /* 움직임 줄이기를 켠 사용자에게는 */
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } /* 애니메이션을 끕니다. */
+} /* 움직임 줄이기를 마칩니다. */
