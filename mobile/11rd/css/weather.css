@@ -1,0 +1,244 @@
+/* 하루날씨 화면 디자인: 군더더기 없이 흰 카드와 날씨색 대표 카드 하나로 구성합니다. */
+:root { /* 페이지 전체에서 함께 쓰는 색과 모서리 값을 정합니다. */
+  color-scheme: light; /* 브라우저 기본 UI를 밝은 테마로 맞춥니다. */
+  font-family: "Pretendard", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 기기에 있는 한국어 글꼴을 순서대로 씁니다. */
+  --ink: #111827; /* 기본 글자색(거의 검정)입니다. */
+  --muted: #6b7280; /* 보조 설명 글자색(회색)입니다. */
+  --accent: #2563eb; /* 버튼과 링크에 쓰는 파란색입니다. */
+  --line: #e5e7eb; /* 카드와 입력창의 얇은 테두리색입니다. */
+  --surface: #ffffff; /* 카드 배경색입니다. */
+  --page: #f4f5f7; /* 페이지 배경색(아주 연한 회색)입니다. */
+  --radius: 20px; /* 카드 모서리 둥글기입니다. */
+} /* 공통 변수 정의를 마칩니다. */
+* { box-sizing: border-box; } /* 테두리와 여백을 너비 계산에 포함합니다. */
+[hidden] { display: none !important; } /* hidden 속성이 붙은 요소는 항상 숨깁니다. */
+body { /* 페이지 기본 배경과 글자를 정합니다. */
+  margin: 0; /* 브라우저 기본 바깥 여백을 없앱니다. */
+  min-height: 100vh; /* 내용이 적어도 화면 높이를 채웁니다. */
+  background: var(--page); /* 연한 회색 배경을 깝니다. */
+  color: var(--ink); /* 기본 글자색을 씁니다. */
+  line-height: 1.5; /* 줄 간격을 읽기 편하게 정합니다. */
+  word-break: keep-all; /* 한국어가 단어 중간에서 끊기지 않게 합니다. */
+} /* 기본 페이지 스타일을 마칩니다. */
+button, input { font: inherit; color: inherit; } /* 버튼과 입력창도 페이지 글꼴을 그대로 씁니다. */
+button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를 보여 줍니다. */
+a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
+:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; } /* 키보드로 이동할 때 현재 위치를 파란 테두리로 보여 줍니다. */
+.visually-hidden, .hour-description { /* 화면에서는 숨기고 스크린 리더만 읽게 합니다. (시간별 날씨 설명 포함) */
+  position: absolute; /* 배치 흐름에서 빼냅니다. */
+  width: 1px; /* 크기를 1px로 줄입니다. */
+  height: 1px; /* 크기를 1px로 줄입니다. */
+  overflow: hidden; /* 넘치는 글자를 감춥니다. */
+  clip: rect(0 0 0 0); /* 보이는 영역을 없앱니다. */
+  white-space: nowrap; /* 글자가 여러 줄로 퍼지지 않게 합니다. */
+} /* 숨김 글자 스타일을 마칩니다. */
+.page-shell { /* 페이지 전체 너비를 정합니다. */
+  width: min(100% - 32px, 560px); /* 폰에서는 양옆 16px 여백, PC에서는 최대 560px로 가운데에 모읍니다. */
+  margin: 0 auto; /* 화면 가운데에 놓습니다. */
+} /* 전체 레이아웃을 마칩니다. */
+.site-header { /* 로고와 내 위치 버튼 줄입니다. */
+  display: flex; /* 가로로 나란히 놓습니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  justify-content: space-between; /* 로고는 왼쪽, 버튼은 오른쪽에 둡니다. */
+  min-height: 72px; /* 머리글 높이를 정합니다. */
+} /* 머리글 스타일을 마칩니다. */
+.brand { /* 서비스 이름 링크입니다. */
+  display: inline-flex; /* 아이콘과 이름을 나란히 놓습니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  gap: 6px; /* 아이콘과 이름 사이를 띄웁니다. */
+  color: var(--ink); /* 링크지만 검정 글자로 보여 줍니다. */
+  font-size: 18px; /* 이름 글자 크기입니다. */
+  font-weight: 800; /* 이름을 굵게 합니다. */
+  text-decoration: none; /* 밑줄을 없앱니다. */
+} /* 서비스 이름 스타일을 마칩니다. */
+.brand-mark { color: #f59e0b; font-size: 22px; } /* 해 아이콘을 노란색으로 조금 크게 보여 줍니다. */
+.location-button { /* 내 위치로 돌아가는 작은 버튼입니다. */
+  padding: 8px 14px; /* 버튼 안쪽 여백입니다. */
+  border: 1px solid var(--line); /* 얇은 회색 테두리를 둡니다. */
+  border-radius: 999px; /* 알약 모양으로 만듭니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+  font-size: 14px; /* 작은 글자로 표시합니다. */
+  font-weight: 600; /* 글자를 조금 굵게 합니다. */
+} /* 내 위치 버튼 스타일을 마칩니다. */
+.location-button:hover { border-color: var(--accent); color: var(--accent); } /* 마우스를 올리면 파란색으로 바뀝니다. */
+.search-section h1 { /* 페이지 제목입니다. */
+  margin: 8px 0 16px; /* 위아래 여백입니다. */
+  font-size: clamp(24px, 6vw, 30px); /* 화면 폭에 따라 글자 크기를 24~30px 사이로 맞춥니다. */
+  letter-spacing: -0.02em; /* 큰 제목 글자 간격을 살짝 좁힙니다. */
+} /* 제목 스타일을 마칩니다. */
+.search-form { /* 돋보기, 입력창, 검색 버튼을 한 줄에 놓은 검색창입니다. */
+  display: flex; /* 가로로 나란히 놓습니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  gap: 8px; /* 요소 사이를 띄웁니다. */
+  padding: 6px 6px 6px 16px; /* 검색창 안쪽 여백입니다. */
+  border: 1px solid var(--line); /* 얇은 테두리를 둡니다. */
+  border-radius: 999px; /* 알약 모양으로 만듭니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+} /* 검색창 스타일을 마칩니다. */
+.search-form:focus-within { border-color: var(--accent); } /* 입력 중에는 테두리를 파랗게 바꿉니다. */
+.search-icon { color: var(--muted); font-size: 20px; } /* 돋보기 아이콘을 회색으로 보여 줍니다. */
+.search-form input { /* 검색어 입력칸입니다. */
+  flex: 1; /* 남는 너비를 모두 차지합니다. */
+  min-width: 0; /* 좁은 화면에서 넘치지 않게 합니다. */
+  border: 0; /* 입력칸 자체 테두리는 없앱니다. (바깥 검색창이 테두리 역할) */
+  outline: 0; /* 입력칸 자체 포커스 테두리 대신 검색창 테두리 색을 씁니다. */
+  background: transparent; /* 배경을 투명하게 합니다. */
+  font-size: 16px; /* 16px 이상이어야 아이폰에서 화면이 저절로 확대되지 않습니다. */
+} /* 입력칸 스타일을 마칩니다. */
+.search-button { /* 검색 버튼입니다. */
+  flex-shrink: 0; /* 좁은 화면에서도 버튼이 찌그러지지 않게 합니다. */
+  padding: 10px 18px; /* 버튼 안쪽 여백입니다. */
+  border: 0; /* 테두리를 없앱니다. */
+  border-radius: 999px; /* 알약 모양으로 만듭니다. */
+  background: var(--ink); /* 검정 배경입니다. */
+  color: #ffffff; /* 흰 글자입니다. */
+  font-weight: 700; /* 글자를 굵게 합니다. */
+} /* 검색 버튼 스타일을 마칩니다. */
+.search-button:disabled { opacity: 0.5; cursor: wait; } /* 검색 중에는 흐리게 보여 줍니다. */
+.search-results { margin-top: 8px; } /* 검색 결과를 검색창 아래에 띄웁니다. */
+.search-result-button { /* 검색 결과 한 줄입니다. */
+  display: flex; /* 장소 이름과 지역을 나란히 놓습니다. */
+  align-items: baseline; /* 글자 아랫선을 맞춥니다. */
+  flex-wrap: wrap; /* 좁으면 지역을 다음 줄로 내립니다. */
+  gap: 4px 8px; /* 이름과 지역 사이를 띄웁니다. */
+  width: 100%; /* 한 줄 전체를 누를 수 있게 합니다. */
+  padding: 12px 16px; /* 누르기 편한 안쪽 여백입니다. */
+  border: 0; /* 테두리를 없앱니다. */
+  border-bottom: 1px solid var(--line); /* 결과 사이에 얇은 줄을 긋습니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+  text-align: left; /* 글자를 왼쪽에 붙입니다. */
+} /* 검색 결과 줄 스타일을 마칩니다. */
+.search-result-button:first-child { border-radius: 14px 14px 0 0; } /* 첫 결과 위쪽 모서리를 둥글게 합니다. */
+.search-result-button:last-child { border-bottom: 0; border-radius: 0 0 14px 14px; } /* 마지막 결과 아래쪽 모서리를 둥글게 하고 줄을 없앱니다. */
+.search-result-button:only-child { border-radius: 14px; } /* 결과가 하나면 네 모서리를 모두 둥글게 합니다. */
+.search-result-button:hover { background: #f9fafb; } /* 마우스를 올리면 살짝 회색으로 바뀝니다. */
+.result-name { font-weight: 700; } /* 장소 이름을 굵게 합니다. */
+.result-region { color: var(--muted); font-size: 14px; } /* 지역과 나라는 작은 회색 글자로 보여 줍니다. */
+.search-feedback { margin: 8px 4px; color: var(--muted); font-size: 14px; } /* 검색 중·결과 없음 안내를 작은 회색 글자로 보여 줍니다. */
+.search-feedback[data-kind="error"] { color: #b91c1c; } /* 검색 오류 안내는 빨간색으로 보여 줍니다. */
+.status-message { /* 위치 확인과 날씨 불러오기 상태 안내입니다. */
+  margin: 10px 4px 0; /* 검색창 아래에 띄웁니다. */
+  color: var(--muted); /* 회색 글자입니다. */
+  font-size: 14px; /* 작은 글자입니다. */
+} /* 상태 안내 스타일을 마칩니다. */
+.status-message:empty { display: none; } /* 안내할 내용이 없으면 자리를 차지하지 않게 합니다. */
+.status-message[data-kind="error"] { color: #b91c1c; } /* 오류 안내는 빨간색으로 보여 줍니다. */
+.status-message[data-kind="success"] { color: #047857; } /* 성공 안내는 초록색으로 보여 줍니다. */
+.status-action { /* 상태 안내 옆의 '다시 시도' 버튼입니다. */
+  margin-left: 6px; /* 안내 문구와 띄웁니다. */
+  padding: 0; /* 링크처럼 보이게 여백을 없앱니다. */
+  border: 0; /* 테두리를 없앱니다. */
+  background: none; /* 배경을 없앱니다. */
+  color: var(--accent); /* 파란 글자입니다. */
+  font-weight: 700; /* 글자를 굵게 합니다. */
+  text-decoration: underline; /* 누를 수 있다는 걸 밑줄로 알립니다. */
+} /* 다시 시도 버튼 스타일을 마칩니다. */
+.weather-section { margin-top: 24px; } /* 검색 영역과 날씨 영역 사이를 띄웁니다. */
+.weather-panel { display: grid; gap: 12px; } /* 대표 카드와 예보 카드들을 세로로 12px씩 띄워 쌓습니다. */
+.now-card { /* 현재 날씨 대표 카드입니다. */
+  padding: 24px; /* 카드 안쪽 여백입니다. */
+  border-radius: var(--radius); /* 모서리를 둥글게 합니다. */
+  background: linear-gradient(160deg, #2f6fde, #1e4fb8); /* 기본(맑음)은 파란 하늘색입니다. */
+  color: #ffffff; /* 진한 배경 위 글자는 흰색입니다. */
+} /* 대표 카드 스타일을 마칩니다. */
+[data-sky="cloudy"] .now-card { background: linear-gradient(160deg, #5b6b84, #3f4b5f); } /* 흐림·안개는 회청색입니다. */
+[data-sky="rain"] .now-card { background: linear-gradient(160deg, #3d4f6b, #263247); } /* 비·뇌우는 짙은 회색빛 파랑입니다. */
+[data-sky="snow"] .now-card { background: linear-gradient(160deg, #4f7bab, #355a85); } /* 눈은 차가운 하늘색입니다. */
+[data-sky="night"] .now-card { background: linear-gradient(160deg, #1f2a48, #0e1528); } /* 밤은 남색입니다. */
+.place-label { margin: 0; font-size: 18px; font-weight: 700; } /* 장소 이름을 굵게 보여 줍니다. */
+.updated-label { margin: 2px 0 0; font-size: 13px; opacity: 0.85; } /* 업데이트 시각을 작고 살짝 흐리게 보여 줍니다. */
+.now-main { /* 큰 기온과 아이콘 줄입니다. */
+  display: flex; /* 가로로 나란히 놓습니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  justify-content: space-between; /* 기온은 왼쪽, 아이콘은 오른쪽에 둡니다. */
+  margin-top: 12px; /* 장소 이름과 띄웁니다. */
+} /* 기온 줄 스타일을 마칩니다. */
+.temperature-value { /* 현재 기온 숫자입니다. */
+  margin: 0; /* 기본 여백을 없앱니다. */
+  font-size: clamp(64px, 20vw, 88px); /* 화면에 맞춰 아주 크게 보여 줍니다. */
+  font-weight: 300; /* 큰 숫자는 가늘게 해서 세련되게 보여 줍니다. */
+  line-height: 1; /* 큰 글자 위아래 빈 공간을 줄입니다. */
+  letter-spacing: -0.04em; /* 숫자 사이를 살짝 좁힙니다. */
+} /* 기온 숫자 스타일을 마칩니다. */
+.current-icon { font-size: clamp(48px, 14vw, 64px); line-height: 1; } /* 날씨 아이콘을 크게 보여 줍니다. */
+.weather-description { margin: 8px 0 0; font-size: 18px; font-weight: 600; } /* 현재 날씨 설명입니다. */
+.today-range { margin: 2px 0 0; font-size: 14px; opacity: 0.9; } /* 오늘 최고·최저 기온 줄입니다. */
+.weather-details { /* 체감·습도·바람 세 칸입니다. */
+  display: grid; /* 칸으로 나눕니다. */
+  grid-template-columns: repeat(3, 1fr); /* 같은 너비 세 칸으로 나눕니다. */
+  margin-top: 20px; /* 위 내용과 띄웁니다. */
+  padding-top: 16px; /* 구분선과 글자 사이를 띄웁니다. */
+  border-top: 1px solid rgba(255, 255, 255, 0.25); /* 위에 흐린 흰 줄을 긋습니다. */
+} /* 상세 날씨 스타일을 마칩니다. */
+.detail-item { display: grid; gap: 2px; text-align: center; } /* 이름과 값을 세로로 놓고 가운데 정렬합니다. */
+.detail-label { font-size: 13px; opacity: 0.85; } /* 항목 이름을 작고 흐리게 보여 줍니다. */
+.detail-item strong { font-size: 16px; } /* 값은 조금 크게 보여 줍니다. */
+.info-card { /* 시간대별·오늘 예보 흰 카드입니다. */
+  padding: 18px 20px; /* 카드 안쪽 여백입니다. */
+  border: 1px solid var(--line); /* 얇은 테두리를 둡니다. */
+  border-radius: var(--radius); /* 모서리를 둥글게 합니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+} /* 흰 카드 스타일을 마칩니다. */
+.card-heading { /* 카드 제목 줄입니다. */
+  display: flex; /* 제목과 보조 문구를 나란히 놓습니다. */
+  align-items: baseline; /* 글자 아랫선을 맞춥니다. */
+  justify-content: space-between; /* 제목은 왼쪽, 보조 문구는 오른쪽에 둡니다. */
+  margin-bottom: 12px; /* 내용과 띄웁니다. */
+} /* 카드 제목 줄 스타일을 마칩니다. */
+.card-heading h3 { margin: 0; font-size: 16px; } /* 카드 제목입니다. */
+.card-heading p { margin: 0; color: var(--muted); font-size: 13px; } /* 보조 문구는 작은 회색 글자입니다. */
+.hourly-list { /* 시간대별 칸을 옆으로 늘어놓는 줄입니다. */
+  display: flex; /* 가로로 나란히 놓습니다. */
+  gap: 4px; /* 칸 사이를 띄웁니다. */
+  overflow-x: auto; /* 칸이 많으면 옆으로 밀어서 봅니다. */
+  scrollbar-width: thin; /* 스크롤바를 얇게 보여 줍니다. */
+  padding-bottom: 4px; /* 스크롤바와 칸 사이를 띄웁니다. */
+} /* 시간대별 줄 스타일을 마칩니다. */
+.hour-card { /* 시간 한 칸입니다. */
+  display: grid; /* 시간·아이콘·기온을 세로로 놓습니다. */
+  justify-items: center; /* 가운데 정렬합니다. */
+  gap: 6px; /* 줄 사이를 띄웁니다. */
+  flex: 0 0 60px; /* 칸 너비를 60px로 고정합니다. */
+  padding: 10px 0; /* 칸 위아래 여백입니다. */
+  border-radius: 14px; /* 모서리를 둥글게 합니다. */
+} /* 시간 칸 스타일을 마칩니다. */
+.hour-card:first-child { background: #eff6ff; } /* 첫 칸('지금')은 연한 파란 배경으로 강조합니다. */
+.hour-time { color: var(--muted); font-size: 13px; } /* 시간은 작은 회색 글자입니다. */
+.hour-icon { font-size: 22px; line-height: 1; } /* 시간별 아이콘 크기입니다. */
+.hour-temperature { font-size: 15px; } /* 시간별 기온입니다. */
+.daily-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } /* 하늘·해돋이·해넘이를 세 칸으로 나눕니다. */
+.daily-item { /* 오늘 예보 한 칸입니다. */
+  display: grid; /* 이름·아이콘·값을 세로로 놓습니다. */
+  justify-items: center; /* 가운데 정렬합니다. */
+  gap: 4px; /* 줄 사이를 띄웁니다. */
+  padding: 12px 4px; /* 칸 안쪽 여백입니다. */
+  border-radius: 14px; /* 모서리를 둥글게 합니다. */
+  background: var(--page); /* 연한 회색 배경입니다. */
+  text-align: center; /* 긴 날씨 설명도 가운데 정렬합니다. */
+} /* 오늘 예보 칸 스타일을 마칩니다. */
+.daily-label { color: var(--muted); font-size: 13px; } /* 칸 이름은 작은 회색 글자입니다. */
+.daily-icon { font-size: 24px; line-height: 1; } /* 칸 아이콘 크기입니다. */
+.daily-item strong { font-size: 15px; } /* 칸 값입니다. */
+.empty-state { /* 날씨가 아직 없을 때 보이는 안내 상자입니다. */
+  display: grid; /* 아이콘과 글자를 세로로 놓습니다. */
+  justify-items: center; /* 가운데 정렬합니다. */
+  gap: 8px; /* 아이콘과 글자 사이를 띄웁니다. */
+  padding: 48px 20px; /* 넉넉한 안쪽 여백입니다. */
+  border: 1px dashed #d1d5db; /* 점선 테두리로 빈 자리임을 보여 줍니다. */
+  border-radius: var(--radius); /* 모서리를 둥글게 합니다. */
+  color: var(--muted); /* 회색 글자입니다. */
+  text-align: center; /* 글자를 가운데에 놓습니다. */
+} /* 빈 상태 스타일을 마칩니다. */
+.empty-state span { font-size: 40px; } /* 빈 상태 아이콘을 크게 보여 줍니다. */
+.empty-state p { margin: 0; } /* 빈 상태 글자의 기본 여백을 없앱니다. */
+.site-footer { /* 맨 아래 출처 안내입니다. */
+  padding: 32px 0 40px; /* 위아래 여백입니다. */
+  color: var(--muted); /* 회색 글자입니다. */
+  font-size: 12px; /* 작은 글자입니다. */
+  text-align: center; /* 가운데 정렬합니다. */
+} /* 푸터 스타일을 마칩니다. */
+.site-footer p { margin: 4px 0; } /* 푸터 줄 사이 여백입니다. */
+@media (max-width: 360px) { /* 아주 좁은 폰(320px 등)에서만 적용합니다. */
+  .now-card { padding: 20px; } /* 대표 카드 여백을 조금 줄입니다. */
+  .search-button { padding: 10px 14px; } /* 검색 버튼을 조금 줄입니다. */
+} /* 좁은 화면 스타일을 마칩니다. */
