@@ -1,9 +1,10 @@
 /* 회원 기능 (회원가입 · 로그인 · 로그아웃)
    - 화면(account.js)과 다른 기능은 이 파일의 Auth 함수만 부릅니다.
-   - 지금은 회원 정보를 이 브라우저(localStorage)에 저장합니다.
-     서버·DB로 바꿀 때는 이 파일 안쪽만 바꾸면 됩니다. (함수 이름과 돌려주는 값은 그대로)
-   - 서버와 주고받는 방식처럼 결과를 기다리는 모양(async)으로 만들어 두었습니다.
-   - 비밀번호는 그대로 저장하지 않고, 사람마다 다른 소금값(salt)을 붙여 SHA-256으로 여러 번 암호화(해시)한 값만 저장합니다. */
+   - 사이트 주소(http·https)로 열면 회원 정보를 Firebase(무료 Spark 요금제)에 저장해서 어느 PC에서나 같은 계정으로 로그인합니다.
+     비밀번호는 Firebase 로그인 기능(Authentication)이 맡고, 닉네임은 Firestore 데이터베이스에 저장합니다.
+   - 파일로 열었거나(file://) Firebase에 연결하지 못하면 예전처럼 이 브라우저(localStorage)에 저장합니다.
+     이때 비밀번호는 사람마다 다른 소금값(salt)을 붙여 SHA-256으로 여러 번 암호화(해시)한 값만 저장합니다.
+   - 결과를 기다리는 모양(async)이고, 함수 이름과 돌려주는 값은 두 방식이 같습니다. */
 
 const AUTH_KEYS = {
   users: 'wte-users',     // 가입한 회원 목록
@@ -143,8 +144,9 @@ function readSession() {
   return null;
 }
 
-function writeSession(user, keepLoggedIn) {
-  const session = JSON.stringify({ id: user.id, nickname: user.nickname, since: Date.now() });
+/* cloud: Firebase로 로그인한 세션인지 (화면은 이 세션으로 로그인 상태를 바로 그림) */
+function writeSession(user, keepLoggedIn, cloud) {
+  const session = JSON.stringify({ id: user.id, nickname: user.nickname, since: Date.now(), cloud: Boolean(cloud) });
   clearSession();
   try { (keepLoggedIn ? localStorage : sessionStorage).setItem(AUTH_KEYS.session, session); } catch (e) { /* 저장 못 하면 로그인 유지 안 됨 */ }
 }
@@ -159,8 +161,8 @@ function authDelay(value) {
   return new Promise((resolve) => setTimeout(() => resolve(value), 250));
 }
 
-/* ---------- 화면에서 부르는 함수 ---------- */
-const Auth = {
+/* ---------- 이 브라우저에 저장하는 방식 (파일로 열었거나 서버에 연결하지 못할 때) ---------- */
+const LocalAuth = {
   /* 지금 로그인한 회원 { id, nickname } 또는 null */
   getCurrentUser() {
     const session = readSession();
@@ -226,3 +228,244 @@ const Auth = {
     return authDelay({ ok: true });
   }
 };
+
+/* ---------- Firebase 서버 연결 ----------
+   - 아래 설정 값은 웹 사이트에 원래 공개로 들어가는 값입니다(비밀 키 아님).
+     누가 무엇을 읽고 쓸 수 있는지는 Firebase 콘솔에 넣은 Firestore 보안 규칙(firestore.rules)이 지킵니다.
+   - 무료 요금제(Spark)라서 하루 한도를 넘으면 돈이 나가지 않고 그날만 멈춥니다. */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCzcC8kiQ_ZwaI_hlJmNi8sCho5m8g_A_c',
+  authDomain: 'wte-20221033.firebaseapp.com',
+  projectId: 'wte-20221033',
+  storageBucket: 'wte-20221033.firebasestorage.app',
+  messagingSenderId: '207757406701',
+  appId: '1:207757406701:web:ab376f8987ca8f4966f7e4'
+};
+const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/12.14.0/';
+const FIREBASE_EMAIL_DOMAIN = 'wte-20221033.firebaseapp.com'; // 아이디를 로그인용 이메일 모양으로 바꿀 때 씀 (메일은 보내지 않음)
+const CLOUD_TIMEOUT = 12000; // 서버가 12초 안에 답하지 않으면 실패로 봄
+
+let cloudPromise = null;
+
+/* Firebase 준비: 성공하면 { auth, db, A(로그인 기능), F(데이터베이스 기능) }, 쓸 수 없으면 null */
+const Cloud = {
+  ready() {
+    if (!cloudPromise) {
+      cloudPromise = loadCloud().catch((e) => {
+        console.warn('Firebase에 연결하지 못해서 이 브라우저에 저장합니다.', e);
+        return null;
+      });
+    }
+    return cloudPromise;
+  }
+};
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve, reject) => setTimeout(() => {
+      const error = new Error('서버 응답 시간 초과');
+      error.code = 'timeout';
+      reject(error);
+    }, ms || CLOUD_TIMEOUT))
+  ]);
+}
+
+async function loadCloud() {
+  if (!/^https?:$/.test(location.protocol) || !FIREBASE_CONFIG.apiKey) return null; // 파일로 열면 이 브라우저에 저장
+  const [appModule, A, F] = await withTimeout(Promise.all([
+    import(FIREBASE_SDK + 'firebase-app.js'),
+    import(FIREBASE_SDK + 'firebase-auth.js'),
+    import(FIREBASE_SDK + 'firebase-firestore-lite.js') // 실시간 기능이 없는 가벼운 버전
+  ]));
+  const app = appModule.initializeApp(FIREBASE_CONFIG);
+  const auth = A.getAuth(app);
+  await withTimeout(auth.authStateReady()); // 예전 로그인 상태를 다 불러올 때까지 기다림
+  const cloud = { auth: auth, db: F.getFirestore(app), A: A, F: F };
+  syncCloudSession(cloud);
+  return cloud;
+}
+
+function idToEmail(id) {
+  return id + '@' + FIREBASE_EMAIL_DOMAIN;
+}
+
+function idFromEmail(email) {
+  return email && email.endsWith('@' + FIREBASE_EMAIL_DOMAIN) ? email.split('@')[0] : null;
+}
+
+/* 화면의 로그인 표시와 Firebase 로그인 상태가 다르면 맞춤 (처음 연결할 때 한 번) */
+function syncCloudSession(cloud) {
+  const session = readSession();
+  const firebaseId = cloud.auth.currentUser ? idFromEmail(cloud.auth.currentUser.email) : null;
+  if (session && (!session.cloud || session.id !== firebaseId)) {
+    clearSession(); // 예전 방식 로그인이거나 서버 로그인이 끝난 경우 → 다시 로그인하게
+    if (firebaseId) cloud.A.signOut(cloud.auth).catch(() => {});
+    if (typeof renderAccountUI === 'function') renderAccountUI();
+    if (typeof reloadCurrentPage === 'function') reloadCurrentPage();
+  } else if (!session && firebaseId) {
+    cloud.A.signOut(cloud.auth).catch(() => {}); // 화면에서 로그아웃했는데 서버 로그인이 남아 있으면 정리
+  }
+}
+
+/* 서버 오류를 사용자에게 보여 줄 문장으로 */
+function cloudMessage(error, fallback) {
+  const code = (error && error.code) || '';
+  if (/timeout|unavailable|deadline-exceeded|network-request-failed/.test(code)) return '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  if (code === 'auth/too-many-requests') return '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.';
+  if (code === 'resource-exhausted' || code === 'auth/quota-exceeded') return '오늘 쓸 수 있는 양을 다 썼어요. 내일 다시 이용해 주세요.';
+  if (code === 'permission-denied') return '권한이 없어요. 다시 로그인한 다음 시도해 주세요.';
+  return fallback || '처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+
+const CloudAuth = {
+  async isIdTaken(c, id) {
+    const [user, gone] = await withTimeout(Promise.all([
+      c.F.getDoc(c.F.doc(c.db, 'users', id)),
+      c.F.getDoc(c.F.doc(c.db, 'withdrawn', id))
+    ]));
+    return user.exists() || gone.exists();
+  },
+
+  async signUp(c, { id, nickname, password }) {
+    const taken = { ok: false, field: 'id', message: '이미 사용 중이거나 탈퇴한 아이디예요.' };
+    const name = nickname.trim();
+    let credential;
+    try {
+      if (await CloudAuth.isIdTaken(c, id)) return taken;
+      await c.A.setPersistence(c.auth, c.A.browserSessionPersistence); // 가입 직후 로그인은 이 창을 닫으면 끝남 (예전과 같음)
+      credential = await withTimeout(c.A.createUserWithEmailAndPassword(c.auth, idToEmail(id), password));
+    } catch (e) {
+      if (e.code === 'auth/email-already-in-use') return taken;
+      if (e.code === 'auth/weak-password') return { ok: false, field: 'password', message: '더 안전한 비밀번호를 써 주세요.' };
+      return { ok: false, field: '', message: cloudMessage(e, '가입하지 못했어요. 잠시 후 다시 시도해 주세요.') };
+    }
+    try {
+      await withTimeout(c.F.setDoc(c.F.doc(c.db, 'users', id), { nickname: name, joinedAt: c.F.serverTimestamp() }));
+    } catch (e) {
+      try { await c.A.deleteUser(credential.user); } catch (e2) { await c.A.signOut(c.auth).catch(() => {}); } // 반쯤 만들어진 계정은 지움
+      if (e.code === 'permission-denied') return taken;
+      return { ok: false, field: '', message: cloudMessage(e, '가입하지 못했어요. 잠시 후 다시 시도해 주세요.') };
+    }
+    const user = { id: id, nickname: name };
+    writeSession(user, false, true);
+    return { ok: true, user: user };
+  },
+
+  async logIn(c, id, password, keepLoggedIn) {
+    const wrong = { ok: false, message: '아이디 또는 비밀번호가 맞지 않아요.' };
+    if (!AUTH_RULES.idPattern.test(id) || !password) return wrong;
+    try {
+      await c.A.setPersistence(c.auth, keepLoggedIn ? c.A.browserLocalPersistence : c.A.browserSessionPersistence);
+      await withTimeout(c.A.signInWithEmailAndPassword(c.auth, idToEmail(id), password));
+    } catch (e) {
+      if (/invalid-credential|user-not-found|wrong-password|invalid-email|invalid-login-credentials/.test(e.code || '')) return wrong;
+      if (e.code === 'auth/user-disabled') return { ok: false, message: '이용이 정지된 계정이에요.' };
+      return { ok: false, message: cloudMessage(e, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.') };
+    }
+    try {
+      const profile = await withTimeout(c.F.getDoc(c.F.doc(c.db, 'users', id)));
+      let nickname = profile.exists() ? profile.data().nickname : '';
+      if (!nickname) {
+        const gone = await withTimeout(c.F.getDoc(c.F.doc(c.db, 'withdrawn', id)));
+        if (gone.exists()) { // 탈퇴하다가 끊긴 계정 → 마저 지움
+          try { await c.A.deleteUser(c.auth.currentUser); } catch (e) { await c.A.signOut(c.auth).catch(() => {}); }
+          return { ok: false, message: '탈퇴한 계정이에요.' };
+        }
+        nickname = id; // 가입하다가 끊겨서 닉네임이 없는 계정 → 아이디를 닉네임으로
+        await withTimeout(c.F.setDoc(c.F.doc(c.db, 'users', id), { nickname: nickname, joinedAt: c.F.serverTimestamp() }));
+      }
+      const user = { id: id, nickname: nickname };
+      writeSession(user, keepLoggedIn, true);
+      return { ok: true, user: user };
+    } catch (e) {
+      await c.A.signOut(c.auth).catch(() => {});
+      return { ok: false, message: cloudMessage(e, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.') };
+    }
+  },
+
+  async logOut(c) {
+    clearSession();
+    try { await withTimeout(c.A.signOut(c.auth)); } catch (e) { /* 화면에서는 이미 로그아웃 */ }
+    return { ok: true };
+  },
+
+  /* 탈퇴: 안전을 위해 로그인한 지 얼마 안 됐을 때만 (Firebase 규칙). 오래됐으면 다시 로그인하게 함 */
+  async deleteAccount(c) {
+    const session = readSession();
+    const firebaseUser = c.auth.currentUser;
+    if (!session || !firebaseUser) return { ok: false, message: '로그인한 다음에 탈퇴할 수 있어요.' };
+    const needLogin = async () => {
+      await CloudAuth.logOut(c);
+      return { ok: false, needLogin: true, message: '안전을 위해 다시 로그인한 다음 탈퇴해 주세요.' };
+    };
+    const signedInAt = Date.parse(firebaseUser.metadata.lastSignInTime) || 0;
+    if (Date.now() - signedInAt > 4 * 60 * 1000) return needLogin();
+    try {
+      const batch = c.F.writeBatch(c.db);
+      batch.set(c.F.doc(c.db, 'withdrawn', session.id), { at: c.F.serverTimestamp() }); // 이 아이디로 다시 가입하지 못하게 기록
+      batch.delete(c.F.doc(c.db, 'users', session.id));
+      await withTimeout(batch.commit());
+      await withTimeout(c.A.deleteUser(firebaseUser));
+    } catch (e) {
+      if (e.code === 'auth/requires-recent-login') return needLogin();
+      return { ok: false, message: cloudMessage(e, '탈퇴를 처리하지 못했어요. 다시 시도해 주세요.') };
+    }
+    if (typeof resetWithdrawnCache === 'function') resetWithdrawnCache(); // 게시판에 바로 "탈퇴한 회원"으로 보이게
+    clearSession();
+    return { ok: true };
+  }
+};
+
+/* ---------- 화면에서 부르는 함수 (Firebase를 쓸 수 있으면 Firebase, 아니면 이 브라우저) ---------- */
+const Auth = {
+  /* 지금 로그인한 회원 { id, nickname } 또는 null (화면을 바로 그릴 수 있게 저장해 둔 세션으로 판단) */
+  getCurrentUser() {
+    const session = readSession();
+    if (session && session.cloud) return { id: session.id, nickname: session.nickname };
+    return LocalAuth.getCurrentUser();
+  },
+
+  /* 이 브라우저 방식에서 아직 가입되어 있는 회원인지 (Firebase 게시판은 board-store.js가 따로 확인) */
+  userExists(id) {
+    return LocalAuth.userExists(id);
+  },
+
+  async isIdTaken(id) {
+    const c = await Cloud.ready();
+    if (!c) return LocalAuth.isIdTaken(id);
+    try { return await CloudAuth.isIdTaken(c, id); } catch (e) { return false; } // 확인하지 못하면 가입할 때 다시 확인
+  },
+
+  async signUp(fields) {
+    const { id, nickname, password } = fields;
+    const errors = [
+      ['id', checkAuthField('id', id)],
+      ['nickname', checkAuthField('nickname', nickname)],
+      ['password', checkAuthField('password', password, id)]
+    ].filter(([, message]) => message);
+    if (errors.length) return { ok: false, field: errors[0][0], message: errors[0][1] };
+    const c = await Cloud.ready();
+    return c ? CloudAuth.signUp(c, fields) : LocalAuth.signUp(fields);
+  },
+
+  async logIn(id, password, keepLoggedIn) {
+    const c = await Cloud.ready();
+    return c ? CloudAuth.logIn(c, id, password, keepLoggedIn) : LocalAuth.logIn(id, password, keepLoggedIn);
+  },
+
+  async logOut() {
+    const c = await Cloud.ready();
+    return c ? CloudAuth.logOut(c) : LocalAuth.logOut();
+  },
+
+  async deleteAccount() {
+    const c = await Cloud.ready();
+    return c ? CloudAuth.deleteAccount(c) : LocalAuth.deleteAccount();
+  }
+};
+
+/* 로그인해 있으면 페이지를 연 뒤 서버 로그인 상태를 미리 확인 (끝난 로그인은 정리) */
+document.addEventListener('DOMContentLoaded', () => {
+  if (readSession()) setTimeout(() => Cloud.ready(), 300);
+});

@@ -96,6 +96,13 @@ async function handleWithdraw() {
   if (!window.confirm('정말 탈퇴할까요?\n' + user.nickname + '님의 기록과 즐겨찾기가 모두 지워지고 되돌릴 수 없어요.')) return;
   const result = await Auth.deleteAccount();
   if (!result.ok) {
+    if (result.needLogin) { // 로그인한 지 오래돼서 다시 로그인해야 탈퇴할 수 있음
+      renderAccountUI();
+      showToast(result.message);
+      if (typeof navigateTo === 'function') navigateTo('login.html');
+      else location.href = 'login.html';
+      return;
+    }
     showToast(result.message);
     return;
   }

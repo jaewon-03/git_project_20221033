@@ -1,0 +1,25 @@
+{
+  "name": "하루날씨 - 오늘의 날씨",
+  "short_name": "하루날씨",
+  "description": "도시를 검색하거나 내 위치로 오늘·주간 날씨와 미세먼지를 확인하세요.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#f4f5f7",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

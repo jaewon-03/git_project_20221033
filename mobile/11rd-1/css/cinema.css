@@ -1,5 +1,6 @@
 /* 별빛무비 디자인: 어두운 영화관 분위기 + 코랄 빨강 강조색, PC → 태블릿(1023px 이하) → 폰(767px 이하) 반응형 */
-:root { /* 여러 곳에서 함께 쓰는 색을 변수로 정합니다. */
+:root { /* 여러 곳에서 함께 쓰는 색을 변수로 정합니다. (기본은 어두운 화면) */
+  color-scheme: dark; /* 입력칸·스크롤바도 어둡게 그립니다. */
   --bg: #0e0e12; /* 페이지 배경(거의 검정)입니다. */
   --panel: #18181f; /* 카드·상자 배경입니다. */
   --line: #2a2a35; /* 얇은 테두리색입니다. */
@@ -63,12 +64,17 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
   transition: opacity 0.6s, visibility 0.6s; /* 바뀔 때 부드럽게 나타나고 사라집니다. */
 } /* 배너 한 장을 마칩니다. */
 .hero-slide.active { opacity: 1; visibility: visible; } /* 지금 순서의 배너만 보이게 합니다. */
-.hero-text { max-width: 600px; } /* 배너 글자가 너무 길게 퍼지지 않게 합니다. */
+.hero-slide { isolation: isolate; } /* 포스터 배경을 배너 안쪽에만 깔기 위해 새 층을 만듭니다. */
+.hero-slide.has-image::before { content: ""; position: absolute; inset: -40px; z-index: -2; background: var(--image) center 20% / cover no-repeat; filter: blur(26px) saturate(1.2) brightness(0.6); transform: scale(1.08); } /* 포스터 사진을 흐리게 크게 깔아 영화관 배너처럼 보이게 합니다. */
+.hero-slide.has-image::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--bg) 2%, transparent 60%), linear-gradient(90deg, #0e0e12d9 0%, #0e0e1240 60%, transparent 100%); } /* 아래와 왼쪽을 어둡게 해서 글자가 잘 보이게 합니다. */
+.hero-poster .poster { box-shadow: 0 18px 40px #00000099; } /* 오른쪽 포스터에 그림자를 줘서 떠 보이게 합니다. */
+.hero-text { max-width: 600px; text-shadow: 0 2px 12px #000000b3; } /* 배너 글자가 너무 길게 퍼지지 않게 하고, 사진 위에서도 잘 읽히게 그림자를 줍니다. */
 .hero-rank { margin: 0 0 6px; color: var(--accent); font-weight: 800; } /* '예매율 1위' 같은 작은 제목입니다. */
 .hero-text h2 { margin: 6px 0 10px; font-size: clamp(28px, 5vw, 48px); line-height: 1.2; } /* 영화 제목을 크게 보여 줍니다. */
 .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; } /* 예매율·누적관객·개봉일을 알약 모양으로 늘어놓습니다. */
 .hero-stats li { padding: 4px 12px; border-radius: 999px; background: #ffffff1f; font-size: 14px; } /* 알약 하나의 모양입니다. */
 .hero-buttons { display: flex; flex-wrap: wrap; gap: 8px; } /* 배너 버튼들을 나란히 놓습니다. */
+.hero-buttons .button { gap: 5px; } /* 버튼 안 글자 조각(CGV·예매·↗) 사이를 띄웁니다. */
 .hero-poster { flex: 0 0 200px; } /* 배너 오른쪽 포스터 너비입니다. */
 .hero-arrow { /* 이전·다음 화살표 버튼입니다. */
   position: absolute; /* 배너 위에 띄웁니다. */
@@ -125,8 +131,9 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 
 /* ----- 무비차트 ----- */
 .tabs { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--panel); } /* 탭 두 개를 둥근 상자에 담습니다. */
-.tab { padding: 8px 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 700; } /* 탭 버튼 기본 모양입니다. */
+.tab { padding: 8px 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 700; white-space: nowrap; transition: background 0.2s, color 0.2s; } /* 탭 버튼 기본 모양입니다. */
 .tab.active { background: var(--text); color: var(--bg); } /* 고른 탭은 흰 바탕에 검정 글자로 보여 줍니다. */
+.tab:not(.active):hover { color: var(--text); } /* 고르지 않은 탭에 마우스를 올리면 글자를 밝게 합니다. */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } /* 검색·정렬·등급 거르기를 한 줄에 놓고 좁으면 줄을 바꿉니다. */
 .search-box { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); } /* 둥근 검색칸입니다. */
 .search-box:focus-within { border-color: var(--accent); } /* 입력 중에는 검색칸 테두리를 빨갛게 합니다. */
@@ -138,7 +145,13 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 .result-count { margin: 14px 0; color: var(--muted); font-size: 14px; } /* '13편' 같은 개수 글자입니다. */
 .movie-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px 20px; } /* PC에서는 영화를 다섯 칸씩 놓습니다. */
 .movie-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; } /* 포스터와 글자를 세로로 놓고, 긴 이름 때문에 칸이 넓어지지 않게 합니다. */
-.poster-button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; } /* 포스터를 누를 수 있는 버튼으로 만듭니다. */
+.poster-button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; } /* 포스터를 누를 수 있는 버튼으로 만들고, 순위 변동 표시의 기준이 됩니다. */
+.rank-move { position: absolute; top: 50px; right: 10px; padding: 2px 8px; border-radius: 999px; background: #000000b3; font-size: 12px; font-weight: 800; } /* 포스터 오른쪽 위 순위 변동(▲▼ NEW) 표시입니다. */
+.rank-move.up { color: #ff7b84; } /* 순위가 오르면 빨간 계열입니다. */
+.rank-move.down { color: #7fb4ff; } /* 순위가 내리면 파란 계열입니다. */
+.rank-move.new { background: var(--accent); color: #ffffff; } /* 새로 들어온 영화는 빨간 바탕입니다. */
+.rank-move { transition: transform 0.25s; } /* 포스터와 함께 부드럽게 움직입니다. */
+.poster-button:hover .rank-move { transform: translateY(-4px); } /* 포스터가 떠오를 때 같이 올라갑니다. */
 .poster { /* 영화 포스터(그림 대신 색과 글자로 만듭니다)입니다. */
   position: relative; /* 순위 숫자를 포스터 위에 놓는 기준입니다. */
   display: flex; /* 제목을 아래에 놓기 위해 씁니다. */
@@ -152,7 +165,10 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 } /* 포스터를 마칩니다. */
 .poster.has-image { background: linear-gradient(to top, #000000d9, transparent 45%), var(--image) center / cover no-repeat, var(--color2); } /* 위키백과 사진이 있으면 사진을 꽉 채우고 아래를 어둡게 해 제목이 잘 보이게 합니다. */
 .poster.has-image .poster-icon { display: none; } /* 사진 포스터에서는 아이콘을 숨깁니다. */
-.poster-button:hover .poster { transform: translateY(-4px); } /* 마우스를 올리면 포스터가 살짝 떠오릅니다. */
+.poster-button:hover .poster { transform: translateY(-4px); box-shadow: 0 14px 30px #00000080; } /* 마우스를 올리면 포스터가 살짝 떠오르고 그림자가 생깁니다. */
+.poster::after { content: "상세정보"; position: absolute; top: 50%; left: 50%; padding: 8px 16px; border: 1px solid #ffffffb3; border-radius: 999px; background: #00000099; font-size: 14px; font-weight: 700; opacity: 0; transform: translate(-50%, -40%); transition: opacity 0.2s, transform 0.2s; } /* 포스터 가운데에 '상세정보' 표시를 숨겨 둡니다. */
+@media (hover: hover) { .poster-button:hover .poster::after { opacity: 1; transform: translate(-50%, -50%); } } /* 마우스가 있는 기기에서 올리면 '상세정보'를 보여 줍니다. */
+.poster.dialog-poster::after { display: none; } /* 상세 창 포스터에는 표시하지 않습니다. */
 .poster-icon { position: absolute; top: 20%; left: 50%; font-size: clamp(40px, 6vw, 60px); transform: translateX(-50%); } /* 포스터 가운데 위에 분위기 아이콘을 놓습니다. */
 .poster-title { position: relative; font-size: 17px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 8px #00000099; } /* 포스터 위 제목입니다. */
 .rank { position: absolute; top: 6px; left: 12px; font-size: 36px; font-weight: 900; font-style: italic; text-shadow: 0 2px 8px #00000080; } /* 왼쪽 위 순위 숫자입니다. */
@@ -177,6 +193,8 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
 .change.up { color: #ff6b6b; } /* 순위가 오르면 빨간색입니다. */
 .change.down { color: #6ba8ff; } /* 순위가 내리면 파란색입니다. */
 .change.same { color: var(--muted); } /* 그대로면 회색입니다. */
+.change.new { color: #ffd166; } /* 새로 들어온 영화(NEW)는 노란색입니다. */
+.muted-cell { color: var(--muted); } /* 상세 창 '불러오는 중' 글자는 회색입니다. */
 .box-title { padding: 0; border: 0; background: none; font-weight: 700; text-align: left; } /* 표 안의 영화 이름 버튼입니다. */
 .box-title:hover { color: var(--accent); text-decoration: underline; } /* 이름 버튼에 마우스를 올리면 빨갛게 밑줄을 긋습니다. */
 .box-open { display: block; color: var(--muted); font-size: 12px; } /* 이름 아래 개봉일 글자입니다. */
@@ -243,6 +261,8 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
   .movie-list { grid-template-columns: repeat(3, 1fr); } /* 영화를 세 칸씩 놓습니다. */
   .hero { height: 400px; } /* 배너 높이를 줄입니다. */
   .hero-poster { display: none; } /* 배너 오른쪽 포스터는 숨겨 글자 자리를 넓힙니다. */
+  .hero-slide.has-image::before { inset: 0; background-position: center 15%; filter: brightness(0.55); transform: none; } /* 포스터를 흐리지 않고 그대로 깔아 앱 배너처럼 보이게 합니다. */
+  .hero-slide.has-image::after { background: linear-gradient(to top, var(--bg) 4%, #0e0e12b3 45%, #0e0e1233 100%); } /* 아래쪽을 진하게 덮어 글자를 잘 보이게 합니다. */
 } /* 태블릿 스타일을 마칩니다. */
 
 /* ----- 폰 (767px 이하) ----- */
@@ -251,11 +271,18 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
   .section { padding-top: 40px; } /* 영역 사이 여백을 줄입니다. */
   .section-head h2 { font-size: 22px; } /* 영역 제목을 줄입니다. */
   .main-menu { grid-template-columns: 1fr; } /* 폰에서는 메뉴를 한 칸으로 놓습니다. */
-  .hero { height: 380px; } /* 배너 높이를 맞춥니다. */
+  .hero { height: 440px; } /* 배너 높이를 맞춥니다. (포스터 배경이 잘 보이게 조금 높게) */
+  .hero-buttons .button { padding: 9px 14px; font-size: 14px; } /* 배너 버튼 3개가 한 줄에 들어가게 줄입니다. */
+  .hero-buttons .long-label { display: none; } /* 폰에서는 '예매' 글자를 빼고 'CGV ↗'처럼 짧게 보여 줍니다. */
   .hero-slide { padding: 0 16px 56px; } /* 배너 글자 여백을 줄입니다. */
   .hero-arrow { display: none; } /* 폰에서는 화살표 대신 점과 자동 넘김을 씁니다. */
   .hero-stats li { font-size: 13px; } /* 배너 알약 글자를 줄입니다. */
   .search-box { flex-basis: 100%; } /* 검색칸을 한 줄 전체로 넓힙니다. */
+  .section-head .tabs { width: 100%; } /* 탭 묶음을 한 줄 전체로 넓힙니다. */
+  .section-head .tab { flex: 1; padding: 9px 6px; font-size: 14px; } /* 탭 3개를 같은 너비로 나누고 한 줄에 들어가게 합니다. */
+  .age-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } /* 등급 버튼은 한 줄로 두고 옆으로 밀어서 봅니다. */
+  .age-filter::-webkit-scrollbar { display: none; } /* 등급 버튼 줄의 스크롤 막대를 숨깁니다. */
+  .chip { flex: none; } /* 등급 버튼이 줄어들지 않게 합니다. */
   .movie-list { grid-template-columns: repeat(2, 1fr); gap: 24px 12px; } /* 영화를 두 칸씩 놓습니다. */
   .poster-title { font-size: 15px; } /* 포스터 제목을 줄입니다. */
   .box-table thead { display: none; } /* 폰에서는 표 제목 줄을 숨깁니다. */
@@ -271,3 +298,43 @@ button { cursor: pointer; } /* 버튼 위에서는 손가락 모양 마우스를
   .dialog-body { grid-template-columns: 1fr; gap: 16px; } /* 포스터와 정보를 위아래로 쌓습니다. */
   .dialog-poster { width: 140px; } /* 상세 창 포스터를 작게 합니다. */
 } /* 폰 스타일을 마칩니다. */
+
+/* ----- 짧은 알림 ----- */
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px; background: #f3f3f6; color: #0e0e12; font-size: 14px; font-weight: 700; box-shadow: 0 10px 30px #00000080; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity 0.25s, transform 0.25s; } /* 화면 아래 가운데에 뜨는 흰 알림입니다. (평소에는 숨김) */
+.toast.show { opacity: 1; transform: translate(-50%, 0); } /* show가 붙으면 위로 올라오며 보입니다. */
+
+/* ----- 찜한 영화 ----- */
+.movie-card { position: relative; } /* 하트 버튼을 포스터 위에 놓기 위한 기준입니다. */
+.like-button:not(.like-wide) { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #000000a6; color: #ffffff; font-size: 19px; line-height: 1; transition: transform 0.15s, color 0.15s; } /* 포스터 오른쪽 위 동그란 하트 버튼입니다. */
+.like-button:not(.like-wide):hover { transform: scale(1.08); } /* 마우스를 올리면 살짝 커집니다. */
+.like-button.on { color: var(--accent); } /* 찜한 영화는 빨간 하트입니다. */
+.like-button.like-wide.on { border-color: var(--accent); background: #ff4d5a1f; } /* 상세 창의 '찜함' 버튼은 빨간 테두리입니다. */
+.like-chip.active { border-color: var(--accent); color: #ffffff; background: var(--accent); } /* '찜한 영화'만 보기를 켜면 빨간 바탕입니다. */
+
+/* ----- 밝은 화면: ☀️ 버튼을 누르면 <html data-theme="light">가 되어 아래 색으로 바뀝니다. (기본은 어두운 영화관 화면) ----- */
+:root[data-theme="light"] { /* 밝은 화면에서 쓰는 변수입니다. */
+  color-scheme: light; /* 입력칸·스크롤바를 밝게 그립니다. */
+  --bg: #f4f4f7; /* 페이지 배경(아주 옅은 회색)입니다. */
+  --panel: #ffffff; /* 카드·상자 배경(흰색)입니다. */
+  --line: #e1e1e8; /* 얇은 테두리색입니다. */
+  --text: #17171c; /* 기본 글자색(거의 검정)입니다. */
+  --muted: #5f5f6c; /* 보조 글자색(회색)입니다. */
+  --accent: #e0303e; /* 흰 바탕에서도 잘 보이게 조금 진한 코랄 빨강입니다. */
+} /* 밝은 화면 변수를 마칩니다. */
+:root[data-theme="light"] .hero { --bg: #0e0e12; --text: #f3f3f6; --muted: #a0a0b0; --line: #2a2a35; color: var(--text); background: var(--bg); } /* 배너는 포스터가 돋보이게 밝은 화면에서도 어두운 영화관 색을 씁니다. */
+:root[data-theme="light"] .site-header { background: rgba(255, 255, 255, 0.96); } /* 머리글은 살짝 비치는 흰 바탕입니다. */
+:root[data-theme="light"] .button { border-color: #cfcfd8; } /* 흰 바탕의 버튼 테두리는 회색입니다. */
+:root[data-theme="light"] .hero .button:not(.primary) { border-color: #ffffff40; } /* 배너 안 버튼은 그대로 흐린 흰 테두리입니다. */
+:root[data-theme="light"] .chip.active { background: #e0303e14; } /* 고른 등급 버튼 바탕을 옅게 합니다. */
+:root[data-theme="light"] .box-table tbody tr:hover { background: #0000000a; } /* 표에 마우스를 올린 줄을 살짝 어둡게 합니다. */
+:root[data-theme="light"] .share-bar { background: #0000000f; } /* 점유율 막대의 빈 바탕입니다. */
+:root[data-theme="light"] .change.up { color: #d92b3a; } /* 순위가 오르면 진한 빨강입니다. */
+:root[data-theme="light"] .change.down { color: #2563eb; } /* 순위가 내리면 진한 파랑입니다. */
+:root[data-theme="light"] .change.new { color: #b45309; } /* NEW는 흰 바탕에서 잘 보이는 진한 주황입니다. */
+:root[data-theme="light"] .dialog-close { background: #0000000d; } /* 상세 창 닫기 버튼 바탕입니다. */
+:root[data-theme="light"] .wiki-text { color: #33333d; } /* 영화 소개 글은 진한 회색입니다. */
+:root[data-theme="light"] .movie-dialog::backdrop { background: rgba(0, 0, 0, 0.55); } /* 창 뒤는 조금 덜 어둡게 가립니다. */
+:root[data-theme="light"] .toast { background: #17171c; color: #ffffff; } /* 알림은 흰 바탕 위에서 잘 보이게 검은 바탕입니다. */
+:root[data-theme="light"] .poster, :root[data-theme="light"] .rank-move, :root[data-theme="light"] .booking-card { color: #ffffff; } /* 포스터·순위 변동·예매 카드는 색 바탕 위라 흰 글자를 그대로 씁니다. */
+:root[data-theme="light"] .poster-button:hover .poster { box-shadow: 0 14px 30px #00000040; } /* 포스터 그림자를 옅게 합니다. */
+:root[data-theme="light"] { --pl-hover-bg: rgba(224, 48, 62, 0.1); } /* 다른 페이지 목록에서 고른 줄 바탕입니다. */

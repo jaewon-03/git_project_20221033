@@ -63,6 +63,9 @@ function getInternalUrl(link) {
   if (!link || link.target === '_blank' || link.hasAttribute('download')) return null;
   const url = new URL(link.getAttribute('href'), location.href);
   if (url.origin !== location.origin || !/\.html$/.test(url.pathname)) return null;
+  // 다른 폴더의 페이지(../11rd/ 같은 실습 페이지)는 이 사이트 탭이 아니므로 평소처럼 이동
+  const folder = (path) => path.replace(/[^/]*$/, '');
+  if (folder(url.pathname) !== folder(location.pathname)) return null;
   return url;
 }
 

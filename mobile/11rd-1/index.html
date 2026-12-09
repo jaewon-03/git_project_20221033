@@ -4,9 +4,32 @@
 <meta charset="utf-8"> <!-- 한글이 깨지지 않도록 문자 인코딩을 지정합니다. -->
 <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 휴대폰 화면 너비에 맞춰 페이지를 보여 줍니다. (반응형 필수) -->
 <meta name="description" content="지금 상영 중인 영화와 개봉 예정작, 박스오피스 순위를 한눈에 보는 영화 정보 사이트"> <!-- 검색 결과에 보일 페이지 설명입니다. -->
+<meta name="theme-color" content="#0e0e12"> <!-- 폰 브라우저 주소창 색을 페이지 배경과 맞춥니다. -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>"> <!-- 탭 아이콘(파비콘)입니다. -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"> <!-- 아이폰 "홈 화면에 추가" 아이콘입니다. -->
+<link rel="manifest" href="manifest.webmanifest"> <!-- 홈 화면에 추가하면 앱처럼 열리게 하는 설정 파일입니다. -->
+<meta name="apple-mobile-web-app-title" content="별빛무비"> <!-- 아이폰 홈 화면 아이콘 아래 이름입니다. -->
+<meta property="og:type" content="website"> <!-- 카카오톡 등에 링크를 보낼 때 웹사이트로 보여 줍니다. -->
+<meta property="og:site_name" content="별빛무비"> <!-- 공유 미리보기에 보일 사이트 이름입니다. -->
+<meta property="og:title" content="별빛무비 · 영화 정보"> <!-- 공유 미리보기 제목입니다. -->
+<meta property="og:description" content="지금 상영 중인 영화와 개봉 예정작, 박스오피스 순위를 한눈에 보는 영화 정보 사이트"> <!-- 공유 미리보기 설명입니다. -->
+<meta property="og:image" content="https://20221033-homepage.vercel.app/11rd-1/og.png"> <!-- 공유 미리보기 그림(1200×630)입니다. -->
+<meta property="og:url" content="https://20221033-homepage.vercel.app/11rd-1/"> <!-- 이 페이지의 대표 주소입니다. -->
+<meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
 <title>별빛무비 | 영화 정보</title> <!-- 브라우저 탭에 보일 제목입니다. -->
+<script> /* 화면을 그리기 전에 밝은/어두운 화면을 정합니다. (CSS보다 먼저 실행해서 깜빡임을 막습니다) */
+  (function () { // 바로 실행되는 함수입니다.
+    let saved = null; // 사용자가 🌙/☀️ 버튼으로 고른 값입니다.
+    try { saved = localStorage.getItem("starlight-theme"); } catch (error) { saved = null; } // 저장소를 못 쓰는 환경이면 고른 값이 없는 것으로 봅니다.
+    document.documentElement.dataset.theme = saved || "dark"; // 고른 값이 있으면 그것, 없으면 이 페이지 기본 화면입니다.
+  })(); // 함수를 바로 실행합니다.
+</script> <!-- 다크 모드 미리 정하기를 마칩니다. -->
 <link rel="stylesheet" href="css/cinema.css"> <!-- 화면 디자인 CSS 파일을 연결합니다. -->
+<link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
+<script src="js/config.js" defer></script> <!-- KOBIS 키 파일입니다. (깃에 올리지 않습니다. 없어도 페이지는 고정 자료로 동작합니다) -->
 <script src="js/cinema.js" defer></script> <!-- 기능 JS 파일을 연결합니다. (defer: 화면을 다 읽은 뒤 실행) -->
+<script src="js/page-links.js" defer></script> <!-- 다른 페이지 메뉴 JS 파일을 연결합니다. (버튼을 누르면 목록 펼치기) -->
+<script src="js/theme.js" defer></script> <!-- 다크 모드 버튼 JS 파일을 불러옵니다. -->
 </head> <!-- 문서 설정을 마칩니다. -->
 <body> <!-- 실제로 보이는 화면을 시작합니다. -->
 <header class="site-header"> <!-- 맨 위 로고와 메뉴 줄입니다. -->
@@ -18,10 +41,22 @@
 <a href="#boxoffice">박스오피스</a> <!-- 어제 관객 수 순위 표로 이동합니다. -->
 <a href="#booking">예매 바로가기</a> <!-- CGV·메가박스 예매 링크로 이동합니다. -->
 </nav> <!-- 주요 메뉴를 마칩니다. -->
+<div class="page-links" id="pageLinks"> <!-- 다른 실습 페이지로 가는 메뉴입니다. (버튼 + 펼쳐지는 목록) -->
+  <button class="page-links-button" id="pageLinksButton" type="button" aria-expanded="false" aria-controls="pageLinksList"> <!-- 누르면 다른 페이지 4개 목록이 펼쳐집니다. -->
+    <span aria-hidden="true">🔗</span><span class="page-links-text">다른 페이지</span><span class="page-links-caret" aria-hidden="true">▾</span> <!-- 아이콘, 버튼 글자, 펼침 표시입니다. -->
+  </button> <!-- 버튼을 마칩니다. -->
+  <nav class="page-links-list" id="pageLinksList" aria-label="다른 페이지" hidden> <!-- 다른 페이지 목록입니다. (평소에는 숨김) -->
+    <a href="../project/index.html"><span aria-hidden="true">🍽️</span>음식추천<small>오늘 뭐 먹지?</small></a> <!-- 음식추천 페이지(오늘 뭐 먹지?)로 갑니다. -->
+    <a href="../11rd/index.html"><span aria-hidden="true">🌤️</span>날씨정보<small>하루날씨</small></a> <!-- 날씨정보 페이지(하루날씨)로 갑니다. -->
+    <a href="../12rd/index.html"><span aria-hidden="true">🚌</span>버스도착정보<small>경기 버스 도착 정보</small></a> <!-- 버스도착정보 페이지(경기 버스 도착 정보)로 갑니다. -->
+    <a href="../14rd/index.html"><span aria-hidden="true">🧭</span>관광정보<small>경기 여행 가이드</small></a> <!-- 관광정보 페이지(경기 여행 가이드)로 갑니다. -->
+  </nav> <!-- 목록을 마칩니다. -->
+</div> <!-- 다른 페이지 메뉴를 마칩니다. -->
+<button type="button" class="theme-toggle" id="themeToggle" data-key="starlight-theme" data-follow="dark" data-light-color="#f4f4f7" data-dark-color="#0e0e12" aria-pressed="false" aria-label="어두운 화면으로 바꾸기" title="어두운 화면으로 바꾸기"><span aria-hidden="true">🌙</span></button> <!-- 다크 모드 켜기·끄기 버튼입니다. (그림은 js/theme.js가 바꿉니다) -->
 </div> <!-- 머리글 안쪽을 마칩니다. -->
 </header> <!-- 머리글을 마칩니다. -->
 <main id="top"> <!-- 페이지의 주요 내용을 시작합니다. -->
-<section class="hero" aria-label="예매율 상위 영화 배너"> <!-- 큰 영화 배너(슬라이드) 영역입니다. -->
+<section class="hero" aria-label="인기 영화 배너"> <!-- 큰 영화 배너(슬라이드) 영역입니다. -->
 <div class="hero-slides" id="heroSlides"></div> <!-- 예매율 1~3위 영화 배너를 JS가 채웁니다. -->
 <button class="hero-arrow prev" id="heroPrev" type="button" aria-label="이전 배너">‹</button> <!-- 이전 배너로 넘깁니다. -->
 <button class="hero-arrow next" id="heroNext" type="button" aria-label="다음 배너">›</button> <!-- 다음 배너로 넘깁니다. -->
@@ -63,6 +98,7 @@
 <button class="chip" type="button" data-age="15">15세</button> <!-- 15세 관람가만 보여 줍니다. -->
 <button class="chip" type="button" data-age="19">청불</button> <!-- 청소년 관람불가만 보여 줍니다. -->
 </div> <!-- 등급 거르기를 마칩니다. -->
+<button class="chip like-chip" type="button" id="likeFilter" aria-pressed="false">♥ 찜한 영화</button> <!-- 누르면 내가 찜한 영화만 보여 줍니다. -->
 </div> <!-- 도구 줄을 마칩니다. -->
 <p class="result-count" id="resultCount" aria-live="polite"></p> <!-- 몇 편이 보이는지 JS가 씁니다. -->
 <div class="movie-list" id="movieList"></div> <!-- 영화 카드들을 JS가 채웁니다. -->
@@ -70,13 +106,18 @@
 <section class="section" id="boxoffice"> <!-- 박스오피스 순위 영역입니다. -->
 <div class="section-head"> <!-- 제목 줄입니다. -->
 <div> <!-- 제목과 기준 날짜를 묶습니다. -->
-<h2>일별 박스오피스</h2> <!-- 박스오피스 제목입니다. -->
+<h2 id="boxTitle">일별 박스오피스</h2> <!-- 박스오피스 제목입니다. (고른 종류에 맞게 JS가 바꿉니다) -->
 <p class="data-date" id="boxOfficeDate"></p> <!-- 자료 기준 날짜를 JS가 씁니다. -->
 </div> <!-- 제목 묶음을 마칩니다. -->
+<div class="tabs" aria-label="박스오피스 종류"> <!-- 어제·지난주·지난 주말 순위를 고르는 버튼입니다. -->
+<button class="tab box-tab active" type="button" aria-pressed="true" data-box="daily">어제</button> <!-- 어제 하루 순위를 보여 줍니다. -->
+<button class="tab box-tab" type="button" aria-pressed="false" data-box="weekly">지난주</button> <!-- 지난주(월~일) 순위를 보여 줍니다. -->
+<button class="tab box-tab" type="button" aria-pressed="false" data-box="weekend">지난 주말</button> <!-- 지난 주말(금~일) 순위를 보여 줍니다. -->
+</div> <!-- 박스오피스 종류 버튼을 마칩니다. -->
 </div> <!-- 제목 줄을 마칩니다. -->
 <table class="box-table"> <!-- 박스오피스 순위 표입니다. -->
 <thead> <!-- 표의 제목 줄을 시작합니다. -->
-<tr><th>순위</th><th>영화</th><th>관객 수</th><th>매출 점유율</th><th>누적 관객</th></tr> <!-- 표의 칸 이름입니다. -->
+<tr><th>순위</th><th>영화</th><th id="boxAudienceHead">어제 관객</th><th>매출 점유율</th><th>누적 관객</th></tr> <!-- 표의 칸 이름입니다. (관객 칸 이름은 종류에 맞게 JS가 바꿉니다) -->
 </thead> <!-- 표의 제목 줄을 마칩니다. -->
 <tbody id="boxOfficeBody"></tbody> <!-- 순위 줄들을 JS가 채웁니다. -->
 </table> <!-- 박스오피스 표를 마칩니다. -->
@@ -112,8 +153,8 @@
 </dialog> <!-- 상세 정보 창을 마칩니다. -->
 <footer class="site-footer"> <!-- 맨 아래 출처와 안내 영역입니다. -->
 <p class="footer-logo">별빛무비</p> <!-- 바닥 로고입니다. -->
-<p>박스오피스 <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS)</a> · 예매율·관람 등급 <a href="https://cgv.co.kr/cnm/cgvChart/movieChart" target="_blank" rel="noopener">CGV 무비차트</a> 참고</p> <!-- 숫자 자료의 출처입니다. -->
-<p>영화 소개 <a href="https://ko.wikipedia.org" target="_blank" rel="noopener">위키백과</a> (CC BY-SA 4.0) · 포스터 사진은 한국어·영어 위키백과에 있는 영화만 불러오고, 없는 영화는 색과 글자로 그렸습니다.</p> <!-- 소개 글의 출처와 라이선스, 포스터 사진 안내입니다. -->
+<p>박스오피스·감독·출연 <a href="https://www.kobis.or.kr/kobisopenapi/" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS) 오픈API</a> · 예매율·관람 등급 <a href="https://cgv.co.kr/cnm/cgvChart/movieChart" target="_blank" rel="noopener">CGV 무비차트</a> 참고</p> <!-- 숫자 자료의 출처입니다. -->
+<p>영화 소개 <a href="https://ko.wikipedia.org" target="_blank" rel="noopener">위키백과</a> (CC BY-SA 4.0) · 포스터·줄거리 <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>(키가 있을 때)와 위키백과, 사진이 없는 영화는 색과 글자로 그렸습니다. This product uses the TMDB API but is not endorsed or certified by TMDB.</p> <!-- 소개 글·포스터 출처와 TMDB 이용 표시입니다. -->
 <p>수업 실습용 사이트이며 CGV·메가박스와 관련이 없습니다.</p> <!-- 실습용이며 극장과 무관하다는 안내입니다. -->
 </footer> <!-- 바닥 영역을 마칩니다. -->
 </body> <!-- 보이는 화면을 마칩니다. -->

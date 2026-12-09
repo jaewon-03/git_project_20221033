@@ -132,8 +132,19 @@ function initBoardPage() {
     return html;
   }
 
+  el.summary.textContent = '글을 불러오는 중…';
   BoardStore.list(state).then((result) => {
     if (!alive) return;
+    if (!result.ok) { // 서버에 연결하지 못했을 때
+      el.summary.textContent = '';
+      el.body.innerHTML = '';
+      el.tableWrap.hidden = true;
+      el.pages.innerHTML = '';
+      el.emptyTitle.textContent = '글 목록을 불러오지 못했어요';
+      el.emptyDesc.textContent = result.message;
+      el.empty.hidden = false;
+      return;
+    }
     const catLabel = state.category === 'all' ? '전체' : boardCategory(state.category).label;
     if (state.query) {
       el.summary.innerHTML = '<strong>' + escapeHtml(catLabel) + '</strong>에서 "' + escapeHtml(state.query) + '" 검색 결과 <strong>' + result.total + '</strong>개 · ' +
@@ -364,6 +375,7 @@ function initBoardViewPage() {
     if (!alive) return;
     if (!result.ok) {
       el.missing.hidden = false;
+      if (!/없는 글/.test(result.message)) showToast(result.message); // 서버 연결 문제는 이유를 알려 줌
       return;
     }
     render(result);

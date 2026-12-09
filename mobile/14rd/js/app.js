@@ -172,7 +172,7 @@ function mediaHtml(item, emoji, lookup) { // 카드 위쪽 사진(없으면 그�
 
 async function freshPhotoFor(item) { // 장소 이름과 위치가 맞는 관광공사 사진을 찾습니다.
   const list = await findPhotosByName(item.title); // 이름이 똑같은 사진 목록입니다.
-  return list.find((photo) => { const km = distanceKm(item, photo); return km === null || km < 3; }) || null; // 3km 안에 있는 것만 같은 장소로 봅니다.
+  return list.find((photo) => { const km = distanceKm(item, photo); return photo.image && (km === null || km < 3); }) || null; // 사진이 있고 3km 안에 있는 것만 같은 장소로 봅니다.
 } // 맞는 사진 찾기 함수를 마칩니다.
 
 async function fillPhoto(box) { // 화면에 보이게 된 "사진 없음" 카드의 사진을 찾아 채웁니다.
@@ -488,8 +488,40 @@ function renderStats() { // 첫 화면의 요약 숫자를 그립니다.
   ].join(""); // 칸들을 이어 붙입니다.
 } // 요약 숫자 함수를 마칩니다.
 
+// ===== 저장한 곳 =====
+const SAVED_KEY = "gg-tour-saved"; // 저장한 곳을 기억하는 이름(localStorage)입니다.
+function loadSaved() { // 저장한 곳 목록을 읽습니다.
+  try { const list = JSON.parse(localStorage.getItem(SAVED_KEY)); return Array.isArray(list) ? list : []; } catch (error) { return []; } // 못 읽으면 빈 목록입니다.
+} // 읽기 함수를 마칩니다.
+function isSavedPlace(id) { // 이 장소를 저장했는지 확인합니다.
+  return loadSaved().some((item) => item.id === id); // 목록에 있으면 true입니다.
+} // 확인 함수를 마칩니다.
+function saveButtonHtml(item) { // 상세 창의 저장 버튼 HTML입니다.
+  const saved = isSavedPlace(item.id); // 저장 상태입니다.
+  return `<button type="button" class="action save-action${saved ? " on" : ""}" data-save="${escapeHtml(item.id)}" aria-pressed="${saved}">${saved ? "♥ 저장됨" : "♡ 저장"}</button>`; // 저장했으면 꽉 찬 하트입니다.
+} // 저장 버튼 함수를 마칩니다.
+function toggleSavedPlace(id) { // 저장하기·저장 취소를 바꿉니다.
+  const item = itemIndex.get(id); // 장소 정보입니다.
+  if (!item) return; // 못 찾으면 그만둡니다.
+  const list = loadSaved(); // 지금 목록입니다.
+  const index = list.findIndex((saved) => saved.id === id); // 목록에서 몇 번째인지입니다.
+  if (index >= 0) list.splice(index, 1); // 있으면 뺍니다.
+  else list.unshift(JSON.parse(JSON.stringify(item))); // 없으면 장소 정보를 통째로 맨 앞에 넣습니다. (자료를 다시 받지 않아도 열 수 있게)
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 30))); } catch (error) { /* 저장하지 못해도 화면은 바뀝니다. */ } // 30곳까지 저장합니다.
+  document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((button) => { button.outerHTML = saveButtonHtml(item); }); // 상세 창 버튼 모양을 바꿉니다.
+  renderSaved(); // 저장한 곳 구역을 다시 그립니다.
+} // 저장 바꾸기 함수를 마칩니다.
+function renderSaved() { // 저장한 곳 구역을 그립니다.
+  const list = loadSaved(); // 저장한 곳입니다.
+  rememberItems(list); // 상세 창에서 찾을 수 있게 기억합니다. (자료를 아직 못 받았어도 열림)
+  document.getElementById("saved").hidden = list.length === 0; // 저장한 곳이 없으면 구역을 숨깁니다.
+  document.getElementById("savedDesc").textContent = `상세 창에서 ♡ 저장을 누른 ${list.length}곳이에요. 이 브라우저에만 저장돼요.`; // 개수를 알려 줍니다.
+  document.getElementById("savedGrid").innerHTML = list.map((item) => (item.begin ? eventCardHtml(item) : item.kind ? stayCardHtml(item) : placeCardHtml(item))).join(""); // 종류에 맞는 카드로 그립니다.
+} // 저장한 곳 그리기 함수를 마칩니다.
+
 function renderAll() { // 모든 구역을 다시 그립니다.
   renderStats(); // 요약 숫자를 그립니다.
+  renderSaved(); // 저장한 곳을 그립니다.
   renderThemes(); // 테마 카드를 그립니다.
   renderPlaces(); // 관광지를 그립니다.
   renderEvents(); // 행사를 그립니다.
@@ -521,7 +553,9 @@ function openDetail(id) { // 카드를 누르면 상세 정보 창을 엽니다.
     `<p class="card-tag">${escapeHtml(label)}${item.sigun ? ` · ${escapeHtml(item.sigun)}` : ""}</p>` + // 종류와 시·군입니다.
     `<h2 id="detailTitle">${escapeHtml(item.title)}</h2>` + // 이름입니다.
     (item.summary ? `<p class="detail-summary">${escapeHtml(item.summary)}</p>` : "") + // 설명이 있으면 넣습니다.
-    `<dl class="info-list">` + // 정보 목록을 시작합니다.
+    (hasTourKey() ? `<p class="detail-loading" id="detailLoading">소개·이용 안내를 불러오는 중…</p>` : "") + // 관광공사 정보를 불러오는 동안 보여 줄 글자입니다.
+    `<div class="detail-overview" id="detailOverview" hidden></div>` + // 장소 소개 글이 들어갈 자리입니다.
+    `<dl class="info-list" id="detailInfo">` + // 정보 목록을 시작합니다. (관광공사 이용 안내도 여기에 덧붙입니다)
     infoRow("🗓️", "기간", escapeHtml(period)) + // 기간입니다.
     infoRow("📍", item.address ? "주소" : "장소", escapeHtml(item.address || item.place)) + // 주소(없으면 장소)입니다.
     infoRow("🕒", "시간", escapeHtml(item.time)) + // 운영 시간입니다.
@@ -530,17 +564,111 @@ function openDetail(id) { // 카드를 누르면 상세 정보 창을 엽니다.
     infoRow("🏢", "주최", item.host && item.host !== item.place ? escapeHtml(item.host) : "") + // 주최 기관입니다.
     infoRow("ℹ️", "정보", escapeHtml(item.info)) + // 추가 정보입니다.
     `</dl>` + // 정보 목록을 마칩니다.
-    `<div class="detail-actions">` + // 버튼 줄을 시작합니다.
+    `<div class="detail-actions" id="detailActions">` + // 버튼 줄을 시작합니다.
+    saveButtonHtml(item) + // ♡ 저장 버튼입니다.
     (!item.category ? `<a class="action primary" href="${kakaoSearchUrl(item)}" target="_blank" rel="noopener">📷 카카오맵에서 사진·리뷰 보기</a>` : "") + // 행사가 아니면 카카오맵 장소 검색(사진·리뷰)으로 연결합니다.
     (item.address || item.lat || item.place ? `<a class="action${item.category ? " primary" : ""}" href="${kakaoMapUrl(item)}" target="_blank" rel="noopener">🗺️ 지도</a>` : "") + // 지도 버튼입니다.
     (route ? `<a class="action" href="${route}" target="_blank" rel="noopener">🧭 길찾기</a>` : "") + // 길찾기 버튼입니다.
     (item.link ? `<a class="action" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">🔗 자세히 보기</a>` : "") + // 홈페이지 버튼입니다.
     `</div>` + // 버튼 줄을 마칩니다.
-    `<p class="detail-source">출처: ${escapeHtml(item.source)} (${escapeHtml(item.provider || "경기데이터드림")})${item.photoSource ? ` · 사진: ${escapeHtml(item.photoSource)} (한국관광공사)` : ""}</p>` + // 데이터와 사진 출처입니다.
+    `<div class="detail-nearby" id="detailNearby" hidden></div>` + // 근처 가 볼 만한 곳·맛집이 들어갈 자리입니다.
+    `<p class="detail-source" id="detailSource">출처: ${escapeHtml(item.source)} (${escapeHtml(item.provider || "경기데이터드림")})${item.photoSource ? ` · 사진: ${escapeHtml(item.photoSource)} (한국관광공사)` : ""}</p>` + // 데이터와 사진 출처입니다.
     `</div>`; // 글 부분을 마칩니다.
-  if (typeof detailDialog.showModal === "function") detailDialog.showModal(); // 창을 모달로 엽니다.
-  else detailDialog.setAttribute("open", ""); // 오래된 브라우저는 그냥 엽니다.
+  detailDialog.scrollTop = 0; // 근처 장소를 눌러 다시 열 때도 맨 위부터 보이게 합니다.
+  if (!detailDialog.open) { // 창이 닫혀 있을 때만 엽니다. (근처 장소를 누르면 열린 창의 내용만 바꿉니다)
+    if (typeof detailDialog.showModal === "function") detailDialog.showModal(); // 창을 모달로 엽니다.
+    else detailDialog.setAttribute("open", ""); // 오래된 브라우저는 그냥 엽니다.
+  } // 창 열기를 마칩니다.
+  fillDetailMore(item, ++detailRequest); // 관광공사 소개·이용 안내·사진·근처 장소를 덧붙입니다.
 } // 상세 창 열기 함수를 마칩니다.
+
+let detailRequest = 0; // 상세 창 요청 번호입니다. (다른 장소를 빨리 열면 늦게 온 옛 결과를 버리려고)
+const TIME_LABELS = ["이용 시간", "영업 시간", "공연 시간"]; // 경기도 자료에 시간이 이미 있으면 겹치지 않게 뺄 이름입니다.
+
+async function findKtoMatch(item) { // 이 장소와 같은 관광공사 장소(번호)를 찾습니다.
+  if (item.contentId) return { contentId: item.contentId, contentTypeId: item.contentTypeId }; // 관광공사에서 온 장소면 번호를 그대로 씁니다.
+  const list = await findPhotosByName(item.title).catch(() => []); // 이름이 똑같은 관광공사 장소들입니다.
+  return list.find((place) => { const km = distanceKm(item, place); return place.contentId && (km === null || km < 3); }) || null; // 3km 안에 있는 것만 같은 장소로 봅니다.
+} // 같은 장소 찾기 함수를 마칩니다.
+
+function sameTitle(a, b) { // 두 이름이 같은 장소인지 확인합니다. (괄호·띄어쓰기를 빼고 비교)
+  const plain = (text) => String(text || "").replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/\s/g, ""); // 비교하기 쉽게 바꿉니다.
+  return plain(a) === plain(b); // 같으면 true입니다.
+} // 이름 비교 함수를 마칩니다.
+
+function formatMeters(meters) { // 거리(m)를 "350m", "1.2km"처럼 바꿉니다.
+  return meters < 1000 ? `${Math.round(meters / 10) * 10}m` : `${(meters / 1000).toFixed(1)}km`; // 1km보다 가까우면 m, 아니면 km입니다.
+} // 거리 글자 함수를 마칩니다.
+
+function nearCardHtml(place) { // 근처 장소 작은 카드 HTML입니다. (누르면 그 장소의 상세 창이 열립니다)
+  const emoji = place.contentTypeId === "39" ? "🍽️" : "📍"; // 사진이 없을 때 보여 줄 그림입니다.
+  return `<button type="button" class="near-card" data-id="${escapeHtml(place.id)}">` + // 카드 전체가 버튼입니다.
+    `<span class="near-media">${place.thumb ? `<img src="${escapeHtml(place.thumb)}" alt="" loading="lazy" data-fallback="${emoji}">` : `<span aria-hidden="true">${emoji}</span>`}</span>` + // 사진(없으면 그림)입니다.
+    `<span class="near-title">${escapeHtml(place.title)}</span>` + // 장소 이름입니다.
+    `<span class="near-dist">직선 ${formatMeters(place.distance)}</span>` + // 떨어진 거리입니다.
+    `</button>`; // 카드를 마칩니다.
+} // 근처 카드 함수를 마칩니다.
+
+function nearbyGroupHtml(title, places) { // 근처 장소 묶음(제목 + 가로로 넘기는 카드들) HTML입니다.
+  if (!places.length) return ""; // 장소가 없으면 묶음을 만들지 않습니다.
+  return `<h3>${title}</h3><div class="near-list">${places.map(nearCardHtml).join("")}</div>`; // 제목과 카드 목록입니다.
+} // 근처 묶음 함수를 마칩니다.
+
+function showDetailPhoto(url) { // 상세 창 큰 사진을 바꿉니다. (사진 목록에서 누른 사진으로)
+  let media = detailBody.querySelector(".detail-media"); // 큰 사진 칸입니다.
+  if (!media) { // 큰 사진 칸이 없으면 (원래 사진이 없던 장소)
+    media = document.createElement("div"); // 새 칸을 만듭니다.
+    media.className = "detail-media"; // 사진 칸 모양을 씁니다.
+    detailBody.querySelector(".detail-close").after(media); // 닫기 버튼 바로 뒤(맨 위)에 넣습니다.
+  } // 칸 만들기를 마칩니다.
+  media.classList.remove("placeholder"); // 그림 모양이었다면 사진 모양으로 바꿉니다.
+  media.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(detailBody.querySelector("#detailTitle").textContent)} 사진" data-fallback="📍">`; // 큰 사진을 바꿔 넣습니다.
+  detailBody.querySelectorAll("[data-photo]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.photo === url))); // 누른 작은 사진에 표시합니다.
+} // 큰 사진 바꾸기 함수를 마칩니다.
+
+async function fillDetailMore(item, requestNo) { // 관광공사에서 소개·이용 안내·사진·근처 장소를 불러와 상세 창에 덧붙입니다.
+  if (!hasTourKey()) return; // 키가 없으면 경기도 자료만 보여 줍니다.
+  const isCurrent = () => requestNo === detailRequest && detailDialog.open; // 아직 같은 장소 창이 열려 있는지 확인합니다.
+  const hasPoint = item.lat && item.lng; // 좌표가 있어야 근처 장소를 찾을 수 있습니다.
+  const [match, nearPlaces, nearFoods] = await Promise.all([ // 같은 장소 찾기와 근처 찾기를 동시에 합니다.
+    findKtoMatch(item).catch(() => null), // 같은 관광공사 장소입니다.
+    hasPoint ? loadNearbyKto(item.lat, item.lng, 12).catch(() => []) : [], // 근처 관광지입니다.
+    hasPoint ? loadNearbyKto(item.lat, item.lng, 39).catch(() => []) : [] // 근처 음식점입니다.
+  ]); // 동시 요청을 마칩니다.
+  const detail = match ? await loadKtoDetail(match.contentId, match.contentTypeId).catch(() => null) : null; // 같은 장소가 있으면 소개·이용 안내·사진을 불러옵니다.
+  if (!isCurrent()) return; // 그사이 창을 닫았거나 다른 장소를 열었으면 그만둡니다.
+  const loading = document.getElementById("detailLoading"); // 불러오는 중 글자입니다.
+  if (loading) loading.remove(); // 다 불러왔으니 지웁니다.
+  if (detail && detail.overview) { // 소개 글이 있으면
+    const overview = document.getElementById("detailOverview"); // 소개 자리입니다.
+    overview.innerHTML = `<p class="overview-text">${escapeHtml(detail.overview)}</p><button type="button" class="text-more" data-overview-toggle hidden>더 읽기 ▾</button>`; // 소개 글과 더 읽기 버튼입니다.
+    overview.hidden = false; // 소개를 보여 줍니다.
+    const text = overview.querySelector(".overview-text"); // 소개 글 칸입니다.
+    overview.querySelector("[data-overview-toggle]").hidden = text.scrollHeight <= text.clientHeight + 2; // 글이 잘렸을 때만 "더 읽기" 버튼을 보여 줍니다.
+  } // 소개 넣기를 마칩니다.
+  if (detail) { // 이용 안내를 덧붙입니다.
+    const rows = detail.rows.filter(([, label]) => !(item.time && TIME_LABELS.includes(label)) && !(item.fee && label === "요금")); // 경기도 자료에 이미 있는 시간·요금은 뺍니다.
+    if (!item.tel && detail.tel) rows.unshift(["📞", "전화", detail.tel]); // 전화번호가 없던 장소면 관광공사 번호를 넣습니다.
+    document.getElementById("detailInfo").insertAdjacentHTML("beforeend", rows.map(([emoji, label, value]) => infoRow(emoji, label, `<span class="pre-line">${escapeHtml(value)}</span>`)).join("")); // 이용 안내 줄들을 붙입니다. (줄바꿈 유지)
+    if (detail.homepage && !item.link) document.getElementById("detailActions").insertAdjacentHTML("beforeend", `<a class="action" href="${escapeHtml(detail.homepage)}" target="_blank" rel="noopener">🏠 홈페이지</a>`); // 홈페이지 버튼을 붙입니다.
+    const mainImage = item.image || item.thumb; // 지금 큰 사진입니다.
+    const photos = detail.photos.filter((photo) => photo.image !== mainImage); // 큰 사진과 같은 것은 뺍니다.
+    if (photos.length) { // 다른 사진이 있으면 작은 사진 줄을 만듭니다.
+      const all = mainImage ? [{ image: mainImage, thumb: item.thumb || mainImage }, ...photos] : photos; // 원래 사진을 맨 앞에 둡니다. (다시 돌아갈 수 있게)
+      const gallery = `<div class="detail-gallery" role="group" aria-label="사진 더 보기">${all.map((photo, index) => `<button type="button" class="gallery-thumb" data-photo="${escapeHtml(photo.image)}" aria-pressed="${index === 0}" aria-label="사진 ${index + 1}"><img src="${escapeHtml(photo.thumb)}" alt="" loading="lazy" data-fallback="📷"></button>`).join("")}</div>`; // 작은 사진 버튼들입니다.
+      if (!mainImage) showDetailPhoto(all[0].image); // 큰 사진이 없던 장소면 첫 사진을 큰 사진으로 보여 줍니다.
+      detailBody.querySelector(".detail-media").insertAdjacentHTML("afterend", gallery); // 큰 사진 바로 아래에 붙입니다.
+    } // 사진 줄을 마칩니다.
+  } // 이용 안내를 마칩니다.
+  const notSelf = (place) => !(match && place.contentId === match.contentId) && !sameTitle(place.title, item.title); // 지금 보는 장소는 근처 목록에서 뺍니다.
+  const places = nearPlaces.filter(notSelf).slice(0, 8); // 근처 관광지 8곳입니다.
+  const foods = nearFoods.filter(notSelf).slice(0, 8); // 근처 음식점 8곳입니다.
+  rememberItems(places.concat(foods)); // 누르면 상세 창을 열 수 있게 기억합니다.
+  const nearby = document.getElementById("detailNearby"); // 근처 장소 자리입니다.
+  nearby.innerHTML = nearbyGroupHtml("🏞️ 근처 가 볼 만한 곳", places) + nearbyGroupHtml("🍽️ 근처 맛집", foods); // 두 묶음을 그립니다.
+  nearby.hidden = !nearby.innerHTML; // 둘 다 없으면 숨깁니다.
+  if (detail || !nearby.hidden) document.getElementById("detailSource").insertAdjacentHTML("beforeend", "<br>소개·이용 안내·근처 장소: 한국관광공사 국문 관광정보 (공공데이터포털)"); // 관광공사 출처를 덧붙입니다.
+} // 상세 정보 덧붙이기 함수를 마칩니다.
 
 function closeDetail() { // 상세 정보 창을 닫습니다.
   if (typeof detailDialog.close === "function") detailDialog.close(); // 창을 닫습니다.
@@ -662,6 +790,8 @@ keywordInput.addEventListener("search", () => { // 검색어 칸의 ✕(지우�
 }); // 지우기 처리를 마칩니다.
 
 document.addEventListener("click", (event) => { // 페이지의 클릭을 한곳에서 처리합니다.
+  const saveButton = event.target.closest("[data-save]"); // ♡ 저장 버튼을 눌렀는지 확인합니다.
+  if (saveButton) { toggleSavedPlace(saveButton.dataset.save); return; } // 저장하거나 뺍니다.
   const card = event.target.closest("[data-id]"); // 카드를 눌렀는지 확인합니다.
   if (card) { openDetail(card.dataset.id); return; } // 카드면 상세 창을 엽니다.
   if (event.target.closest("[data-clear-theme]")) { selectTheme(""); return; } // 테마 해제 버튼입니다.
@@ -689,6 +819,14 @@ document.addEventListener("click", (event) => { // 페이지의 클릭을 한곳
   if (tab) { state.eventTab = tab.dataset.eventTab; state.eventCategory = "전체"; state.limits.event = PAGE_STEP; renderEvents(); return; } // 탭을 바꾸고 다시 그립니다.
   const retry = event.target.closest("[data-retry]"); // 다시 시도 버튼인지 확인합니다.
   if (retry) { const name = retry.dataset.retry; store[name] = null; loadData(name, LOADERS[name]); renderAll(); return; } // 그 데이터만 다시 불러옵니다.
+  const photoThumb = event.target.closest("[data-photo]"); // 상세 창의 작은 사진을 눌렀는지 확인합니다.
+  if (photoThumb) { showDetailPhoto(photoThumb.dataset.photo); return; } // 누른 사진을 크게 보여 줍니다.
+  const overviewToggle = event.target.closest("[data-overview-toggle]"); // 소개 "더 읽기" 버튼인지 확인합니다.
+  if (overviewToggle) { // 더 읽기 버튼이면
+    const open = overviewToggle.parentElement.classList.toggle("open"); // 소개 글을 펼치거나 접습니다.
+    overviewToggle.textContent = open ? "접기 ▴" : "더 읽기 ▾"; // 버튼 글자를 바꿉니다.
+    return; // 처리를 마칩니다.
+  } // 더 읽기 처리를 마칩니다.
   if (event.target.closest("[data-close]") || event.target === detailDialog) closeDetail(); // 닫기 버튼이나 창 바깥(배경)을 누르면 닫습니다.
 }); // 클릭 처리를 마칩니다.
 

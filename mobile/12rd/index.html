@@ -5,10 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 휴대폰에서도 화면 폭에 맞게 보이게 합니다. -->
   <meta name="color-scheme" content="light dark"> <!-- 밝은 화면과 어두운 화면(다크 모드)을 모두 지원한다고 알려 줍니다. -->
   <meta name="theme-color" content="#1a5df0"> <!-- 폰 브라우저 주소창 색을 파란색으로 맞춥니다. -->
+  <meta name="description" content="정류소 이름이나 내 위치로 경기도 버스가 몇 분 뒤 도착하는지 실시간으로 확인하세요."> <!-- 검색 결과와 페이지 설명에 쓰는 문구입니다. -->
+  <meta property="og:type" content="website"> <!-- 카카오톡 등에 링크를 보낼 때 웹사이트로 보여 줍니다. -->
+  <meta property="og:site_name" content="경기 버스 도착 정보"> <!-- 공유 미리보기에 보일 사이트 이름입니다. -->
+  <meta property="og:title" content="경기 버스 도착 정보"> <!-- 공유 미리보기 제목입니다. -->
+  <meta property="og:description" content="정류소 이름이나 내 위치로 경기도 버스가 몇 분 뒤 도착하는지 실시간으로 확인하세요."> <!-- 공유 미리보기 설명입니다. -->
+  <meta property="og:image" content="https://20221033-homepage.vercel.app/12rd/og.png"> <!-- 공유 미리보기 그림(1200×630)입니다. -->
+  <meta property="og:url" content="https://20221033-homepage.vercel.app/12rd/"> <!-- 이 페이지의 대표 주소입니다. -->
+  <meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
   <title>경기 버스 도착 정보</title> <!-- 브라우저 탭에 보이는 제목입니다. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚌</text></svg>"> <!-- 탭 아이콘(파비콘)을 버스 그림으로 정합니다. -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"> <!-- 아이폰 "홈 화면에 추가" 아이콘입니다. -->
+  <link rel="manifest" href="manifest.webmanifest"> <!-- 홈 화면에 추가하면 앱처럼 열리게 하는 설정 파일입니다. -->
+  <meta name="apple-mobile-web-app-title" content="경기버스"> <!-- 아이폰 홈 화면 아이콘 아래 이름입니다. -->
+  <script> /* 화면을 그리기 전에 밝은/어두운 화면을 정합니다. (CSS보다 먼저 실행해서 깜빡임을 막습니다) */
+    (function () { // 바로 실행되는 함수입니다.
+      let saved = null; // 사용자가 🌙/☀️ 버튼으로 고른 값입니다.
+      try { saved = localStorage.getItem("gg-bus-theme"); } catch (error) { saved = null; } // 저장소를 못 쓰는 환경이면 고른 값이 없는 것으로 봅니다.
+      const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; // 기기가 다크 모드인지 확인합니다.
+      document.documentElement.dataset.theme = saved || (systemDark ? "dark" : "light"); // 고른 값이 있으면 그것, 없으면 기기 설정을 따릅니다.
+    })(); // 함수를 바로 실행합니다.
+  </script> <!-- 다크 모드 미리 정하기를 마칩니다. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"> <!-- 깔끔한 한글 글꼴 Pretendard를 불러옵니다. -->
   <link rel="stylesheet" href="css/bus.css"> <!-- 이 페이지의 디자인(CSS) 파일을 연결합니다. -->
+  <link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
 </head> <!-- 머리 부분을 마칩니다. -->
 <body> <!-- 화면에 보이는 내용이 시작됩니다. -->
   <header class="top-bar"> <!-- 맨 위 제목 영역입니다. -->
@@ -20,6 +40,18 @@
         <h1>경기 버스 도착 정보</h1> <!-- 페이지 큰 제목입니다. -->
         <p>정류소를 찾으면 곧 도착하는 버스를 실시간으로 보여 드려요.</p> <!-- 페이지 설명입니다. -->
       </div> <!-- 제목 글자 묶음을 마칩니다. -->
+      <div class="page-links" id="pageLinks"> <!-- 다른 실습 페이지로 가는 메뉴입니다. (버튼 + 펼쳐지는 목록) -->
+        <button class="page-links-button" id="pageLinksButton" type="button" aria-expanded="false" aria-controls="pageLinksList"> <!-- 누르면 다른 페이지 4개 목록이 펼쳐집니다. -->
+          <span aria-hidden="true">🔗</span><span class="page-links-text">다른 페이지</span><span class="page-links-caret" aria-hidden="true">▾</span> <!-- 아이콘, 버튼 글자, 펼침 표시입니다. -->
+        </button> <!-- 버튼을 마칩니다. -->
+        <nav class="page-links-list" id="pageLinksList" aria-label="다른 페이지" hidden> <!-- 다른 페이지 목록입니다. (평소에는 숨김) -->
+          <a href="../project/index.html"><span aria-hidden="true">🍽️</span>음식추천<small>오늘 뭐 먹지?</small></a> <!-- 음식추천 페이지(오늘 뭐 먹지?)로 갑니다. -->
+          <a href="../11rd/index.html"><span aria-hidden="true">🌤️</span>날씨정보<small>하루날씨</small></a> <!-- 날씨정보 페이지(하루날씨)로 갑니다. -->
+          <a href="../11rd-1/index.html"><span aria-hidden="true">🎬</span>영화정보<small>별빛무비</small></a> <!-- 영화정보 페이지(별빛무비)로 갑니다. -->
+          <a href="../14rd/index.html"><span aria-hidden="true">🧭</span>관광정보<small>경기 여행 가이드</small></a> <!-- 관광정보 페이지(경기 여행 가이드)로 갑니다. -->
+        </nav> <!-- 목록을 마칩니다. -->
+      </div> <!-- 다른 페이지 메뉴를 마칩니다. -->
+      <button type="button" class="theme-toggle" id="themeToggle" data-key="gg-bus-theme" data-follow="system" data-light-color="#1a5df0" data-dark-color="#173c9c" aria-pressed="false" aria-label="어두운 화면으로 바꾸기" title="어두운 화면으로 바꾸기"><span aria-hidden="true">🌙</span></button> <!-- 다크 모드 켜기·끄기 버튼입니다. (그림은 js/theme.js가 바꿉니다) -->
     </div> <!-- 내용 폭 상자를 마칩니다. -->
   </header> <!-- 제목 영역을 마칩니다. -->
 
@@ -51,7 +83,7 @@
         <div class="stop-list" id="searchResults"></div> <!-- 검색된 정류소 버튼이 JS로 들어갈 자리입니다. -->
       </div> <!-- 검색 결과 자리를 마칩니다. -->
 
-      <p class="panel-desc list-label">자주 쓰는 정류소</p> <!-- 자주 쓰는 정류소 목록 제목입니다. -->
+      <p class="panel-desc list-label">자주 쓰는 정류소 <span class="list-hint">· ☆를 누르면 내 정류소로 저장돼요</span></p> <!-- 자주 쓰는 정류소 목록 제목입니다. -->
       <div class="stop-list" id="stopList"></div> <!-- 자주 쓰는 정류소 버튼이 JS로 들어갈 자리입니다. -->
     </section> <!-- 정류소 찾기 카드를 마칩니다. -->
 
@@ -62,6 +94,8 @@
             <h2 id="stationName" class="station-name">정류소를 골라 주세요</h2> <!-- 고른 정류소 이름입니다. -->
             <p id="stationInfo" class="station-info">정류소를 찾으면 도착 정보가 나와요.</p> <!-- 정류소 번호·방면 설명입니다. -->
           </div> <!-- 정류소 이름 묶음을 마칩니다. -->
+          <div class="board-actions"> <!-- 즐겨찾기·새로고침 버튼 묶음입니다. -->
+          <button type="button" class="star-button" id="starButton" disabled aria-pressed="false" aria-label="즐겨찾기에 추가">☆</button> <!-- 누르면 이 정류소를 내 정류소로 저장하거나 뺍니다. -->
           <button type="button" class="refresh-button" id="refreshButton" disabled aria-label="지금 새로고침"> <!-- 누르면 바로 새로 불러오는 버튼입니다. -->
             <svg class="refresh-ring" viewBox="0 0 36 36" aria-hidden="true"> <!-- 다음 자동 새로고침까지 남은 시간을 보여 주는 원입니다. -->
               <circle class="ring-track" cx="18" cy="18" r="16"/> <!-- 원의 바탕(옅은 색)입니다. -->
@@ -69,6 +103,7 @@
             </svg> <!-- 원을 마칩니다. -->
             <svg class="refresh-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <!-- 가운데 새로고침 화살표 그림입니다. -->
           </button> <!-- 새로고침 버튼을 마칩니다. -->
+          </div> <!-- 버튼 묶음을 마칩니다. --> <!-- 새로고침 버튼을 마칩니다. -->
         </div> <!-- 정류소 이름 줄을 마칩니다. -->
 
         <div class="route-filter" id="routeFilter" hidden> <!-- 이 정류소의 노선 번호 찾기 칸입니다. (목록이 있을 때만 보임) -->
@@ -92,12 +127,32 @@
     </section> <!-- 도착 정보 카드를 마칩니다. -->
   </main> <!-- 본문을 마칩니다. -->
 
+  <dialog class="route-dialog" id="routeDialog" aria-labelledby="routeTitle"> <!-- 노선 번호를 누르면 뜨는 노선 정보 창입니다. -->
+    <div class="route-dialog-head"> <!-- 창 위쪽(노선 번호·방면·닫기)입니다. -->
+      <div> <!-- 노선 글자 묶음입니다. -->
+        <p class="route-dialog-type" id="routeType"></p> <!-- 노선 종류(예: 직행좌석형시내버스)입니다. -->
+        <h2 id="routeTitle">노선</h2> <!-- 노선 번호입니다. -->
+        <p class="route-dialog-way" id="routeWay"></p> <!-- 기점 ↔ 회차 정류소입니다. -->
+      </div> <!-- 노선 글자 묶음을 마칩니다. -->
+      <button type="button" class="route-close" id="routeClose" aria-label="노선 창 닫기">✕</button> <!-- 창을 닫는 버튼입니다. -->
+    </div> <!-- 창 위쪽을 마칩니다. -->
+    <dl class="route-facts" id="routeFacts"></dl> <!-- 첫차·막차·배차·운수회사가 JS로 들어갈 자리입니다. -->
+    <div class="route-live"> <!-- 버스 위치 안내 줄입니다. -->
+      <p id="routeLiveText"></p> <!-- "운행 중인 버스 5대" 같은 안내입니다. -->
+      <button type="button" class="text-button" id="routeRefresh">↻ 버스 위치 새로고침</button> <!-- 누르면 버스 위치를 다시 불러옵니다. -->
+    </div> <!-- 버스 위치 안내 줄을 마칩니다. -->
+    <ol class="route-stops" id="routeStops"></ol> <!-- 노선 정류소 목록(지금 버스 위치 포함)이 JS로 들어갈 자리입니다. -->
+  </dialog> <!-- 노선 정보 창을 마칩니다. -->
+
   <footer class="footer"> <!-- 아래 출처 영역입니다. -->
-    <p>정보 제공: <a href="https://www.data.go.kr/data/15080346/openapi.do" target="_blank" rel="noopener">경기도 버스도착정보 조회</a> · <a href="https://www.data.go.kr/data/15080666/openapi.do" target="_blank" rel="noopener">경기도 정류소 조회</a> (공공데이터포털)</p> <!-- 데이터 출처입니다. -->
+    <p>정보 제공: <a href="https://www.data.go.kr/data/15080346/openapi.do" target="_blank" rel="noopener">경기도 버스도착정보 조회</a> · <a href="https://www.data.go.kr/data/15080666/openapi.do" target="_blank" rel="noopener">경기도 정류소 조회</a> · <a href="https://www.data.go.kr/data/15080662/openapi.do" target="_blank" rel="noopener">경기도 버스노선 조회</a> · <a href="https://www.data.go.kr/data/15080648/openapi.do" target="_blank" rel="noopener">경기도 버스위치정보 조회</a> (공공데이터포털)</p> <!-- 데이터 출처입니다. -->
+    <p>노선 번호를 누르면 첫차·막차, 배차 간격, 지금 버스 위치를 볼 수 있어요.</p> <!-- 노선 창 사용법 안내입니다. -->
     <p>도착 정보는 30초마다 자동으로 새로고침돼요.</p> <!-- 자동 새로고침 안내입니다. -->
   </footer> <!-- 출처 영역을 마칩니다. -->
 
   <script src="js/config.js"></script> <!-- API 키 파일을 먼저 불러옵니다. (GitHub에는 올라가지 않는 파일) -->
   <script src="js/bus.js"></script> <!-- 이 페이지의 기능(JS) 파일을 불러옵니다. -->
+  <script src="js/page-links.js"></script> <!-- 다른 페이지 메뉴 JS 파일을 불러옵니다. (버튼을 누르면 목록 펼치기) -->
+  <script src="js/theme.js"></script> <!-- 다크 모드 버튼 JS 파일을 불러옵니다. -->
 </body> <!-- 화면 내용을 마칩니다. -->
 </html> <!-- HTML 문서를 마칩니다. -->

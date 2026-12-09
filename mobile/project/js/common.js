@@ -427,6 +427,7 @@ document.addEventListener('DOMContentLoaded', initVisitCount);
    - 헤더의 🌙 버튼(768px 이상)이나 ☰ 메뉴 판의 "다크 모드" 버튼(767px 이하)으로 라이트/다크를 바꿉니다.
    - <html data-theme="dark">를 붙이면 style.css의 색 변수가 다크용으로 바뀝니다.
    - 고른 테마는 localStorage에 기억하고, 각 페이지 <head>의 짧은 스크립트가 화면을 그리기 전에 먼저 적용합니다(깜빡임 방지).
+   - 버튼으로 고른 적이 없으면 기기(운영체제)의 다크 모드 설정을 따릅니다.
    - 회원마다 나누지 않는 이 브라우저 설정이라 STORAGE_KEYS에는 넣지 않습니다. */
 const THEME_KEY = 'wte-theme';
 const THEME_COLORS = { light: '#f25c1f', dark: '#221a16' }; // 폰 주소창 색 (meta theme-color)
@@ -450,10 +451,13 @@ function syncThemeToggles() {
   if (meta) meta.setAttribute('content', dark ? THEME_COLORS.dark : THEME_COLORS.light);
 }
 
-function setTheme(dark) {
+/* remember가 false면 화면만 바꾸고 기억하지 않음 (기기 설정을 따라갈 때) */
+function setTheme(dark, remember = true) {
   if (dark) document.documentElement.setAttribute('data-theme', 'dark');
   else document.documentElement.removeAttribute('data-theme');
-  try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) { /* 기억은 못 해도 지금 화면은 바뀜 */ }
+  if (remember) {
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) { /* 기억은 못 해도 지금 화면은 바뀜 */ }
+  }
   syncThemeToggles();
 }
 
@@ -462,6 +466,14 @@ function initThemeToggle() {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-theme-toggle]')) setTheme(!isDarkTheme());
   });
+  // 버튼으로 고른 적이 없으면 기기(운영체제)의 다크 모드 설정이 바뀔 때 따라감 (처음 화면은 <head> 스크립트가 기기 설정으로 정함)
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) { saved = null; }
+      if (!saved) setTheme(e.matches, false);
+    });
+  }
   syncThemeToggles();
 }
 
@@ -550,10 +562,13 @@ function initNavDropdown() {
 
   document.addEventListener('click', (e) => {
     // ▾ 버튼: 하위 메뉴 열기/닫기 (다른 하위 메뉴는 닫음)
-    const toggle = e.target.closest('.main-nav .sub-toggle');
+    // "다른 페이지" 버튼은 링크가 아니라서 버튼 자체를 눌러도 목록이 열림
+    // (PC에서 마우스를 올려 이미 열렸으면 누를 때 닫히지 않게 그대로 둠)
+    const toggle = e.target.closest('.main-nav .sub-toggle, .main-nav .nav-more-btn');
     if (toggle) {
       const item = toggle.closest('.nav-item');
-      const open = !item.classList.contains('open');
+      const keepOpen = toggle.classList.contains('nav-more-btn') && wideMouse.matches;
+      const open = keepOpen || !item.classList.contains('open');
       closeAll(item);
       setItemOpen(item, open);
       return;

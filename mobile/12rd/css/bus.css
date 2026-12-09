@@ -1,5 +1,6 @@
 /* ===== 색과 기본값: 여러 곳에서 같이 쓰는 색을 변수로 모아 둡니다. ===== */
 :root { /* 밝은 화면에서 쓰는 변수입니다. */
+  color-scheme: light; /* 입력칸·스크롤바를 밝게 그립니다. */
   --bg: #f3f5f9; /* 페이지 바탕색(아주 옅은 회색)입니다. */
   --card: #ffffff; /* 카드 바탕색입니다. */
   --field: #f7f9fc; /* 입력칸 바탕색입니다. */
@@ -24,29 +25,28 @@
   --top-from: #1a5df0; --top-to: #3b82f6; /* 맨 위 파란 띠의 그러데이션 두 색입니다. */
 } /* 밝은 화면 변수를 마칩니다. */
 
-@media (prefers-color-scheme: dark) { /* 운영체제가 다크 모드일 때입니다. */
-  :root { /* 어두운 화면 변수로 바꿉니다. */
-    --bg: #0d1117; /* 페이지 바탕색(아주 어두운 남색)입니다. */
-    --card: #161b24; /* 카드 바탕색입니다. */
-    --field: #1d2330; /* 입력칸 바탕색입니다. */
-    --hover: #1c2433; /* 마우스 올림 바탕색입니다. */
-    --ink: #e8edf5; /* 기본 글자색(밝은 회색)입니다. */
-    --muted: #98a2b3; /* 보조 글자색입니다. */
-    --line: #2a3140; /* 테두리·구분선 색입니다. */
-    --brand: #5b8cff; /* 어두운 바탕에서 잘 보이는 밝은 파랑입니다. */
-    --brand-dark: #7aa2ff; /* 마우스 올림 파랑입니다. */
-    --brand-soft: #1b2741; /* 옅은 파랑 바탕입니다. */
-    --soon: #ff6b6e; /* 밝은 빨강입니다. */
-    --soon-soft: rgba(255, 107, 110, 0.08); /* 곧 도착 줄 바탕입니다. */
-    --tag-bg: #232a37; --tag-ink: #c3cad6; /* 작은 표시 기본 색입니다. */
-    --good-bg: #13301f; --good-ink: #6fdc9b; /* 여유 표시 색입니다. */
-    --normal-bg: #33290f; --normal-ink: #f5c451; /* 보통 표시 색입니다. */
-    --busy-bg: #3a1618; --busy-ink: #ff8f8f; /* 혼잡 표시 색입니다. */
-    --skeleton-a: #1d2330; --skeleton-b: #252c3a; /* 회색 막대 색입니다. */
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25); /* 진한 그림자입니다. */
-    --top-from: #173c9c; --top-to: #2552c4; /* 덜 눈부신 파란 띠입니다. */
-  } /* 어두운 화면 변수를 마칩니다. */
-} /* 다크 모드 설정을 마칩니다. */
+:root[data-theme="dark"] { /* 다크 모드(🌙 버튼 또는 기기 설정)일 때 어두운 화면 변수로 바꿉니다. */
+  color-scheme: dark; /* 입력칸·스크롤바도 어둡게 그립니다. */
+  --bg: #0d1117; /* 페이지 바탕색(아주 어두운 남색)입니다. */
+  --card: #161b24; /* 카드 바탕색입니다. */
+  --field: #1d2330; /* 입력칸 바탕색입니다. */
+  --hover: #1c2433; /* 마우스 올림 바탕색입니다. */
+  --ink: #e8edf5; /* 기본 글자색(밝은 회색)입니다. */
+  --muted: #98a2b3; /* 보조 글자색입니다. */
+  --line: #2a3140; /* 테두리·구분선 색입니다. */
+  --brand: #5b8cff; /* 어두운 바탕에서 잘 보이는 밝은 파랑입니다. */
+  --brand-dark: #7aa2ff; /* 마우스 올림 파랑입니다. */
+  --brand-soft: #1b2741; /* 옅은 파랑 바탕입니다. */
+  --soon: #ff6b6e; /* 밝은 빨강입니다. */
+  --soon-soft: rgba(255, 107, 110, 0.08); /* 곧 도착 줄 바탕입니다. */
+  --tag-bg: #232a37; --tag-ink: #c3cad6; /* 작은 표시 기본 색입니다. */
+  --good-bg: #13301f; --good-ink: #6fdc9b; /* 여유 표시 색입니다. */
+  --normal-bg: #33290f; --normal-ink: #f5c451; /* 보통 표시 색입니다. */
+  --busy-bg: #3a1618; --busy-ink: #ff8f8f; /* 혼잡 표시 색입니다. */
+  --skeleton-a: #1d2330; --skeleton-b: #252c3a; /* 회색 막대 색입니다. */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25); /* 진한 그림자입니다. */
+  --top-from: #173c9c; --top-to: #2552c4; /* 덜 눈부신 파란 띠입니다. */
+} /* 어두운 화면 변수를 마칩니다. */
 
 * { box-sizing: border-box; } /* 너비에 테두리·안쪽 여백까지 포함해서 계산합니다. */
 [hidden] { display: none !important; } /* hidden이 붙은 것은 어떤 display 설정보다 먼저 숨깁니다. */
@@ -410,9 +410,14 @@ a { color: var(--brand); } /* 링크는 대표색입니다. */
   color: var(--type-color); /* 노선 종류 색으로 칠합니다. */
 } /* 노선 번호를 마칩니다. */
 
-@media (prefers-color-scheme: dark) { /* 다크 모드에서는 */
-  .route-name { color: color-mix(in srgb, var(--type-color) 62%, white); } /* 노선 번호 색을 밝게 섞어서 어두운 바탕에서도 잘 보이게 합니다. */
-} /* 다크 모드 노선 색을 마칩니다. */
+:root[data-theme="dark"] .route-name { color: color-mix(in srgb, var(--type-color) 62%, white); } /* 다크 모드에서는 노선 번호 색을 밝게 섞어서 어두운 바탕에서도 잘 보이게 합니다. */
+.route-open { /* 누를 수 있는 노선 번호 버튼입니다. (글자 모양은 .route-name 그대로) */
+  display: inline-flex; align-items: center; gap: 2px; /* 번호와 › 표시를 나란히 놓습니다. */
+  padding: 0; border: 0; background: none; /* 버튼 기본 모양을 없앱니다. */
+  font-family: inherit; cursor: pointer; /* 페이지 글꼴을 쓰고 손가락 모양을 보여 줍니다. */
+} /* 노선 번호 버튼을 마칩니다. */
+.route-open:hover { text-decoration: underline; } /* 마우스를 올리면 밑줄을 긋습니다. */
+.route-open-mark { font-size: 0.8em; opacity: 0.6; } /* › 표시는 조금 작고 흐리게 합니다. */
 
 .route-dest { /* 방면 설명입니다. */
   margin: 4px 0 0; /* 위 여백입니다. */
@@ -462,6 +467,8 @@ a { color: var(--brand); } /* 링크는 대표색입니다. */
 
 .bus-item.no-info { opacity: 0.6; } /* 도착 정보가 없는 노선은 흐리게 보여 줍니다. */
 .bus-item.no-info .arrival-time { font-size: 14px; font-weight: 600; color: var(--muted); } /* "정보 없음" 글자는 작게 합니다. */
+.arrival-hours { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; } /* 정보 없는 노선의 첫차·막차 시각입니다. */
+.bus-item.no-info .arrival-time.ended { color: var(--soon); } /* "운행 종료"는 빨간 글자로 눈에 띄게 합니다. */
 
 .list-divider { /* "도착 정보 없는 노선" 구분 제목입니다. */
   padding: 18px 4px 6px; /* 위 여백을 넉넉히 줍니다. */
@@ -497,6 +504,57 @@ a { color: var(--brand); } /* 링크는 대표색입니다. */
 
 .footer p { margin: 0; line-height: 1.7; } /* 문단 여백을 없애고 줄 간격을 넉넉히 합니다. */
 
+/* ===== 노선 창 (노선 정보 + 정류소 목록 + 버스 위치) ===== */
+.route-dialog { /* 노선 정보 창입니다. */
+  width: min(560px, calc(100% - 24px)); /* 화면보다 넓어지지 않게 합니다. */
+  max-height: calc(100% - 24px); /* 화면보다 높아지지 않게 합니다. */
+  padding: 0; /* 안쪽 여백은 각 부분이 따로 줍니다. */
+  border: 0; border-radius: var(--radius); /* 테두리 없이 둥근 모서리입니다. */
+  background: var(--card); color: var(--ink); /* 카드 색과 글자색입니다. */
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); /* 떠 있는 그림자입니다. */
+  overflow: auto; /* 정류소가 많으면 창 안에서 스크롤합니다. */
+} /* 노선 창을 마칩니다. */
+.route-dialog::backdrop { background: rgba(10, 15, 25, 0.55); } /* 창 뒤를 어둡게 가립니다. */
+.route-dialog-head { /* 창 위쪽(노선 번호 줄)입니다. */
+  position: sticky; top: 0; z-index: 5; /* 스크롤해도 맨 위에 붙어 있습니다. */
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; /* 글자는 왼쪽, 닫기는 오른쪽입니다. */
+  padding: 18px 20px 14px; /* 안쪽 여백입니다. */
+  border-top: 6px solid var(--type-color); /* 맨 위에 노선 색 띠를 긋습니다. */
+  background: var(--card); /* 스크롤할 때 아래 글자가 비치지 않게 바탕을 칠합니다. */
+  border-bottom: 1px solid var(--line); /* 아래 구분선입니다. */
+} /* 창 위쪽을 마칩니다. */
+.route-dialog-type { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; } /* 노선 종류 글자입니다. */
+.route-dialog-head h2 { margin: 2px 0; font-size: 26px; color: var(--type-color); } /* 노선 번호를 크게 노선 색으로 보여 줍니다. */
+.route-dialog-way { margin: 0; font-size: 14px; font-weight: 600; } /* 기점 ↔ 회차 글자입니다. */
+.route-close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--field); color: var(--ink); font-size: 16px; cursor: pointer; } /* 동그란 닫기 버튼입니다. */
+.route-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 16px 20px; } /* 첫차·배차 정보를 두 칸으로 놓습니다. */
+.route-facts div { min-width: 0; } /* 긴 글자가 칸을 넘지 않게 합니다. */
+.route-facts dt { color: var(--muted); font-size: 12px; } /* 항목 이름은 작은 회색 글자입니다. */
+.route-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; } /* 항목 값입니다. */
+.route-facts a { color: var(--brand); } /* 전화번호 링크는 파란색입니다. */
+.route-live { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0 20px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft); font-size: 13px; } /* 버스 위치 안내 줄입니다. */
+.route-live p { margin: 0; } /* 안내 글자의 기본 여백을 없앱니다. */
+.route-stops { margin: 0; padding: 14px 20px 22px; list-style: none; } /* 정류소 목록입니다. (번호·점 없이) */
+.route-stop { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 7px 0; } /* 정류소 한 줄입니다. (왼쪽 점 칸 + 글자 칸) */
+.route-stop::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 3px; background: color-mix(in srgb, var(--type-color) 35%, transparent); } /* 정류소를 잇는 세로 노선 줄입니다. */
+.stop-dot { position: relative; z-index: 1; width: 13px; height: 13px; margin: 5px 0 0 5px; border: 3px solid var(--type-color); border-radius: 50%; background: var(--card); } /* 정류소 동그라미입니다. */
+.route-stop.here .stop-dot { width: 19px; height: 19px; margin: 2px 0 0 2px; background: var(--type-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--type-color) 25%, transparent); } /* 지금 보는 정류소는 크고 꽉 찬 동그라미입니다. */
+.route-stop-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font-size: 15px; } /* 정류소 이름 줄입니다. */
+.route-stop-name small { color: var(--muted); font-size: 12px; } /* 정류소 번호는 작은 회색 글자입니다. */
+.route-stop.here .route-stop-name { font-weight: 800; } /* 지금 보는 정류소 이름은 굵게 합니다. */
+.here-badge { color: var(--brand); font-size: 12px; } /* "지금 보는 정류소" 표시입니다. */
+.stop-left { color: var(--soon); font-size: 12px; font-style: normal; font-weight: 700; } /* "3정류장 전" 표시는 빨간색입니다. */
+.stop-bus { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: fit-content; max-width: 100%; margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: var(--type-color); color: #ffffff; font-size: 12px; font-weight: 700; } /* 그 정류소에 있는 버스 표시(노선 색 알약)입니다. */
+.stop-bus small { font-weight: 500; opacity: 0.85; } /* 차량 번호는 작고 살짝 흐리게 합니다. */
+.route-turn { margin: 4px 0 4px 32px; padding: 6px 10px; border-radius: 8px; background: var(--field); color: var(--muted); font-size: 12px; font-weight: 700; } /* 회차 구분 줄입니다. */
+@media (max-width: 559px) { /* 폰에서는 */
+  .route-dialog { width: 100%; max-width: none; max-height: 92%; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; } /* 아래에서 올라오는 판처럼 화면 폭을 꽉 채웁니다. */
+  .route-facts { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; } /* 정보를 한 칸으로 쌓습니다. */
+  .route-dialog-head { padding: 16px 16px 12px; } /* 위쪽 여백을 줄입니다. */
+  .route-live { margin: 0 16px; } /* 안내 줄 양옆 여백을 줄입니다. */
+  .route-stops { padding: 12px 16px 20px; } /* 목록 여백을 줄입니다. */
+} /* 폰 노선 창 설정을 마칩니다. */
+
 /* ===== 키보드로 이동할 때 보이는 테두리 ===== */
 button:focus-visible, a:focus-visible { outline: 3px solid rgba(91, 140, 255, 0.55); outline-offset: 2px; } /* 키보드로 버튼·링크에 오면 파란 테두리를 보여 줍니다. */
 
@@ -506,6 +564,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(91, 140, 255, 0.
   .picker { position: static; max-height: none; overflow: visible; } /* 따라오는 기능과 카드 안 스크롤을 끕니다. */
   .stop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 정류소 버튼을 2열로 놓습니다. */
   .board { scroll-margin-top: 8px; } /* 도착 정보로 화면을 내릴 때 위에 살짝 여백을 둡니다. */
+  #stopList { display: flex; gap: 8px; overflow-x: auto; margin: 0 -4px; padding: 2px 4px 6px; scroll-snap-type: x proximity; scrollbar-width: none; } /* 자주 쓰는 정류소는 한 줄로 놓고 옆으로 밀어서 봅니다. (도착 정보가 더 빨리 보이게) */
+  #stopList::-webkit-scrollbar { display: none; } /* 크롬·사파리에서도 스크롤 막대를 숨깁니다. */
+  #stopList .stop-button { flex: none; width: auto; max-width: 230px; padding: 8px 12px 8px 8px; gap: 8px; scroll-snap-align: start; } /* 정류소 버튼을 내용만큼 작게 만듭니다. */
+  #stopList .stop-pin { width: 30px; height: 30px; } /* 정류소 그림도 조금 작게 합니다. */
 } /* 태블릿 설정을 마칩니다. */
 
 /* ===== 폰(559px 이하) ===== */
@@ -527,3 +589,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(91, 140, 255, 0.
 @media (prefers-reduced-motion: reduce) { /* 운영체제에서 움직임 줄이기를 켰을 때입니다. */
   *, *::before, *::after { animation: none !important; transition: none !important; } /* 모든 움직임을 끕니다. */
 } /* 움직임 설정을 마칩니다. */
+
+/* ===== 내 정류소(즐겨찾기) ===== */
+.board-actions { display: flex; flex: none; align-items: center; gap: 8px; } /* ☆ 버튼과 새로고침 버튼을 나란히 놓습니다. */
+.star-button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; transition: transform 0.15s, color 0.15s, border-color 0.15s; } /* 동그란 별 버튼입니다. */
+.star-button:hover:not(:disabled) { border-color: #f5b301; color: #f5b301; } /* 마우스를 올리면 노란색입니다. */
+.star-button:active:not(:disabled) { transform: scale(0.92); } /* 누르는 순간 살짝 작아집니다. */
+.star-button.on { border-color: #f5b301; background: #fff6d6; color: #e0a100; } /* 저장된 정류소는 노란 별입니다. */
+.star-button:disabled { opacity: 0.4; cursor: default; } /* 정류소를 고르기 전에는 흐리게 합니다. */
+.stop-button.saved .stop-name::before { content: "★ "; color: #e0a100; } /* 내 정류소 이름 앞에 노란 별을 붙입니다. */
+.list-hint { font-weight: 500; } /* 목록 제목 옆 안내 글은 조금 가늘게 합니다. */
+:root[data-theme="dark"] .star-button.on { background: #3a3110; } /* 다크 모드에서는 별 버튼 바탕을 어둡게 합니다. */
+@media (max-width: 559px) { .list-hint { display: none; } } /* 폰에서는 안내 글을 숨깁니다. */

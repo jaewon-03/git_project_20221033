@@ -6,8 +6,18 @@
   <meta name="color-scheme" content="light dark"> <!-- 밝은 화면과 어두운 화면(다크 모드)을 모두 지원한다고 알려 줍니다. -->
   <meta name="theme-color" content="#0f766e"> <!-- 폰 브라우저 주소창 색을 청록색으로 맞춥니다. -->
   <meta name="description" content="경기도 관광지, 축제·행사, 숙소, 시티투어, 맛집을 한곳에서 찾아보는 여행 안내 페이지"> <!-- 검색 결과에 보이는 페이지 설명입니다. -->
+  <meta property="og:type" content="website"> <!-- 카카오톡 등에 링크를 보낼 때 웹사이트로 보여 줍니다. -->
+  <meta property="og:site_name" content="경기 여행 가이드"> <!-- 공유 미리보기에 보일 사이트 이름입니다. -->
+  <meta property="og:title" content="경기 여행 가이드"> <!-- 공유 미리보기 제목입니다. -->
+  <meta property="og:description" content="경기도 관광지, 축제·행사, 숙소, 시티투어, 맛집을 한곳에서 찾아보는 여행 안내 페이지"> <!-- 공유 미리보기 설명입니다. -->
+  <meta property="og:image" content="https://20221033-homepage.vercel.app/14rd/og.png"> <!-- 공유 미리보기 그림(1200×630)입니다. -->
+  <meta property="og:url" content="https://20221033-homepage.vercel.app/14rd/"> <!-- 이 페이지의 대표 주소입니다. -->
+  <meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
   <title>경기 여행 가이드</title> <!-- 브라우저 탭에 보이는 제목입니다. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>"> <!-- 탭 아이콘(파비콘)을 나침반 그림으로 정합니다. -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"> <!-- 아이폰 "홈 화면에 추가" 아이콘입니다. -->
+  <link rel="manifest" href="manifest.webmanifest"> <!-- 홈 화면에 추가하면 앱처럼 열리게 하는 설정 파일입니다. -->
+  <meta name="apple-mobile-web-app-title" content="경기여행"> <!-- 아이폰 홈 화면 아이콘 아래 이름입니다. -->
   <script> /* 화면을 그리기 전에 밝은/어두운 화면을 정합니다. (CSS보다 먼저 실행해서 깜빡임을 막습니다) */
     (function () { // 바로 실행되는 함수입니다.
       let saved = null; // 사용자가 버튼으로 고른 값입니다.
@@ -18,6 +28,7 @@
   </script> <!-- 다크 모드 미리 정하기를 마칩니다. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"> <!-- 깔끔한 한글 글꼴 Pretendard를 불러옵니다. -->
   <link rel="stylesheet" href="css/style.css"> <!-- 이 페이지의 디자인(CSS) 파일을 연결합니다. -->
+  <link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
 </head> <!-- 머리 부분을 마칩니다. -->
 <body> <!-- 화면에 보이는 내용이 시작됩니다. -->
   <a class="skip-link" href="#themes">본문으로 건너뛰기</a> <!-- 키보드 사용자가 메뉴를 건너뛰고 본문으로 가는 링크입니다. -->
@@ -36,6 +47,17 @@
         <a href="#tours">시티투어</a> <!-- 시티투어 구역으로 이동합니다. -->
         <a href="#foods">맛집</a> <!-- 맛집 구역으로 이동합니다. -->
       </nav> <!-- 메뉴를 마칩니다. -->
+      <div class="page-links" id="pageLinks"> <!-- 다른 실습 페이지로 가는 메뉴입니다. (버튼 + 펼쳐지는 목록) -->
+        <button class="page-links-button" id="pageLinksButton" type="button" aria-expanded="false" aria-controls="pageLinksList"> <!-- 누르면 다른 페이지 4개 목록이 펼쳐집니다. -->
+          <span aria-hidden="true">🔗</span><span class="page-links-text">다른 페이지</span><span class="page-links-caret" aria-hidden="true">▾</span> <!-- 아이콘, 버튼 글자, 펼침 표시입니다. -->
+        </button> <!-- 버튼을 마칩니다. -->
+        <nav class="page-links-list" id="pageLinksList" aria-label="다른 페이지" hidden> <!-- 다른 페이지 목록입니다. (평소에는 숨김) -->
+          <a href="../project/index.html"><span aria-hidden="true">🍽️</span>음식추천<small>오늘 뭐 먹지?</small></a> <!-- 음식추천 페이지(오늘 뭐 먹지?)로 갑니다. -->
+          <a href="../11rd/index.html"><span aria-hidden="true">🌤️</span>날씨정보<small>하루날씨</small></a> <!-- 날씨정보 페이지(하루날씨)로 갑니다. -->
+          <a href="../11rd-1/index.html"><span aria-hidden="true">🎬</span>영화정보<small>별빛무비</small></a> <!-- 영화정보 페이지(별빛무비)로 갑니다. -->
+          <a href="../12rd/index.html"><span aria-hidden="true">🚌</span>버스도착정보<small>경기 버스 도착 정보</small></a> <!-- 버스도착정보 페이지(경기 버스 도착 정보)로 갑니다. -->
+        </nav> <!-- 목록을 마칩니다. -->
+      </div> <!-- 다른 페이지 메뉴를 마칩니다. -->
       <button type="button" class="theme-toggle" id="themeToggle" aria-label="어두운 화면으로 바꾸기" title="어두운 화면으로 바꾸기"><span aria-hidden="true">🌙</span></button> <!-- 다크 모드 켜기·끄기 버튼입니다. (그림은 JS가 바꿉니다) -->
       <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="메뉴 열기"> <!-- 휴대폰에서만 보이는 ☰ 햄버거 메뉴 버튼입니다. -->
         <span></span><span></span><span></span> <!-- 세 줄 모양입니다. (열리면 ✕ 모양으로 바뀝니다) -->
@@ -80,6 +102,16 @@
       </div> <!-- 구역 제목 줄을 마칩니다. -->
       <div class="theme-grid" id="themeGrid" role="group" aria-label="여행 테마"></div> <!-- 테마 카드가 들어갈 자리입니다. (JS가 채움) -->
     </section> <!-- 테마 구역을 마칩니다. -->
+
+    <section class="section" id="saved" aria-labelledby="savedTitle" hidden> <!-- 내가 저장한 곳 구역입니다. (저장한 곳이 있을 때만 보입니다) -->
+      <div class="section-head"> <!-- 구역 제목 줄입니다. -->
+        <div> <!-- 제목 묶음입니다. -->
+          <h2 id="savedTitle"><span aria-hidden="true">♥</span> 저장한 곳</h2> <!-- 구역 제목입니다. -->
+          <p class="section-desc" id="savedDesc">상세 창에서 ♡ 저장을 누른 곳이에요. 이 브라우저에만 저장돼요.</p> <!-- 구역 설명입니다. -->
+        </div> <!-- 제목 묶음을 마칩니다. -->
+      </div> <!-- 구역 제목 줄을 마칩니다. -->
+      <div class="card-grid" id="savedGrid"></div> <!-- 저장한 곳 카드가 들어갈 자리입니다. -->
+    </section> <!-- 저장한 곳 구역을 마칩니다. -->
 
     <section class="section" id="places" aria-labelledby="placesTitle"> <!-- 관광지 구역입니다. -->
       <div class="section-head"> <!-- 구역 제목 줄입니다. -->
@@ -156,12 +188,13 @@
   <footer class="footer"> <!-- 아래 출처 영역입니다. -->
     <p>데이터: <a href="https://data.gg.go.kr" target="_blank" rel="noopener">경기데이터드림</a> (경기도 무장애 여행 정보 · 문화 행사 현황 · 문화축제 현황 · 관광 펜션업체 · 한옥체험업 · 야영(캠핑)장 시설 · 시군별 시티투어 운영 현황 · 관광식당 현황)</p> <!-- 쓴 데이터 출처입니다. -->
     <p>숙소·캠핑장 사진: 한국관광공사 국문 관광정보 · 고캠핑 (<a href="https://www.data.go.kr" target="_blank" rel="noopener">공공데이터포털</a>)</p> <!-- 숙소 사진 출처입니다. -->
-    <p>장소 사진: 한국관광공사 · 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지도: 카카오맵 링크</p> <!-- 사진·날씨·지도 출처입니다. -->
+    <p>장소 사진·소개·이용 안내·근처 장소: 한국관광공사 국문 관광정보 · 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 지도: 카카오맵 링크</p> <!-- 사진·날씨·지도 출처입니다. -->
     <p class="footer-note">공공데이터는 바뀔 수 있으니, 방문 전에 운영 여부를 꼭 확인하세요.</p> <!-- 이용 안내 문구입니다. -->
   </footer> <!-- 출처 영역을 마칩니다. -->
 
   <script src="js/config.js"></script> <!-- API 키 파일을 먼저 불러옵니다. (GitHub에는 올라가지 않는 파일) -->
   <script src="js/data.js"></script> <!-- 데이터를 불러오고 정리하는 파일입니다. -->
   <script src="js/app.js"></script> <!-- 화면을 그리고 버튼을 처리하는 파일입니다. -->
+  <script src="js/page-links.js"></script> <!-- 다른 페이지 메뉴 JS 파일을 불러옵니다. (버튼을 누르면 목록 펼치기) -->
 </body> <!-- 화면 내용을 마칩니다. -->
 </html> <!-- HTML 문서를 마칩니다. -->

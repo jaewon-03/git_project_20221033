@@ -134,7 +134,7 @@ a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
   text-decoration: underline; /* 누를 수 있다는 걸 밑줄로 알립니다. */
 } /* 다시 시도 버튼 스타일을 마칩니다. */
 .weather-section { margin-top: 24px; } /* 검색 영역과 날씨 영역 사이를 띄웁니다. */
-.weather-panel { display: grid; gap: 12px; } /* 대표 카드와 예보 카드들을 세로로 12px씩 띄워 쌓습니다. */
+.weather-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* 대표 카드와 예보 카드들을 세로로 12px씩 띄워 쌓습니다. (시간별 칸이 많아도 화면 폭을 넘지 않게 칸 폭을 고정) */
 .now-card { /* 현재 날씨 대표 카드입니다. */
   padding: 24px; /* 카드 안쪽 여백입니다. */
   border-radius: var(--radius); /* 모서리를 둥글게 합니다. */
@@ -145,6 +145,27 @@ a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
 [data-sky="rain"] .now-card { background: linear-gradient(160deg, #3d4f6b, #263247); } /* 비·뇌우는 짙은 회색빛 파랑입니다. */
 [data-sky="snow"] .now-card { background: linear-gradient(160deg, #4f7bab, #355a85); } /* 눈은 차가운 하늘색입니다. */
 [data-sky="night"] .now-card { background: linear-gradient(160deg, #1f2a48, #0e1528); } /* 밤은 남색입니다. */
+.now-card { position: relative; overflow: hidden; isolation: isolate; } /* 날씨 효과(비·눈·별)를 카드 안에만 그리기 위한 기준입니다. */
+.now-card > * { position: relative; z-index: 1; } /* 카드 글자는 날씨 효과보다 위에 보이게 합니다. */
+.now-card::before, .now-card::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; } /* 날씨 효과를 그릴 빈 층 두 개입니다. */
+[data-sky="clear"] .now-card::before { inset: -30% -30% auto auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #ffe08a73, transparent 65%); animation: sun-glow 6s ease-in-out infinite alternate; } /* 맑은 낮에는 오른쪽 위에 햇빛이 은은하게 번집니다. */
+[data-sky="cloudy"] .now-card::before { background: radial-gradient(ellipse 40% 18% at 20% 25%, #ffffff1f, transparent 70%), radial-gradient(ellipse 35% 15% at 75% 15%, #ffffff17, transparent 70%), radial-gradient(ellipse 45% 20% at 60% 70%, #ffffff12, transparent 70%); animation: cloud-drift 18s ease-in-out infinite alternate; } /* 흐린 날에는 구름 덩어리가 천천히 흘러갑니다. */
+[data-sky="rain"] .now-card::before { inset: -30%; background: radial-gradient(1px 10px at 8px 12px, #ffffffa6, transparent), radial-gradient(1px 8px at 31px 40px, #ffffff80, transparent), radial-gradient(1px 12px at 50px 5px, #ffffff8c, transparent), radial-gradient(1px 7px at 20px 50px, #ffffff66, transparent); background-size: 60px 60px; transform: rotate(12deg); animation: rain-fall 0.45s linear infinite; } /* 비 오는 날에는 빗줄기가 비스듬히 내립니다. */
+[data-sky="snow"] .now-card::before { background: radial-gradient(circle at 20% 30%, #ffffffcc 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, #ffffffb3 0 2px, transparent 3px), radial-gradient(circle at 45% 85%, #ffffff99 0 1.5px, transparent 2.5px), radial-gradient(circle at 85% 15%, #ffffffb3 0 1.5px, transparent 2.5px); background-size: 120px 120px; animation: snow-fall 7s linear infinite; } /* 눈 오는 날에는 눈송이가 천천히 내립니다. */
+[data-sky="night"] .now-card::before { background: radial-gradient(circle at 12% 20%, #ffffffd9 0 1px, transparent 1.6px), radial-gradient(circle at 38% 12%, #ffffffa6 0 1px, transparent 1.6px), radial-gradient(circle at 62% 28%, #ffffffbf 0 1.2px, transparent 1.8px), radial-gradient(circle at 85% 10%, #ffffff8c 0 1px, transparent 1.6px), radial-gradient(circle at 25% 48%, #ffffff73 0 1px, transparent 1.6px), radial-gradient(circle at 92% 42%, #ffffffa6 0 1px, transparent 1.6px); background-size: 220px 160px; animation: star-twinkle 4s ease-in-out infinite alternate; } /* 밤에는 별이 반짝입니다. */
+[data-sky="night"] .now-card::after { inset: -20% auto auto -20%; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #8fa8ff2e, transparent 65%); } /* 밤에는 왼쪽 위에 푸른 달빛이 번집니다. */
+@keyframes sun-glow { from { opacity: 0.7; transform: scale(0.95); } to { opacity: 1; transform: scale(1.08); } } /* 햇빛이 커졌다 작아졌다 합니다. */
+@keyframes cloud-drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } } /* 구름이 좌우로 흘러갑니다. */
+@keyframes rain-fall { to { background-position: 0 60px; } } /* 빗줄기가 한 칸씩 아래로 내려옵니다. (끊김 없이 반복) */
+@keyframes snow-fall { to { background-position: 0 120px; } } /* 눈송이가 한 칸씩 아래로 내려옵니다. (끊김 없이 반복) */
+@keyframes star-twinkle { from { opacity: 0.55; } to { opacity: 1; } } /* 별이 흐려졌다 밝아졌다 합니다. */
+@media (prefers-reduced-motion: reduce) { .now-card::before, .now-card::after { animation: none; } } /* 움직임 줄이기를 켠 사람에게는 효과를 멈춥니다. */
+body { background-repeat: no-repeat; transition: background-color 0.6s; } /* 페이지 위쪽 날씨 색을 한 번만 깔고 부드럽게 바뀌게 합니다. */
+body[data-sky="clear"] { background-image: linear-gradient(#dbeafe, var(--page) 460px); } /* 맑은 날은 위쪽을 하늘색으로 살짝 물들입니다. */
+body[data-sky="cloudy"] { background-image: linear-gradient(#e2e6ec, var(--page) 460px); } /* 흐린 날은 회색으로 물들입니다. */
+body[data-sky="rain"] { background-image: linear-gradient(#d9e0ea, var(--page) 460px); } /* 비 오는 날은 회청색으로 물들입니다. */
+body[data-sky="snow"] { background-image: linear-gradient(#e6f0fb, var(--page) 460px); } /* 눈 오는 날은 차가운 흰빛으로 물들입니다. */
+body[data-sky="night"] { background-image: linear-gradient(#dde2f0, var(--page) 460px); } /* 밤에는 연한 남색으로 물들입니다. */
 .place-label { margin: 0; font-size: 18px; font-weight: 700; } /* 장소 이름을 굵게 보여 줍니다. */
 .updated-label { margin: 2px 0 0; font-size: 13px; opacity: 0.85; } /* 업데이트 시각을 작고 살짝 흐리게 보여 줍니다. */
 .now-main { /* 큰 기온과 아이콘 줄입니다. */
@@ -238,7 +259,160 @@ a { color: var(--accent); } /* 링크를 파란색으로 표시합니다. */
   text-align: center; /* 가운데 정렬합니다. */
 } /* 푸터 스타일을 마칩니다. */
 .site-footer p { margin: 4px 0; } /* 푸터 줄 사이 여백입니다. */
+.quick-places { /* 자주 찾는 도시 버튼 줄입니다. */
+  display: flex; /* 버튼을 가로로 늘어놓습니다. */
+  overflow-x: auto; /* 좁은 화면에서는 한 줄로 두고 옆으로 밀어서 봅니다. */
+  scrollbar-width: none; /* 옆으로 미는 줄의 스크롤 막대를 숨깁니다. */
+  gap: 6px; /* 버튼 사이를 띄웁니다. */
+  margin-top: 10px; /* 검색창과 띄웁니다. */
+} /* 도시 버튼 줄 스타일을 마칩니다. */
+.quick-places button { /* 도시 버튼 하나입니다. */
+  padding: 6px 12px; /* 버튼 안쪽 여백입니다. */
+  border: 1px solid var(--line); /* 얇은 테두리입니다. */
+  border-radius: 999px; /* 알약 모양입니다. */
+  background: var(--surface); /* 흰 배경입니다. */
+  color: var(--muted); /* 회색 글자입니다. */
+  font-size: 14px; /* 작은 글자입니다. */
+  font-weight: 600; /* 글자를 조금 굵게 합니다. */
+} /* 도시 버튼 스타일을 마칩니다. */
+.quick-places button:hover { border-color: var(--accent); color: var(--accent); } /* 마우스를 올리면 파란색으로 바뀝니다. */
+.quick-places::-webkit-scrollbar { display: none; } /* 크롬·사파리에서도 스크롤 막대를 숨깁니다. */
+.quick-places button { flex: none; transition: background 0.2s, color 0.2s, border-color 0.2s; } /* 버튼이 줄어들지 않게 하고 색이 부드럽게 바뀌게 합니다. */
+.quick-places button.active { border-color: var(--ink); background: var(--ink); color: #ffffff; } /* 지금 보고 있는 도시 버튼은 검은 바탕으로 강조합니다. */
+.quick-places button.active:hover { color: #ffffff; } /* 강조한 버튼은 마우스를 올려도 흰 글자를 유지합니다. */
+.hour-card, .week-row { position: relative; } /* 숨긴 설명 글자가 이 칸 안에 머물게 해서 화면이 옆으로 넓어지지 않게 합니다. */
+.hourly-list { position: relative; } /* 옆으로 밀리는 시간 칸도 이 줄 안에서만 계산되게 합니다. */
+.hour-rain { min-height: 16px; color: #1d4ed8; font-size: 12px; font-weight: 600; } /* 시간별 비 올 확률은 작은 파란 글자입니다. (없어도 칸 높이 유지) */
+.hour-card.next-day { border-left: 1px dashed var(--line); border-radius: 0 14px 14px 0; } /* 내일이 시작되는 칸 앞에 점선을 긋습니다. */
+.tip-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; } /* 생활 팁 목록입니다. (점 없이 세로로 쌓기) */
+.tip-list li { /* 팁 한 줄입니다. */
+  display: grid; /* 아이콘과 글자를 칸으로 나눕니다. */
+  grid-template-columns: 36px 1fr; /* 왼쪽은 아이콘, 오른쪽은 글자입니다. */
+  column-gap: 10px; /* 아이콘과 글자 사이입니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  font-size: 14px; /* 설명 글자 크기입니다. */
+} /* 팁 한 줄 스타일을 마칩니다. */
+.tip-icon { /* 팁 아이콘 동그라미입니다. */
+  grid-row: span 2; /* 이름과 설명 두 줄 높이를 차지합니다. */
+  display: grid; /* 아이콘을 가운데에 놓습니다. */
+  place-items: center; /* 가로·세로 가운데입니다. */
+  width: 36px; /* 동그라미 너비입니다. */
+  height: 36px; /* 동그라미 높이입니다. */
+  border-radius: 50%; /* 동그랗게 만듭니다. */
+  background: var(--page); /* 연한 회색 바탕입니다. */
+  font-size: 18px; /* 아이콘 크기입니다. */
+} /* 팁 아이콘 스타일을 마칩니다. */
+.tip-list strong { font-size: 13px; color: var(--muted); } /* 팁 이름(옷차림·우산)은 작은 회색 글자입니다. */
+.weekly-list { margin: 0; padding: 0; list-style: none; } /* 주간 날씨 목록입니다. (번호·점 없이) */
+.week-row { /* 하루 한 줄입니다. */
+  display: grid; /* 칸으로 나눕니다. */
+  grid-template-columns: 52px 28px 48px 32px 1fr 32px; /* 요일·아이콘·비 확률·최저·막대·최고 순서입니다. */
+  align-items: center; /* 세로 가운데를 맞춥니다. */
+  gap: 6px; /* 칸 사이를 띄웁니다. */
+  padding: 8px 0; /* 줄 위아래 여백입니다. */
+  border-top: 1px solid var(--line); /* 줄 사이에 얇은 선을 긋습니다. */
+  font-size: 15px; /* 글자 크기입니다. */
+} /* 하루 줄 스타일을 마칩니다. */
+.week-row:first-child { border-top: 0; padding-top: 0; } /* 첫 줄 위에는 선을 긋지 않습니다. */
+.week-day { display: grid; font-weight: 700; line-height: 1.25; } /* 요일을 굵게, 날짜를 그 아래에 놓습니다. */
+.week-day small { color: var(--muted); font-size: 12px; font-weight: 500; } /* 날짜는 작은 회색 글자입니다. */
+.week-icon { font-size: 22px; text-align: center; } /* 날씨 아이콘을 가운데에 놓습니다. */
+.week-rain { color: #1d4ed8; font-size: 12px; font-weight: 600; } /* 비 올 확률은 작은 파란 글자입니다. */
+.week-low { color: var(--muted); text-align: right; } /* 최저 기온은 회색으로 오른쪽 정렬합니다. */
+.week-high { text-align: right; } /* 최고 기온은 오른쪽 정렬합니다. */
+.week-bar { position: relative; height: 6px; border-radius: 999px; background: var(--page); } /* 기온 막대 바탕(연한 회색)입니다. */
+.week-bar span { /* 그날 기온 범위를 칠한 막대입니다. */
+  position: absolute; /* 바탕 안에서 위치를 정합니다. (left와 width는 JS가 정함) */
+  top: 0; /* 바탕 위쪽에 맞춥니다. */
+  bottom: 0; /* 바탕 아래쪽에 맞춥니다. */
+  border-radius: 999px; /* 끝을 둥글게 합니다. */
+  background: linear-gradient(90deg, #60a5fa, #f59e0b); /* 낮은 쪽은 파랑, 높은 쪽은 주황으로 칠합니다. */
+} /* 칠한 막대 스타일을 마칩니다. */
+.air-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } /* 미세먼지·초미세먼지·자외선을 세 칸으로 나눕니다. */
+.air-item { /* 대기질 한 칸입니다. */
+  display: grid; /* 이름·값·등급을 세로로 놓습니다. */
+  justify-items: center; /* 가운데 정렬합니다. */
+  gap: 4px; /* 줄 사이를 띄웁니다. */
+  padding: 12px 4px; /* 칸 안쪽 여백입니다. */
+  border-radius: 14px; /* 모서리를 둥글게 합니다. */
+  background: var(--page); /* 연한 회색 배경입니다. */
+} /* 대기질 칸 스타일을 마칩니다. */
+.air-item strong { font-size: 22px; line-height: 1.1; } /* 숫자를 크게 보여 줍니다. */
+.grade { padding: 2px 10px; border-radius: 999px; background: #e5e7eb; color: #374151; font-size: 12px; font-weight: 700; } /* 등급 배지 기본 모양(회색)입니다. */
+.grade[data-level="good"] { background: #dbeafe; color: #1d4ed8; } /* 좋음·낮음은 파란색입니다. */
+.grade[data-level="normal"] { background: #d1fae5; color: #047857; } /* 보통은 초록색입니다. */
+.grade[data-level="bad"] { background: #fef3c7; color: #b45309; } /* 나쁨·높음은 주황색입니다. */
+.grade[data-level="worst"] { background: #fee2e2; color: #b91c1c; } /* 매우나쁨·위험은 빨간색입니다. */
+.air-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; } /* 단위·기준 안내는 작은 회색 글자입니다. */
 @media (max-width: 360px) { /* 아주 좁은 폰(320px 등)에서만 적용합니다. */
   .now-card { padding: 20px; } /* 대표 카드 여백을 조금 줄입니다. */
   .search-button { padding: 10px 14px; } /* 검색 버튼을 조금 줄입니다. */
+  .info-card { padding: 16px 14px; } /* 흰 카드 양옆 여백을 줄입니다. */
+  .week-row { grid-template-columns: 44px 24px 40px 28px 1fr 28px; gap: 4px; font-size: 14px; } /* 주간 날씨 칸을 조금씩 줄입니다. */
 } /* 좁은 화면 스타일을 마칩니다. */
+@media (min-width: 1024px) { /* PC 넓은 화면에서는 날씨 대시보드처럼 두 칸으로 놓습니다. */
+  .page-shell { width: min(100% - 64px, 1080px); } /* 본문 폭을 1080px까지 넓힙니다. */
+  .search-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: end; column-gap: 32px; } /* 제목은 왼쪽, 검색은 오른쪽에 놓습니다. */
+  .search-section > * { grid-column: 2; } /* 검색칸·도시 버튼·안내는 오른쪽 칸에 둡니다. */
+  .search-section h1 { grid-column: 1; grid-row: 1 / span 4; align-self: center; margin: 0; font-size: 34px; } /* 제목은 왼쪽에 크게 둡니다. */
+  .weather-panel { /* 카드 배치입니다. */
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); /* 왼쪽(현재 날씨)을 조금 넓게 합니다. */
+    grid-template-areas: "now tips" "now air" "now daily" "hourly hourly" "weekly weekly"; /* 현재 날씨 옆에 팁·미세먼지·오늘 예보, 아래에 시간대별·주간 날씨를 놓습니다. */
+    gap: 16px; /* 카드 사이를 넓힙니다. */
+  } /* 카드 배치를 마칩니다. */
+  .now-card { grid-area: now; display: flex; flex-direction: column; padding: 32px; } /* 현재 날씨 카드입니다. (세 칸 높이만큼 늘어납니다) */
+  .now-card .weather-details { margin-top: auto; } /* 체감·습도·바람 줄은 카드 맨 아래에 붙입니다. */
+  .now-main { margin: 28px 0 8px; } /* 큰 기온 위아래를 넉넉하게 띄웁니다. */
+  .temperature-value { font-size: 120px; } /* 기온을 더 크게 보여 줍니다. */
+  .current-icon { font-size: 96px; } /* 날씨 그림도 크게 보여 줍니다. */
+  .weather-description { font-size: 22px; } /* 날씨 설명을 키웁니다. */
+  .tips-card { grid-area: tips; } /* 생활 팁 자리입니다. */
+  .air-card { grid-area: air; } /* 미세먼지 자리입니다. */
+  .daily-card { grid-area: daily; } /* 오늘 예보 자리입니다. */
+  .hourly-card { grid-area: hourly; } /* 시간대별 날씨 자리입니다. (넓어서 더 많은 시간이 보입니다) */
+  .weekly-card { grid-area: weekly; } /* 주간 날씨 자리입니다. */
+  .weekly-card .week-row { grid-template-columns: 80px 36px 64px 44px minmax(0, 1fr) 44px; gap: 12px; } /* 주간 날씨 줄 칸을 넓힙니다. */
+  .empty-state { min-height: 360px; } /* 날씨가 없을 때 안내 칸도 넓은 화면에 맞춥니다. */
+} /* PC 넓은 화면 설정을 마칩니다. */
+
+/* ===== 내 도시 저장(☆) ===== */
+.now-card > .place-star { position: absolute; top: 18px; right: 18px; z-index: 2; width: 40px; height: 40px; padding: 0; border: 1px solid #ffffff59; border-radius: 50%; background: #ffffff1f; color: #ffffff; font-size: 20px; line-height: 1; transition: transform 0.15s, background 0.15s; } /* 대표 카드 오른쪽 위 동그란 별 버튼입니다. */
+.now-card > .place-star:hover { background: #ffffff38; } /* 마우스를 올리면 조금 밝게 합니다. */
+.now-card > .place-star:active { transform: scale(0.92); } /* 누르는 순간 살짝 작아집니다. */
+.now-card > .place-star.on { border-color: #fde68a; color: #fde047; } /* 저장한 장소는 노란 별입니다. */
+.now-card > .place-star[hidden] { display: none; } /* 숨길 때는 자리를 차지하지 않게 합니다. */
+.place-label { padding-right: 48px; } /* 긴 장소 이름이 별 버튼과 겹치지 않게 합니다. */
+.quick-places button.mine { border-color: #fcd34d; color: #92400e; background: #fffbeb; } /* 내가 저장한 도시 버튼은 노란 빛으로 구분합니다. */
+.quick-places button.mine.active { border-color: var(--ink); background: var(--ink); color: #ffffff; } /* 지금 보는 내 도시는 다른 버튼처럼 검게 강조합니다. */
+
+/* ===== 다크 모드: 🌙 버튼을 누르거나 기기가 다크 모드이면 <html data-theme="dark">가 되어 아래 색으로 바뀝니다. ===== */
+:root[data-theme="dark"] { /* 어두운 화면에서 쓰는 변수입니다. */
+  color-scheme: dark; /* 입력칸·스크롤바도 어둡게 그립니다. */
+  --ink: #e5e7eb; /* 기본 글자색(밝은 회색)입니다. */
+  --muted: #9ca3af; /* 보조 글자색입니다. */
+  --accent: #60a5fa; /* 어두운 바탕에서 잘 보이는 밝은 파랑입니다. */
+  --line: #2a303b; /* 테두리·구분선 색입니다. */
+  --surface: #171b22; /* 카드 바탕색입니다. */
+  --page: #0d1015; /* 페이지 바탕색입니다. */
+} /* 어두운 화면 변수를 마칩니다. */
+:root[data-theme="dark"] .search-button, :root[data-theme="dark"] .quick-places button.active, :root[data-theme="dark"] .quick-places button.mine.active { background: #f3f4f6; border-color: #f3f4f6; color: #111827; } /* 검게 강조하던 버튼은 밝은 바탕에 검은 글자로 뒤집습니다. */
+:root[data-theme="dark"] .quick-places button.active:hover { color: #111827; } /* 강조한 버튼은 마우스를 올려도 검은 글자를 유지합니다. */
+:root[data-theme="dark"] .search-result-button:hover { background: #1f2530; } /* 검색 결과에 마우스를 올리면 살짝 밝게 합니다. */
+:root[data-theme="dark"] .search-feedback[data-kind="error"], :root[data-theme="dark"] .status-message[data-kind="error"] { color: #f87171; } /* 오류 안내는 밝은 빨강입니다. */
+:root[data-theme="dark"] .status-message[data-kind="success"] { color: #34d399; } /* 성공 안내는 밝은 초록입니다. */
+:root[data-theme="dark"] .hour-card:first-child { background: #1b2a44; } /* '지금' 칸은 어두운 파랑으로 강조합니다. */
+:root[data-theme="dark"] .hour-rain, :root[data-theme="dark"] .week-rain { color: #93c5fd; } /* 비 올 확률은 밝은 파랑 글자입니다. */
+:root[data-theme="dark"] .grade { background: #2a303b; color: #d1d5db; } /* 등급 배지 기본(회색)입니다. */
+:root[data-theme="dark"] .grade[data-level="good"] { background: #1e3a5f; color: #93c5fd; } /* 좋음·낮음은 파란색입니다. */
+:root[data-theme="dark"] .grade[data-level="normal"] { background: #123a2c; color: #6ee7b7; } /* 보통은 초록색입니다. */
+:root[data-theme="dark"] .grade[data-level="bad"] { background: #3d2a0c; color: #fcd34d; } /* 나쁨·높음은 주황색입니다. */
+:root[data-theme="dark"] .grade[data-level="worst"] { background: #42181b; color: #fca5a5; } /* 매우나쁨·위험은 빨간색입니다. */
+:root[data-theme="dark"] .quick-places button.mine { border-color: #92400e; background: #2b2110; color: #fcd34d; } /* 내 도시 버튼은 어두운 노랑입니다. */
+:root[data-theme="dark"] .now-card { box-shadow: 0 0 0 1px #ffffff14; } /* 대표 카드가 어두운 바탕에 묻히지 않게 얇은 테두리를 그립니다. */
+:root[data-theme="dark"] body[data-sky="clear"] { background-image: linear-gradient(#0f1d33, var(--page) 460px); } /* 맑은 날 위쪽은 어두운 하늘색입니다. */
+:root[data-theme="dark"] body[data-sky="cloudy"] { background-image: linear-gradient(#1a1e25, var(--page) 460px); } /* 흐린 날은 어두운 회색입니다. */
+:root[data-theme="dark"] body[data-sky="rain"] { background-image: linear-gradient(#141b26, var(--page) 460px); } /* 비 오는 날은 어두운 회청색입니다. */
+:root[data-theme="dark"] body[data-sky="snow"] { background-image: linear-gradient(#152233, var(--page) 460px); } /* 눈 오는 날은 차가운 남색입니다. */
+:root[data-theme="dark"] body[data-sky="night"] { background-image: linear-gradient(#121834, var(--page) 460px); } /* 밤에는 짙은 남색입니다. */
+:root[data-theme="dark"] .empty-state { border-color: #3a414d; } /* 빈 자리 점선을 어두운 회색으로 합니다. */
+:root[data-theme="dark"] { --pl-button-hover: #1b2a44; --pl-hover-bg: #1b2a44; } /* 다른 페이지 메뉴의 옅은 파랑을 어두운 파랑으로 바꿉니다. */

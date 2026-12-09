@@ -4,10 +4,32 @@
 <meta charset="utf-8"> <!-- 한글이 올바르게 표시되도록 문자 인코딩을 지정합니다. -->
 <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 모바일 화면 너비에 맞춰 페이지를 표시합니다. -->
 <meta name="theme-color" content="#f4f5f7"> <!-- 모바일 브라우저의 주소 표시줄 색상을 페이지 배경과 맞춥니다. -->
-<meta name="description" content="현재 위치와 검색한 장소의 오늘 날씨를 확인하세요."> <!-- 검색 결과와 페이지 설명에 사용할 문구입니다. -->
+<meta name="description" content="현재 위치와 검색한 장소의 오늘·주간 날씨, 미세먼지, 생활 팁을 확인하세요."> <!-- 검색 결과와 페이지 설명에 사용할 문구입니다. -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛅</text></svg>"> <!-- 탭 아이콘(파비콘)입니다. -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"> <!-- 아이폰 "홈 화면에 추가" 아이콘입니다. -->
+<link rel="manifest" href="manifest.webmanifest"> <!-- 홈 화면에 추가하면 앱처럼 열리게 하는 설정 파일입니다. -->
+<meta name="apple-mobile-web-app-title" content="하루날씨"> <!-- 아이폰 홈 화면 아이콘 아래 이름입니다. -->
+<meta property="og:type" content="website"> <!-- 카카오톡 등에 링크를 보낼 때 웹사이트로 보여 줍니다. -->
+<meta property="og:site_name" content="하루날씨"> <!-- 공유 미리보기에 보일 사이트 이름입니다. -->
+<meta property="og:title" content="하루날씨 · 오늘의 날씨"> <!-- 공유 미리보기 제목입니다. -->
+<meta property="og:description" content="현재 위치와 검색한 장소의 오늘·주간 날씨, 미세먼지, 생활 팁을 확인하세요."> <!-- 공유 미리보기 설명입니다. -->
+<meta property="og:image" content="https://20221033-homepage.vercel.app/11rd/og.png"> <!-- 공유 미리보기 그림(1200×630)입니다. -->
+<meta property="og:url" content="https://20221033-homepage.vercel.app/11rd/"> <!-- 이 페이지의 대표 주소입니다. -->
+<meta name="twitter:card" content="summary_large_image"> <!-- X(트위터)에서도 큰 그림으로 보여 줍니다. -->
 <title>오늘의 날씨 | 하루날씨</title> <!-- 브라우저 탭에 표시할 페이지 제목입니다. -->
+<script> /* 화면을 그리기 전에 밝은/어두운 화면을 정합니다. (CSS보다 먼저 실행해서 깜빡임을 막습니다) */
+  (function () { // 바로 실행되는 함수입니다.
+    let saved = null; // 사용자가 🌙/☀️ 버튼으로 고른 값입니다.
+    try { saved = localStorage.getItem("haru-theme"); } catch (error) { saved = null; } // 저장소를 못 쓰는 환경이면 고른 값이 없는 것으로 봅니다.
+    const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; // 기기가 다크 모드인지 확인합니다.
+    document.documentElement.dataset.theme = saved || (systemDark ? "dark" : "light"); // 고른 값이 있으면 그것, 없으면 기기 설정을 따릅니다.
+  })(); // 함수를 바로 실행합니다.
+</script> <!-- 다크 모드 미리 정하기를 마칩니다. -->
 <link rel="stylesheet" href="css/weather.css"> <!-- 화면 디자인을 담당하는 CSS 파일을 연결합니다. (주소 구분은 / 를 씁니다) -->
+<link rel="stylesheet" href="css/page-links.css"> <!-- 다른 페이지 메뉴 디자인 CSS 파일을 연결합니다. -->
 <script src="js/weather.js" defer></script> <!-- 날씨 기능을 담당하는 JavaScript 파일을 연결합니다. -->
+<script src="js/page-links.js" defer></script> <!-- 다른 페이지 메뉴 JS 파일을 연결합니다. (버튼을 누르면 목록 펼치기) -->
+<script src="js/theme.js" defer></script> <!-- 다크 모드 버튼 JS 파일을 불러옵니다. -->
 </head> <!-- 문서 설정 영역을 마칩니다. -->
 <body> <!-- 사용자가 실제로 보는 화면을 시작합니다. -->
 <div class="page-shell"> <!-- 페이지의 전체 너비와 좌우 여백을 관리합니다. -->
@@ -17,6 +39,18 @@
 <span>하루날씨</span> <!-- 서비스 이름을 표시합니다. -->
 </a> <!-- 서비스 홈 링크를 마칩니다. -->
 <button class="location-button" id="current-location-button" type="button" hidden>📍 내 위치</button> <!-- 검색한 장소에서 현재 위치 날씨로 돌아갑니다. -->
+<div class="page-links" id="pageLinks"> <!-- 다른 실습 페이지로 가는 메뉴입니다. (버튼 + 펼쳐지는 목록) -->
+  <button class="page-links-button" id="pageLinksButton" type="button" aria-expanded="false" aria-controls="pageLinksList"> <!-- 누르면 다른 페이지 4개 목록이 펼쳐집니다. -->
+    <span aria-hidden="true">🔗</span><span class="page-links-text">다른 페이지</span><span class="page-links-caret" aria-hidden="true">▾</span> <!-- 아이콘, 버튼 글자, 펼침 표시입니다. -->
+  </button> <!-- 버튼을 마칩니다. -->
+  <nav class="page-links-list" id="pageLinksList" aria-label="다른 페이지" hidden> <!-- 다른 페이지 목록입니다. (평소에는 숨김) -->
+    <a href="../project/index.html"><span aria-hidden="true">🍽️</span>음식추천<small>오늘 뭐 먹지?</small></a> <!-- 음식추천 페이지(오늘 뭐 먹지?)로 갑니다. -->
+    <a href="../11rd-1/index.html"><span aria-hidden="true">🎬</span>영화정보<small>별빛무비</small></a> <!-- 영화정보 페이지(별빛무비)로 갑니다. -->
+    <a href="../12rd/index.html"><span aria-hidden="true">🚌</span>버스도착정보<small>경기 버스 도착 정보</small></a> <!-- 버스도착정보 페이지(경기 버스 도착 정보)로 갑니다. -->
+    <a href="../14rd/index.html"><span aria-hidden="true">🧭</span>관광정보<small>경기 여행 가이드</small></a> <!-- 관광정보 페이지(경기 여행 가이드)로 갑니다. -->
+  </nav> <!-- 목록을 마칩니다. -->
+</div> <!-- 다른 페이지 메뉴를 마칩니다. -->
+<button type="button" class="theme-toggle" id="themeToggle" data-key="haru-theme" data-follow="system" data-light-color="#f4f5f7" data-dark-color="#0d1015" aria-pressed="false" aria-label="어두운 화면으로 바꾸기" title="어두운 화면으로 바꾸기"><span aria-hidden="true">🌙</span></button> <!-- 다크 모드 켜기·끄기 버튼입니다. (그림은 js/theme.js가 바꿉니다) -->
 </header> <!-- 상단 머리글을 마칩니다. -->
 <main> <!-- 페이지의 주요 날씨 정보를 시작합니다. -->
 <section class="search-section" aria-labelledby="page-title"> <!-- 페이지 제목과 장소 검색을 묶습니다. -->
@@ -27,6 +61,14 @@
 <input id="place-search-input" name="place" type="search" placeholder="도시 이름 (예: 서울, 수원, 도쿄)" autocomplete="off" maxlength="100" required> <!-- 검색어를 입력받고 빈 검색을 막습니다. -->
 <button class="search-button" id="search-button" type="submit">검색</button> <!-- 입력한 장소 검색을 시작합니다. -->
 </form> <!-- 장소 검색 양식을 마칩니다. -->
+<div class="quick-places" id="quick-places" aria-label="자주 찾는 도시"> <!-- 검색하지 않고 바로 누를 수 있는 도시 버튼 모음입니다. -->
+<button type="button" data-name="서울" data-region="대한민국" data-lat="37.5665" data-lon="126.978">서울</button> <!-- 서울 날씨를 바로 봅니다. -->
+<button type="button" data-name="수원" data-region="경기도, 대한민국" data-lat="37.2636" data-lon="127.0286">수원</button> <!-- 수원 날씨를 바로 봅니다. -->
+<button type="button" data-name="인천" data-region="대한민국" data-lat="37.4563" data-lon="126.7052">인천</button> <!-- 인천 날씨를 바로 봅니다. -->
+<button type="button" data-name="강릉" data-region="강원도, 대한민국" data-lat="37.7519" data-lon="128.8761">강릉</button> <!-- 강릉 날씨를 바로 봅니다. -->
+<button type="button" data-name="부산" data-region="대한민국" data-lat="35.1796" data-lon="129.0756">부산</button> <!-- 부산 날씨를 바로 봅니다. -->
+<button type="button" data-name="제주" data-region="제주도, 대한민국" data-lat="33.4996" data-lon="126.5312">제주</button> <!-- 제주 날씨를 바로 봅니다. -->
+</div> <!-- 자주 찾는 도시 버튼 모음을 마칩니다. -->
 <div class="search-results" id="search-results" aria-live="polite"></div> <!-- 장소 검색 결과를 접근성 안내와 함께 표시합니다. -->
 <div class="status-message" id="weather-status" role="status" aria-live="polite">현재 위치 날씨를 확인하고 있습니다.</div> <!-- 위치 확인과 날씨 조회 상태를 알립니다. -->
 </section> <!-- 제목과 검색 영역을 마칩니다. -->
@@ -34,6 +76,7 @@
 <h2 class="visually-hidden" id="weather-heading">오늘의 날씨</h2> <!-- 화면에는 숨기고 스크린 리더에만 날씨 영역 제목을 알립니다. -->
 <article class="weather-panel" id="weather-panel" aria-live="polite" aria-busy="false" hidden> <!-- 현재 날씨와 예보를 한 영역에 담습니다. -->
 <div class="now-card"> <!-- 현재 날씨를 크게 보여 주는 대표 카드입니다. (날씨에 따라 배경색이 바뀝니다) -->
+<button type="button" class="place-star" id="place-star" aria-pressed="false" aria-label="이 장소를 자주 찾는 도시에 저장" hidden>☆</button> <!-- 누르면 이 장소를 자주 찾는 도시 버튼으로 저장하거나 뺍니다. -->
 <p class="place-label" id="place-label">장소 확인 중</p> <!-- 선택된 장소의 이름을 표시합니다. -->
 <p class="updated-label" id="updated-label">날씨 정보를 불러오고 있습니다.</p> <!-- 데이터의 기준 시각을 표시합니다. -->
 <div class="now-main"> <!-- 현재 기온과 날씨 아이콘을 한 줄에 놓습니다. -->
@@ -48,14 +91,40 @@
 <div class="detail-item"><span class="detail-label">바람</span><strong id="wind-speed">-- km/h</strong></div> <!-- 풍속을 표시합니다. -->
 </div> <!-- 현재 상세 날씨를 마칩니다. -->
 </div> <!-- 현재 날씨 대표 카드를 마칩니다. -->
-<section class="info-card" aria-labelledby="hourly-heading"> <!-- 오늘 시간대별 기온과 날씨를 시간 순서로 보여 줍니다. -->
+<section class="info-card tips-card" aria-labelledby="tips-heading"> <!-- 오늘 날씨에 맞는 옷차림·우산·마스크 안내입니다. -->
+<div class="card-heading"> <!-- 생활 팁 제목 줄입니다. -->
+<h3 id="tips-heading">오늘의 생활 팁</h3> <!-- 생활 팁 영역의 제목입니다. -->
+<p>날씨를 보고 골랐어요</p> <!-- 팁을 어떻게 골랐는지 알려 줍니다. -->
+</div> <!-- 생활 팁 제목 줄을 마칩니다. -->
+<ul class="tip-list" id="tip-list"></ul> <!-- 팁 목록을 JavaScript로 채웁니다. -->
+</section> <!-- 생활 팁을 마칩니다. -->
+<section class="info-card hourly-card" aria-labelledby="hourly-heading"> <!-- 앞으로 24시간의 기온과 날씨를 시간 순서로 보여 줍니다. -->
 <div class="card-heading"> <!-- 시간대별 예보 제목과 범위를 한 줄에 놓습니다. -->
 <h3 id="hourly-heading">시간대별 날씨</h3> <!-- 시간별 예보 영역의 제목입니다. -->
-<p>오늘 남은 시간</p> <!-- 시간별 예보의 범위를 알려 줍니다. -->
+<p>앞으로 24시간</p> <!-- 시간별 예보의 범위를 알려 줍니다. (💧는 비 올 확률) -->
 </div> <!-- 시간대별 예보 제목 영역을 마칩니다. -->
 <div class="hourly-list" id="hourly-list" aria-label="오늘 시간대별 예보"></div> <!-- 시간별 칸을 JavaScript로 채웁니다. (옆으로 밀어서 봅니다) -->
 </section> <!-- 시간대별 예보를 마칩니다. -->
-<section class="info-card" aria-labelledby="daily-heading"> <!-- 오늘의 대표 날씨와 해 뜨고 지는 시각을 표시합니다. -->
+<section class="info-card weekly-card" aria-labelledby="weekly-heading"> <!-- 오늘부터 7일 동안의 날씨를 한 줄씩 보여 줍니다. -->
+<div class="card-heading"> <!-- 주간 예보 제목 줄입니다. -->
+<h3 id="weekly-heading">주간 날씨</h3> <!-- 주간 예보 영역의 제목입니다. -->
+<p>7일 · 최저 / 최고</p> <!-- 주간 예보의 범위와 기온 순서를 알려 줍니다. -->
+</div> <!-- 주간 예보 제목 줄을 마칩니다. -->
+<ol class="weekly-list" id="weekly-list"></ol> <!-- 7일 예보를 JavaScript로 채웁니다. -->
+</section> <!-- 주간 예보를 마칩니다. -->
+<section class="info-card air-card" aria-labelledby="air-heading"> <!-- 미세먼지·초미세먼지·자외선을 등급과 함께 보여 줍니다. -->
+<div class="card-heading"> <!-- 대기질 제목 줄입니다. -->
+<h3 id="air-heading">미세먼지 · 자외선</h3> <!-- 대기질 영역의 제목입니다. -->
+<p>지금 · 예측값</p> <!-- 관측소 측정값이 아니라 예측값이라는 걸 알려 줍니다. -->
+</div> <!-- 대기질 제목 줄을 마칩니다. -->
+<div class="air-grid"> <!-- 세 항목을 세 칸으로 놓습니다. -->
+<div class="air-item"><span class="daily-label">미세먼지</span><strong id="pm10-value">--</strong><span class="grade" id="pm10-grade">확인 중</span></div> <!-- 미세먼지(PM10) 값과 등급입니다. -->
+<div class="air-item"><span class="daily-label">초미세먼지</span><strong id="pm25-value">--</strong><span class="grade" id="pm25-grade">확인 중</span></div> <!-- 초미세먼지(PM2.5) 값과 등급입니다. -->
+<div class="air-item"><span class="daily-label">자외선</span><strong id="uv-value">--</strong><span class="grade" id="uv-grade">확인 중</span></div> <!-- 오늘 자외선 지수(최고)와 등급입니다. -->
+</div> <!-- 대기질 세 칸을 마칩니다. -->
+<p class="air-note">미세먼지 단위는 ㎍/㎥이고, 등급은 환경부 기준이에요.</p> <!-- 단위와 등급 기준을 알려 줍니다. -->
+</section> <!-- 대기질을 마칩니다. -->
+<section class="info-card daily-card" aria-labelledby="daily-heading"> <!-- 오늘의 대표 날씨와 해 뜨고 지는 시각을 표시합니다. -->
 <div class="card-heading"> <!-- 오늘 예보 제목과 날짜를 한 줄에 놓습니다. -->
 <h3 id="daily-heading">오늘의 예보</h3> <!-- 일일 예보 영역의 제목입니다. -->
 <p id="forecast-date">오늘</p> <!-- 현재 장소 기준 오늘 날짜를 표시합니다. -->
@@ -74,7 +143,7 @@
 </section> <!-- 날씨 정보 영역을 마칩니다. -->
 </main> <!-- 주요 콘텐츠를 마칩니다. -->
 <footer class="site-footer"> <!-- 데이터 제공처와 위치 사용 안내를 표시합니다. -->
-<p>날씨 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · 지역명 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 기여자</a></p> <!-- 날씨와 지역명 데이터의 출처를 표시합니다. -->
+<p>날씨·대기질 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (대기질은 <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">CAMS</a> 예측) · 지역명 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 기여자</a></p> <!-- 날씨와 지역명 데이터의 출처를 표시합니다. -->
 <p>내 위치 날씨는 위치 권한이 필요하며, HTTPS 또는 localhost에서만 동작합니다.</p> <!-- 브라우저의 위치 권한과 보안 조건을 설명합니다. -->
 </footer> <!-- 페이지 하단 안내를 마칩니다. -->
 </div> <!-- 전체 페이지 레이아웃을 마칩니다. -->

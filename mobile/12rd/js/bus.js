@@ -5,6 +5,9 @@
 // ===== 바뀌지 않는 값 =====
 const ARRIVAL_URL = "https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2"; // 정류소의 버스 도착 목록을 주는 API 주소입니다.
 const STATION_URL = "https://apis.data.go.kr/6410000/busstationservice/v2"; // 정류소 검색·주변 정류소를 주는 API 주소입니다.
+const ROUTE_URL = "https://apis.data.go.kr/6410000/busrouteservice/v2"; // 노선 정보(첫차·막차·배차)와 노선 정류소 목록을 주는 API 주소입니다.
+const LOCATION_URL = "https://apis.data.go.kr/6410000/buslocationservice/v2/getBusLocationListv2"; // 노선의 버스가 지금 어느 정류소에 있는지 주는 API 주소입니다.
+const BUS_STATE = { 0: "교차로 통과", 1: "정류소 도착", 2: "정류소 출발" }; // 버스 위치 상태 코드(stateCd)별 글자입니다.
 const REFRESH_SECONDS = 30; // 몇 초마다 자동으로 새로 불러올지 정합니다.
 const RING_LENGTH = 100.53; // 새로고침 원의 둘레입니다. (CSS의 stroke-dasharray와 같은 값)
 const MAX_RESULTS = 50; // 검색 결과를 최대 몇 개까지 보여 줄지 정합니다.
@@ -67,6 +70,8 @@ const board = document.querySelector("#board"); // 도착 정보 카드입니다
 const stationName = document.querySelector("#stationName"); // 정류소 이름 제목입니다.
 const stationInfo = document.querySelector("#stationInfo"); // 정류소 번호·방면 설명입니다.
 const refreshButton = document.querySelector("#refreshButton"); // 새로고침 버튼입니다.
+const starButton = document.querySelector("#starButton"); // 즐겨찾기(☆) 버튼입니다.
+const SAVED_KEY = "gg-bus-saved"; // 내 정류소를 저장하는 이름(localStorage)입니다.
 const ringBar = document.querySelector("#ringBar"); // 남은 시간 원 테두리입니다.
 const routeFilter = document.querySelector("#routeFilter"); // 노선 번호 찾기 칸 묶음입니다.
 const routeInput = document.querySelector("#routeInput"); // 노선 번호 찾기 입력칸입니다.
@@ -84,6 +89,12 @@ let requestNumber = 0; // 도착 정보 요청 번호입니다. (늦게 온 예�
 let searchNumber = 0; // 정류소 검색 요청 번호입니다. (같은 이유)
 let loadedAt = 0; // 도착 정보를 마지막으로 받은 시각(밀리초)입니다.
 let lastError = ""; // 자동 새로고침이 실패했을 때의 안내 문구입니다. (성공하면 빈 글자)
+const routeDialog = document.querySelector("#routeDialog"); // 노선 정보 창입니다.
+const routeStops = document.querySelector("#routeStops"); // 노선 정류소 목록 자리입니다.
+const routeLiveText = document.querySelector("#routeLiveText"); // "운행 중인 버스 5대" 안내 자리입니다.
+let openedRoute = null; // 지금 노선 창에 열린 노선입니다. { routeId, staOrder, routeName, stations }
+const routeStationCache = {}; // 한 번 받은 노선 정류소 목록을 노선별로 기억해 둡니다. (정류소는 잘 안 바뀌니까)
+const routeInfoCache = {}; // 한 번 받은 노선 정보를 노선별로 기억해 둡니다.
 
 // ===== 작은 도우미 함수 =====
 // API에서 받은 글자를 화면에 넣기 전에 <, > 같은 특수 문자를 바꿔서 안전하게 만듭니다.
@@ -154,8 +165,52 @@ function makeStopButton(stop) { // stop은 정류소 정보입니다. 버튼 HTM
   ].join(""); // 조각을 이어 붙여 돌려줍니다.
 } // 정류소 버튼 함수를 마칩니다.
 
+// ===== 내 정류소(즐겨찾기) =====
+function loadSavedStops() { // 저장해 둔 내 정류소 목록을 읽습니다.
+  try { // 저장 공간을 못 쓰는 브라우저도 있어서 감쌉니다.
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY)); // 저장된 글자를 목록으로 바꿉니다.
+    return Array.isArray(list) ? list : []; // 목록이 아니면 빈 목록입니다.
+  } catch (error) { // 읽지 못하면
+    return []; // 빈 목록입니다.
+  } // 오류 처리를 마칩니다.
+} // 내 정류소 읽기 함수를 마칩니다.
+
+function saveSavedStops(list) { // 내 정류소 목록을 저장합니다.
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (error) { /* 저장하지 못해도 지금 화면은 바뀝니다. */ } // 글자로 바꿔 저장합니다.
+} // 내 정류소 저장 함수를 마칩니다.
+
+function isSaved(id) { // 이 정류소가 내 정류소인지 확인합니다.
+  return loadSavedStops().some((stop) => stop.id === id); // 목록에 있으면 true입니다.
+} // 확인 함수를 마칩니다.
+
+function allMyStops() { // 화면에 보여 줄 자주 쓰는 정류소입니다. (내 정류소가 먼저, 그다음 기본 정류소)
+  const saved = loadSavedStops(); // 내 정류소입니다.
+  return saved.concat(STOPS.filter((stop) => !saved.some((item) => item.id === stop.id))); // 겹치지 않게 기본 정류소를 뒤에 붙입니다.
+} // 자주 쓰는 정류소 함수를 마칩니다.
+
+function updateStarButton() { // ☆ 버튼 모양을 지금 정류소에 맞춥니다.
+  const saved = currentStation !== null && isSaved(currentStation.id); // 지금 정류소가 저장돼 있는지입니다.
+  starButton.disabled = currentStation === null; // 정류소를 고르기 전에는 누를 수 없습니다.
+  starButton.textContent = saved ? "★" : "☆"; // 저장돼 있으면 꽉 찬 별입니다.
+  starButton.classList.toggle("on", saved); // 색을 바꾸는 class입니다.
+  starButton.setAttribute("aria-pressed", String(saved)); // 화면 읽기 프로그램에도 알려 줍니다.
+  starButton.setAttribute("aria-label", saved ? "내 정류소에서 빼기" : "내 정류소로 저장"); // 버튼 설명입니다.
+} // ☆ 버튼 함수를 마칩니다.
+
+function toggleSaved() { // ☆ 버튼을 누르면 지금 정류소를 저장하거나 뺍니다.
+  if (!currentStation) return; // 정류소가 없으면 아무것도 하지 않습니다.
+  const list = loadSavedStops(); // 지금 목록입니다.
+  const index = list.findIndex((stop) => stop.id === currentStation.id); // 목록에서 몇 번째인지 찾습니다.
+  if (index >= 0) list.splice(index, 1); // 있으면 뺍니다.
+  else list.unshift({ id: currentStation.id, name: currentStation.name, number: currentStation.number || "", way: currentStation.way || "" }); // 없으면 맨 앞에 넣습니다. (거리는 저장하지 않음)
+  saveSavedStops(list.slice(0, 12)); // 12개까지만 저장합니다.
+  renderStops(); // 자주 쓰는 정류소를 다시 그립니다.
+  markActiveStop(); // 고른 표시를 다시 붙입니다.
+  updateStarButton(); // ☆ 모양을 바꿉니다.
+} // 저장·빼기 함수를 마칩니다.
+
 function renderStops() { // 자주 쓰는 정류소 버튼을 그립니다.
-  stopList.innerHTML = STOPS.map(makeStopButton).join(""); // 정류소마다 버튼을 만들어 한 번에 넣습니다.
+  stopList.innerHTML = allMyStops().map((stop) => makeStopButton(stop).replace('class="stop-button"', isSaved(stop.id) ? 'class="stop-button saved"' : 'class="stop-button"')).join(""); // 내 정류소에는 saved class(★ 표시)를 붙여 그립니다.
 } // 자주 쓰는 정류소 그리기를 마칩니다.
 
 function markActiveStop() { // 지금 고른 정류소 버튼에만 active 표시를 붙입니다.
@@ -190,6 +245,7 @@ function selectStation(station, fromUser) { // station은 고른 정류소, from
   const label = station.number ? `정류소 번호 ${station.number}` : `정류소 ID ${station.id}`; // 번호가 있으면 번호, 없으면 ID를 씁니다.
   stationInfo.textContent = station.way ? `${label} · ${station.way}` : label; // 방면(지역)이 있으면 함께 보여 줍니다.
   refreshButton.disabled = false; // 새로고침 버튼을 쓸 수 있게 합니다.
+  updateStarButton(); // ☆ 버튼을 이 정류소에 맞춥니다.
   saveStationToUrl(station); // 주소에 정류소를 남깁니다.
   routeInput.value = ""; // 노선 찾기 칸을 비웁니다.
   routeFilter.hidden = true; // 목록이 오기 전까지 노선 찾기 칸을 숨깁니다.
@@ -387,6 +443,7 @@ function renderBusList(buses, animate) { // buses는 버스 노선 배열, anima
     html += waiting.map((bus, index) => makeBusItem(bus, coming.length + index)).join(""); // 그 아래에 정보 없는 노선 줄을 붙입니다.
   } // 정보 없는 노선 처리를 마칩니다.
   busList.innerHTML = html; // 만든 목록을 한 번에 화면에 넣습니다.
+  if (waiting.length > 0) fillServiceHours(waiting); // 정보 없는 노선은 첫차·막차 시간을 받아 채웁니다.
   applyRouteFilter(); // 노선 찾기 칸에 글자가 있으면 다시 걸러 줍니다.
 } // 목록 그리기 함수를 마칩니다.
 
@@ -398,7 +455,7 @@ function makeBusItem(bus, index) { // bus는 노선 하나의 도착 정보, ind
   const routeKey = String(bus.routeName).toLowerCase().replace(/\s/g, ""); // 노선 찾기에 쓸 노선 번호(소문자, 공백 없음)입니다.
 
   const timeHtml = seconds === null // 도착 시간 부분입니다.
-    ? `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span>` // 정보가 없으면 운행 상태 글자를 씁니다.
+    ? makeNoInfoHtml(bus) // 정보가 없으면 운행 상태와 첫차·막차 시간을 씁니다.
     : `<span class="arrival-time" data-sec="${seconds}">${formatArrival(seconds)}</span>`; // 있으면 남은 초를 data-sec에 넣어 1초마다 줄여 보여 줍니다.
 
   const whereHtml = stopsAway !== null ? `<span class="arrival-where"${bus.stationNm1 ? ` title="지금 위치: ${escapeHtml(bus.stationNm1)}"` : ""}>${stopsAway}정류장 전</span>` : ""; // "3정류장 전"(마우스를 올리면 지금 위치)입니다.
@@ -410,7 +467,7 @@ function makeBusItem(bus, index) { // bus는 노선 하나의 도착 정보, ind
     `<li class="${itemClass}" data-route="${escapeHtml(routeKey)}" style="--type-color: ${type.color}; --i: ${Math.min(index, 12)}">`, // 줄 시작입니다. (노선 색과 나타나는 순서를 CSS 변수로 넘김)
     '<div class="route"><div class="route-top">', // 왼쪽 노선 정보 묶음을 엽니다.
     `<span class="route-type">${type.name}</span>`, // 노선 종류 배지(직행좌석·일반 등)입니다.
-    `<span class="route-name">${escapeHtml(bus.routeName)}</span></div>`, // 노선 번호입니다.
+    `<button type="button" class="route-name route-open" data-route-id="${escapeHtml(bus.routeId)}" data-sta-order="${escapeHtml(bus.staOrder)}" data-route-name="${escapeHtml(bus.routeName)}" data-type="${escapeHtml(bus.routeTypeCd)}" aria-label="${escapeHtml(bus.routeName)}번 노선 정보와 버스 위치 보기">${escapeHtml(bus.routeName)}<span class="route-open-mark" aria-hidden="true">›</span></button></div>`, // 노선 번호입니다. (누르면 노선 창이 열립니다)
     `<p class="route-dest">${escapeHtml(bus.routeDestName)} 방면</p>`, // 방면입니다.
     `<div class="tags">${seconds !== null ? makeTags(bus) : ""}</div></div>`, // 빈자리·혼잡도·저상 표시입니다. (도착 정보가 있을 때만)
     `<div class="arrival">${timeHtml}${whereHtml}${nextHtml}</div>`, // 오른쪽 도착 시간·위치·다음 버스입니다.
@@ -432,6 +489,161 @@ function makeTags(bus) { // 빈자리·혼잡도·저상버스 표시(작은 알
   if (Number(bus.lowPlate1) === 2) tags.push('<span class="tag">2층</span>'); // 2층 버스면 표시합니다.
   return tags.join(""); // 표시들을 이어서 돌려줍니다.
 } // 표시 만들기 함수를 마칩니다.
+
+// ===== 도착 정보가 없는 노선: 첫차·막차 시간 =====
+function toMinutes(text) { // "05:30" 또는 "0530" 같은 시각을 하루 중 몇 분째인지로 바꿉니다. (모르면 null)
+  const digits = String(text || "").replace(/\D/g, ""); // 숫자만 남깁니다.
+  if (digits.length < 3) return null; // 시각이 아니면 null입니다. ("0"도 정보 없음)
+  const padded = digits.padStart(4, "0"); // "530"을 "0530"으로 맞춥니다.
+  const minutes = Number(padded.slice(0, 2)) * 60 + Number(padded.slice(2, 4)); // 시×60 + 분입니다.
+  return minutes === 0 ? null : minutes; // "00:00"은 API에서 '정보 없음'으로 쓰이므로 null로 봅니다.
+} // 시각 바꾸기 함수를 마칩니다.
+
+function formatClock(minutes) { // 하루 중 몇 분째인지를 "05:30"으로 바꿉니다.
+  const dayMinutes = ((minutes % 1440) + 1440) % 1440; // 자정을 넘긴 시각도 0~1439로 맞춥니다.
+  return `${String(Math.floor(dayMinutes / 60)).padStart(2, "0")}:${String(dayMinutes % 60).padStart(2, "0")}`; // 두 자리씩 맞춰 돌려줍니다.
+} // 시각 글자 함수를 마칩니다.
+
+function getServiceHours(info) { // 노선 정보에서 하루 운행 시간(가장 이른 첫차 ~ 가장 늦은 막차)을 구합니다.
+  if (!info) return null; // 정보가 없으면 null입니다.
+  const firsts = [info.upFirstTime, info.downFirstTime].map(toMinutes).filter((value) => value !== null); // 첫차 시각들입니다.
+  const lasts = [info.upLastTime, info.downLastTime].map(toMinutes).filter((value) => value !== null) // 막차 시각들입니다.
+    .map((value) => (value < 240 ? value + 1440 : value)); // 새벽 4시 전 막차는 자정을 넘긴 것으로 봅니다. (예: 00:30 → 24:30)
+  if (!firsts.length || !lasts.length) return null; // 하나라도 없으면 null입니다.
+  return { first: Math.min(...firsts), last: Math.max(...lasts) }; // 가장 이른 첫차와 가장 늦은 막차입니다.
+} // 운행 시간 함수를 마칩니다.
+
+function makeNoInfoHtml(bus) { // 도착 정보가 없는 노선의 오른쪽 글자를 만듭니다.
+  const hours = getServiceHours(routeInfoCache[bus.routeId]); // 기억해 둔 노선 정보로 운행 시간을 구합니다.
+  if (!hours) { // 첫차·막차를 모르면
+    const waiting = !(bus.routeId in routeInfoCache); // 아직 노선 정보를 받는 중인지입니다. (받았는데 시각이 없으면 false)
+    return `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span>${waiting ? `<span class="arrival-hours" data-hours-for="${escapeHtml(bus.routeId)}">첫차·막차 확인 중…</span>` : ""}`; // 운행 상태를 쓰고, 받는 중이면 '확인 중'을 붙입니다.
+  } // 모를 때 처리를 마칩니다.
+  const now = new Date(); // 지금 시각입니다.
+  const clockMinutes = now.getHours() * 60 + now.getMinutes(); // 하루 중 몇 분째인지입니다.
+  const lateNight = clockMinutes < 240 && clockMinutes + 1440 <= hours.last; // 자정을 넘긴 막차가 아직 남은 새벽인지입니다.
+  const running = lateNight || (clockMinutes >= hours.first && clockMinutes <= hours.last); // 지금 운행 시간 안인지입니다.
+  if (running) { // 운행 중인데 정보만 없으면 (기점에서 아직 안 나왔거나 막 지나감)
+    return `<span class="arrival-time">${FLAG_TEXT[bus.flag] || "도착 정보 없음"}</span><span class="arrival-hours">막차 ${formatClock(hours.last)}</span>`; // 막차 시각을 알려 줍니다.
+  } // 운행 중 처리를 마칩니다.
+  const firstText = clockMinutes < hours.first ? `오늘 첫차 ${formatClock(hours.first)}` : `내일 첫차 ${formatClock(hours.first)}`; // 첫차 전이면 오늘, 막차가 지났으면 내일 첫차입니다.
+  return `<span class="arrival-time ended">운행 종료</span><span class="arrival-hours">${firstText}</span>`; // 운행이 끝났다고 알리고 첫차 시각을 보여 줍니다.
+} // 정보 없는 노선 글자 함수를 마칩니다.
+
+async function fillServiceHours(buses) { // 도착 정보가 없는 노선들의 노선 정보(첫차·막차)를 받아서 글자를 채웁니다.
+  const missing = buses.filter((bus) => !(bus.routeId in routeInfoCache)); // 아직 노선 정보를 모르는 노선만 고릅니다.
+  const key = encodeURIComponent(BUS_API_KEY); // 인증키입니다.
+  for (let start = 0; start < missing.length; start += 4) { // 서버에 무리가 가지 않게 4개씩 나눠 요청합니다.
+    await Promise.all(missing.slice(start, start + 4).map(async (bus) => { // 4개를 동시에 요청합니다.
+      try { // 하나가 실패해도 나머지는 계속합니다.
+        const result = await callApi(`${ROUTE_URL}/getBusRouteInfoItemv2?serviceKey=${key}&routeId=${bus.routeId}&format=json`); // 노선 정보를 요청합니다.
+        routeInfoCache[bus.routeId] = readList(result, "busRouteInfoItem")[0] || null; // 노선 정보를 기억합니다. (노선 창에서도 다시 씀)
+      } catch (error) { // 실패하면
+        routeInfoCache[bus.routeId] = null; // 다시 요청하지 않게 '없음'으로 기억합니다.
+      } // 오류 처리를 마칩니다.
+    })); // 4개 요청을 마칩니다.
+  } // 나눠 요청하기를 마칩니다.
+  buses.forEach((bus) => { // 정보 없는 노선마다
+    const item = busList.querySelector(`[data-hours-for="${CSS.escape(String(bus.routeId))}"]`); // 아직 '확인 중'인 글자를 찾습니다.
+    if (item) item.parentElement.innerHTML = makeNoInfoHtml(bus); // 운행 상태와 첫차·막차 글자로 바꿉니다.
+  }); // 글자 바꾸기를 마칩니다.
+  const ended = busList.querySelectorAll(".arrival-time.ended").length; // 운행이 끝난 노선 수입니다.
+  const divider = busList.querySelector(".list-divider"); // 구분 제목입니다.
+  if (divider && ended > 0) divider.textContent = `지금 도착 정보가 없는 노선 ${buses.length}개 · 운행 종료 ${ended}개`; // 운행이 끝난 노선 수도 제목에 알려 줍니다.
+} // 첫차·막차 채우기 함수를 마칩니다.
+
+// ===== 노선 창 (노선 정보 + 정류소 목록 + 지금 버스 위치) =====
+function formatAlloc(peak, normal) { // 출퇴근·평소 배차 간격(분)을 글자로 바꿉니다.
+  const parts = []; // 글자 조각을 모읍니다.
+  if (toNumber(peak)) parts.push(`출퇴근 ${peak}분`); // 출퇴근 배차가 있으면 넣습니다.
+  if (toNumber(normal)) parts.push(`평소 ${normal}분`); // 평소 배차가 있으면 넣습니다.
+  return parts.length ? parts.join(" · ") : "정보 없음"; // 하나도 없으면 정보 없음입니다.
+} // 배차 글자 함수를 마칩니다.
+
+function renderRouteInfo(info, routeName, typeCode) { // 노선 창 위쪽(노선 번호·방면·첫차·막차·배차·회사)을 채웁니다.
+  const type = ROUTE_TYPES[typeCode] || { name: "기타", color: "#5b6472" }; // 노선 종류 이름과 색입니다.
+  routeDialog.style.setProperty("--type-color", type.color); // 창의 강조색을 노선 색으로 맞춥니다.
+  document.querySelector("#routeType").textContent = info && info.routeTypeName ? info.routeTypeName : type.name; // 노선 종류(예: 직행좌석형시내버스)입니다.
+  document.querySelector("#routeTitle").textContent = `${routeName}번`; // 노선 번호입니다.
+  document.querySelector("#routeWay").textContent = info ? `${info.startStationName} ↔ ${info.turnStNm || info.endStationName}` : "노선 정보를 불러오는 중…"; // 기점 ↔ 회차 정류소입니다.
+  const facts = info ? [ // 아래 표에 넣을 [이름, 값] 목록입니다.
+    ["평일 첫차·막차", `${info.upFirstTime || "-"} ~ ${info.upLastTime || "-"} (기점 출발)`], // 기점에서 나가는 첫차·막차입니다.
+    ["회차지 출발", `${info.downFirstTime || "-"} ~ ${info.downLastTime || "-"}`], // 반대쪽(회차지)에서 나가는 첫차·막차입니다.
+    ["평일 배차", formatAlloc(info.peekAlloc, info.nPeekAlloc)], // 평일 배차 간격입니다.
+    ["주말 배차", `토 ${formatAlloc(info.satPeekAlloc, info.satNPeekAlloc)} / 일 ${formatAlloc(info.sunPeekAlloc, info.sunNPeekAlloc)}`], // 주말 배차 간격입니다.
+    ["운수회사", info.companyName ? `${escapeHtml(info.companyName)}${info.companyTel ? ` · <a href="tel:${escapeHtml(info.companyTel)}">${escapeHtml(info.companyTel)}</a>` : ""}` : "정보 없음"] // 운수회사와 전화번호(누르면 전화)입니다.
+  ] : []; // 정보가 없으면 빈 목록입니다.
+  document.querySelector("#routeFacts").innerHTML = facts.map(([name, value]) => `<div><dt>${name}</dt><dd>${name === "운수회사" ? value : escapeHtml(value)}</dd></div>`).join(""); // 표를 채웁니다. (회사 칸은 이미 안전하게 만든 링크라 그대로)
+} // 노선 정보 그리기 함수를 마칩니다.
+
+function renderRouteStops(stations, buses) { // 정류소 목록에 지금 버스 위치를 표시해서 그립니다.
+  const here = openedRoute.staOrder; // 지금 보고 있는 정류소의 순번입니다.
+  const turnSeq = toNumber(stations[0] && stations[0].turnSeq); // 회차(돌아가는) 정류소 순번입니다.
+  const busesBefore = buses.filter((bus) => bus.stationSeq < here && (turnSeq === null || here <= turnSeq || bus.stationSeq > turnSeq)); // 내 정류소에 오기 전(같은 방향) 버스만 고릅니다.
+  routeLiveText.textContent = buses.length ? `운행 중인 버스 ${buses.length}대 · 내 정류소로 오는 버스 ${busesBefore.length}대 · ${new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 기준` : "지금 운행 중인 버스가 없어요."; // 위치 안내 글자입니다.
+  routeStops.innerHTML = stations.map((station) => { // 정류소마다 한 줄을 만듭니다.
+    const seq = toNumber(station.stationSeq); // 이 정류소의 순번입니다.
+    const busesHere = buses.filter((bus) => bus.stationSeq === seq); // 이 정류소에 있는 버스들입니다.
+    const busHtml = busesHere.map((bus) => { // 버스마다 작은 표시를 만듭니다.
+      const seats = toNumber(bus.remainSeatCnt); // 빈자리 수입니다. (-1이면 정보 없음)
+      const crowd = CROWDED[bus.crowded]; // 혼잡도 정보입니다.
+      const extra = seats !== null && seats >= 0 && SEAT_TYPES.includes(Number(bus.routeTypeCd)) ? (seats === 0 ? "만석" : `빈자리 ${seats}석`) : crowd ? crowd.text : ""; // 좌석형은 빈자리, 아니면 혼잡도입니다.
+      const low = Number(bus.lowPlate) === 1 ? " · ♿ 저상" : Number(bus.lowPlate) === 2 ? " · 2층" : ""; // 저상·2층 버스 표시입니다.
+      return `<span class="stop-bus">🚌 ${escapeHtml(BUS_STATE[bus.stateCd] || "운행 중")}${extra ? ` · ${escapeHtml(extra)}` : ""}${low}<small>${escapeHtml(bus.plateNo || "")}</small></span>`; // 버스 표시 HTML입니다.
+    }).join(""); // 버스 표시를 이어 붙입니다.
+    const isHere = seq === here; // 지금 보고 있는 정류소인지입니다.
+    const stopsLeft = here - seq; // 내 정류소까지 남은 정류장 수입니다.
+    const leftHtml = busesHere.length && stopsLeft > 0 && busesBefore.some((bus) => bus.stationSeq === seq) ? `<em class="stop-left">${stopsLeft}정류장 전</em>` : ""; // 내 정류소로 오는 버스면 몇 정류장 전인지 보여 줍니다.
+    const turnHtml = turnSeq !== null && seq === turnSeq ? '<li class="route-turn">↩ 여기서 돌아가요 (회차)</li>' : ""; // 회차 정류소 뒤에 구분 줄을 넣습니다.
+    return `<li class="route-stop${isHere ? " here" : ""}${busesHere.length ? " has-bus" : ""}"${isHere ? ' aria-current="location"' : ""}><span class="stop-dot" aria-hidden="true"></span><div class="stop-body"><p class="route-stop-name">${escapeHtml(station.stationName)}${station.mobileNo ? `<small>${escapeHtml(station.mobileNo)}</small>` : ""}${isHere ? '<b class="here-badge">📍 지금 보는 정류소</b>' : ""}${leftHtml}</p>${busHtml}</div></li>${turnHtml}`; // 정류소 한 줄 HTML입니다.
+  }).join(""); // 모든 줄을 이어 붙여 넣습니다.
+} // 정류소 목록 그리기 함수를 마칩니다.
+
+async function loadBusLocations() { // 지금 노선 버스 위치를 받아서 정류소 목록을 다시 그립니다.
+  if (!openedRoute || !openedRoute.stations) return; // 열린 노선이 없거나 정류소를 아직 못 받았으면 할 일이 없습니다.
+  const route = openedRoute; // 요청을 보낸 노선을 기억합니다. (기다리는 동안 다른 노선을 열 수 있어서)
+  routeLiveText.textContent = "버스 위치를 불러오는 중…"; // 불러오는 중이라고 알려 줍니다.
+  try { // 오류가 나도 창이 멈추지 않게 합니다.
+    const result = await callApi(`${LOCATION_URL}?serviceKey=${encodeURIComponent(BUS_API_KEY)}&routeId=${route.routeId}&format=json`); // 버스 위치 API에 요청합니다.
+    if (openedRoute !== route) return; // 다른 노선 창을 열었으면 버립니다.
+    const buses = readList(result, "busLocationList").map((bus) => ({ ...bus, stationSeq: toNumber(bus.stationSeq) })); // 버스 목록입니다. (순번은 숫자로)
+    renderRouteStops(route.stations, buses); // 정류소 목록에 버스를 표시합니다.
+  } catch (error) { // 실패하면
+    if (openedRoute !== route) return; // 다른 노선이면 무시합니다.
+    renderRouteStops(route.stations, []); // 버스 없이 정류소만 그립니다.
+    routeLiveText.textContent = `버스 위치를 불러오지 못했어요. ${errorText(error)}`; // 실패를 알려 줍니다.
+  } // 오류 처리를 마칩니다.
+} // 버스 위치 함수를 마칩니다.
+
+async function openRoute(button) { // 노선 번호 버튼을 누르면 노선 창을 엽니다. button은 누른 버튼입니다.
+  const routeId = button.dataset.routeId; // 노선 ID입니다.
+  openedRoute = { routeId, staOrder: toNumber(button.dataset.staOrder), routeName: button.dataset.routeName, stations: null }; // 열린 노선을 기억합니다.
+  const route = openedRoute; // 이번에 연 노선입니다.
+  renderRouteInfo(routeInfoCache[routeId] || null, route.routeName, button.dataset.type); // 정보가 있으면 바로, 없으면 '불러오는 중'으로 위쪽을 채웁니다.
+  routeStops.innerHTML = '<li class="skeleton"></li>'.repeat(4); // 정류소 자리에 회색 막대를 보여 줍니다.
+  routeLiveText.textContent = "노선 정류소를 불러오는 중…"; // 불러오는 중이라고 알려 줍니다.
+  routeDialog.showModal(); // 창을 엽니다.
+  try { // 오류가 나도 창이 멈추지 않게 합니다.
+    const key = encodeURIComponent(BUS_API_KEY); // 인증키입니다.
+    const [infoResult, stationResult] = await Promise.all([ // 노선 정보와 정류소 목록을 동시에 요청합니다.
+      routeInfoCache[routeId] ? null : callApi(`${ROUTE_URL}/getBusRouteInfoItemv2?serviceKey=${key}&routeId=${routeId}&format=json`), // 노선 정보입니다. (기억해 둔 게 있으면 요청 안 함)
+      routeStationCache[routeId] ? null : callApi(`${ROUTE_URL}/getBusRouteStationListv2?serviceKey=${key}&routeId=${routeId}&format=json`) // 정류소 목록입니다. (기억해 둔 게 있으면 요청 안 함)
+    ]); // 동시 요청을 마칩니다.
+    if (infoResult) routeInfoCache[routeId] = readList(infoResult, "busRouteInfoItem")[0] || null; // 노선 정보를 기억합니다.
+    if (stationResult) routeStationCache[routeId] = readList(stationResult, "busRouteStationList"); // 정류소 목록을 기억합니다.
+    if (openedRoute !== route) return; // 다른 노선 창을 열었으면 버립니다.
+    renderRouteInfo(routeInfoCache[routeId], route.routeName, button.dataset.type); // 노선 정보를 채웁니다.
+    route.stations = routeStationCache[routeId]; // 정류소 목록을 노선에 붙입니다.
+    renderRouteStops(route.stations, []); // 먼저 버스 없이 정류소를 그립니다.
+    const hereItem = routeStops.querySelector(".here"); // 지금 보는 정류소 줄입니다.
+    if (hereItem) hereItem.scrollIntoView({ block: "center" }); // 그 줄이 창 가운데 오게 스크롤합니다.
+    await loadBusLocations(); // 버스 위치를 불러와 표시합니다.
+  } catch (error) { // 실패하면
+    if (openedRoute !== route) return; // 다른 노선이면 무시합니다.
+    routeStops.innerHTML = ""; // 회색 막대를 지웁니다.
+    routeLiveText.textContent = `노선 정보를 불러오지 못했어요. ${errorText(error)}`; // 실패를 알려 줍니다.
+  } // 오류 처리를 마칩니다.
+} // 노선 창 열기 함수를 마칩니다.
 
 // ===== 노선 번호 찾기 =====
 function applyRouteFilter() { // 노선 찾기 칸에 쓴 번호가 들어간 노선만 보여 줍니다.
@@ -504,7 +716,7 @@ function drawRing() { // 남은 시간만큼 원 테두리를 그립니다.
 picker.addEventListener("click", (event) => { // 정류소 찾기 카드 안을 누르면
   const button = event.target.closest(".stop-button"); // 누른 곳에서 가장 가까운 정류소 버튼을 찾습니다.
   if (!button) return; // 정류소 버튼이 아니면 무시합니다.
-  const stop = searchStops.find((item) => item.id === button.dataset.id) || STOPS.find((item) => item.id === button.dataset.id); // 검색 결과나 자주 쓰는 정류소에서 정보를 찾습니다.
+  const stop = searchStops.find((item) => item.id === button.dataset.id) || allMyStops().find((item) => item.id === button.dataset.id); // 검색 결과나 자주 쓰는 정류소에서 정보를 찾습니다.
   if (stop) selectStation(stop, true); // 그 정류소를 고릅니다.
 }); // 정류소 버튼 이벤트를 마칩니다.
 
@@ -535,6 +747,15 @@ nearbyButton.addEventListener("click", findNearbyStations); // 내 주변 버튼
 clearSearch.addEventListener("click", closeSearch); // 닫기를 누르면 검색 결과를 닫습니다.
 routeInput.addEventListener("input", applyRouteFilter); // 노선 번호를 쓸 때마다 목록을 걸러 줍니다.
 refreshButton.addEventListener("click", () => loadArrivals(false)); // 새로고침 버튼을 누르면 바로 다시 불러옵니다.
+starButton.addEventListener("click", toggleSaved); // ☆ 버튼을 누르면 내 정류소로 저장하거나 뺍니다.
+busList.addEventListener("click", (event) => { // 도착 목록 안을 누르면
+  const button = event.target.closest(".route-open"); // 누른 곳에서 노선 번호 버튼을 찾습니다.
+  if (button && hasApiKey()) openRoute(button); // 찾았고 키가 있으면 노선 창을 엽니다.
+}); // 도착 목록 클릭 이벤트를 마칩니다.
+document.querySelector("#routeClose").addEventListener("click", () => routeDialog.close()); // ✕를 누르면 노선 창을 닫습니다.
+document.querySelector("#routeRefresh").addEventListener("click", loadBusLocations); // 새로고침을 누르면 버스 위치를 다시 불러옵니다.
+routeDialog.addEventListener("click", (event) => { if (event.target === routeDialog) routeDialog.close(); }); // 창 바깥 어두운 곳을 누르면 닫습니다.
+routeDialog.addEventListener("close", () => { openedRoute = null; }); // 창이 닫히면 열린 노선을 지웁니다. (Esc로 닫아도 실행)
 
 document.addEventListener("visibilitychange", () => { // 다른 탭에 갔다가 돌아오면
   if (!document.hidden && currentStation && countdownTimer && Date.now() - loadedAt > REFRESH_SECONDS * 1000) loadArrivals(false); // 30초 넘게 지난 정보면 바로 새로 불러옵니다.
@@ -545,8 +766,8 @@ renderStops(); // 자주 쓰는 정류소 버튼을 그립니다.
 const startParams = new URLSearchParams(location.search); // 주소의 ?station=… 부분을 읽습니다.
 const startId = startParams.get("station"); // 주소에 있는 정류소 ID입니다.
 if (startId && /^\d{9}$/.test(startId)) { // 올바른 정류소 ID가 있으면
-  const preset = STOPS.find((stop) => stop.id === startId); // 자주 쓰는 정류소인지 봅니다.
+  const preset = allMyStops().find((stop) => stop.id === startId); // 내 정류소나 자주 쓰는 정류소인지 봅니다.
   selectStation(preset || { id: startId, name: startParams.get("name") || `정류소 ${startId}`, number: startParams.get("no") || "", way: startParams.get("way") || "" }, false); // 그 정류소를 바로 엽니다.
 } else { // 주소에 정류소가 없으면
-  selectStation(STOPS[0], false); // 첫 번째 정류소(장안대학, 수원 방면)를 바로 보여 줍니다.
+  selectStation(allMyStops()[0], false); // 첫 번째 정류소(내 정류소가 있으면 그것, 없으면 장안대학 수원 방면)를 바로 보여 줍니다.
 } // 처음 시작을 마칩니다.

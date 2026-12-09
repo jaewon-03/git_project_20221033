@@ -390,8 +390,8 @@ async function loadCamps() { // 고캠핑에서 경기도 캠핑장(사진·소�
 const PHOTO_CACHE_DAYS = 7; // 이름으로 찾은 사진을 브라우저에 기억해 두는 날수입니다.
 const photoRequests = new Map(); // 같은 이름을 동시에 두 번 찾지 않게, 진행 중인 검색을 담아 둡니다.
 
-async function findPhotosByName(title) { // 관광공사에서 이름이 똑같은 장소의 사진 목록을 찾습니다. (사진이 없거나 깨졌을 때만 부릅니다)
-  const cacheKey = `gg-tour-photo2-${title}`; // 장소마다 찾은 결과를 기억할 이름입니다.
+async function findPhotosByName(title) { // 관광공사에서 이름이 똑같은 장소 목록(사진·관광공사 번호)을 찾습니다. (사진이 없을 때, 상세 창을 열 때 부릅니다)
+  const cacheKey = `gg-tour-photo3-${title}`; // 장소마다 찾은 결과를 기억할 이름입니다. (관광공사 번호를 함께 담으면서 이름을 바꿨습니다)
   try { // 저장소를 못 쓰는 환경에 대비합니다.
     const saved = JSON.parse(localStorage.getItem(cacheKey)); // 전에 찾은 결과입니다.
     if (saved && Date.now() - saved.time < PHOTO_CACHE_DAYS * 86400000) return saved.list; // 7일이 안 지났으면 그대로 씁니다. (API를 아끼려고)
@@ -400,7 +400,9 @@ async function findPhotosByName(title) { // 관광공사에서 이름이 똑같�
   const plain = (text) => String(text || "").replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/\s/g, ""); // 괄호 부분과 띄어쓰기를 빼고 비교합니다. (예: "국립수목원(광릉숲)" → "국립수목원")
   const keyword = title.replace(/\([^)]*\)|\[[^\]]*\]/g, "").trim() || title; // 검색어도 괄호 부분을 뺍니다.
   const request = callTourApi("KorService2/searchKeyword2", { keyword: keyword, numOfRows: "20", pageNo: "1" }).then((items) => { // 이름으로 검색합니다.
-    const list = items.filter((item) => plain(item.title) === plain(title) && item.firstimage).map((item) => ({ // 이름이 똑같고 사진이 있는 것만 남깁니다.
+    const list = items.filter((item) => plain(item.title) === plain(title)).map((item) => ({ // 이름이 똑같은 것만 남깁니다. (사진이 없어도 소개·이용 안내를 보려고 남깁니다)
+      contentId: item.contentid, // 관광공사 장소 번호입니다. (상세 정보를 부를 때 씁니다)
+      contentTypeId: item.contenttypeid, // 관광공사 장소 종류 번호입니다. (12 관광지, 39 음식점 등)
       image: toHttps(item.firstimage), // 큰 사진입니다.
       thumb: toHttps(item.firstimage2) || toHttps(item.firstimage), // 작은 사진입니다.
       lat: toNumber(item.mapy), // 위도입니다. (같은 이름의 다른 장소를 거르려고)
@@ -412,6 +414,80 @@ async function findPhotosByName(title) { // 관광공사에서 이름이 똑같�
   photoRequests.set(title, request); // 진행 중으로 표시합니다.
   return request; // 검색 결과(약속)를 돌려줍니다.
 } // 이름으로 사진 찾기 함수를 마칩니다.
+
+const KTO_TYPE_NAMES = { 12: "관광지", 14: "문화시설", 15: "축제·행사", 25: "여행 코스", 28: "레포츠", 32: "숙박", 38: "쇼핑", 39: "음식점" }; // 관광공사 장소 종류 번호를 이름으로 바꾸는 표입니다.
+
+const KTO_INTRO_FIELDS = { // 장소 종류마다 "이용 안내"에서 보여 줄 값입니다. [그림, 이름, 데이터 칸 이름]
+  12: [["🕒", "이용 시간", "usetime"], ["🚫", "쉬는 날", "restdate"], ["🅿️", "주차", "parking"], ["☎️", "문의", "infocenter"], ["🎒", "체험", "expguide"], ["👶", "유모차", "chkbabycarriage"], ["🐶", "반려동물", "chkpet"]], // 관광지입니다.
+  14: [["🕒", "이용 시간", "usetimeculture"], ["🚫", "쉬는 날", "restdateculture"], ["💳", "요금", "usefee"], ["⏱️", "관람 시간", "spendtime"], ["🅿️", "주차", "parkingculture"], ["☎️", "문의", "infocenterculture"]], // 문화시설(박물관·미술관)입니다.
+  15: [["🕒", "공연 시간", "playtime"], ["💳", "요금", "usetimefestival"], ["📍", "행사 장소", "eventplace"], ["⏱️", "관람 시간", "spendtimefestival"]], // 축제·행사입니다.
+  28: [["🕒", "이용 시간", "usetimeleports"], ["🚫", "쉬는 날", "restdateleports"], ["💳", "요금", "usefeeleports"], ["🅿️", "주차", "parkingleports"], ["☎️", "문의", "infocenterleports"]], // 레포츠입니다.
+  32: [["🔑", "입실", "checkintime"], ["🚪", "퇴실", "checkouttime"], ["🛏️", "객실 수", "roomcount"], ["🛎️", "부대시설", "subfacility"], ["🅿️", "주차", "parkinglodging"], ["☎️", "문의", "infocenterlodging"]], // 숙박입니다.
+  38: [["🕒", "영업 시간", "opentime"], ["🚫", "쉬는 날", "restdateshopping"], ["🛍️", "파는 것", "saleitem"], ["🅿️", "주차", "parkingshopping"], ["☎️", "문의", "infocentershopping"]], // 쇼핑입니다.
+  39: [["🕒", "영업 시간", "opentimefood"], ["🚫", "쉬는 날", "restdatefood"], ["⭐", "대표 메뉴", "firstmenu"], ["📋", "메뉴", "treatmenu"], ["🥡", "포장", "packing"], ["🅿️", "주차", "parkingfood"], ["☎️", "문의", "infocenterfood"]] // 음식점입니다.
+}; // 이용 안내 표를 마칩니다.
+
+const ktoRequests = new Map(); // 관광공사 상세 요청을 기억해 둡니다. (같은 장소 창을 다시 열면 다시 부르지 않게)
+
+function cachedTourApi(path, extra) { // 관광공사 API를 부르되, 같은 요청은 한 번만 부릅니다.
+  const key = `${path}?${new URLSearchParams(extra)}`; // 요청을 구분하는 이름입니다.
+  if (!ktoRequests.has(key)) { // 처음 부르는 요청이면
+    ktoRequests.set(key, callTourApi(path, extra).catch((error) => { ktoRequests.delete(key); throw error; })); // 부르고 기억합니다. (실패하면 다음에 다시 부를 수 있게 지웁니다)
+  } // 처음 요청 처리를 마칩니다.
+  return ktoRequests.get(key); // 기억한 요청(약속)을 돌려줍니다.
+} // 기억하는 API 호출 함수를 마칩니다.
+
+function plainText(html) { // 관광공사 글자에 섞인 HTML 태그(<br>, <a> 등)를 빼고 보통 글자로 바꿉니다.
+  const withLines = String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, ""); // 줄바꿈 태그는 줄바꿈으로, 나머지 태그는 지웁니다.
+  const box = document.createElement("textarea"); // &amp; 같은 특수 글자를 풀려고 입력칸을 하나 만듭니다. (화면에는 넣지 않습니다)
+  box.innerHTML = withLines; // 넣으면 특수 글자가 풀립니다. (textarea 안에서는 태그가 실행되지 않습니다)
+  return box.value.replace(/\n{3,}/g, "\n\n").trim(); // 빈 줄이 너무 많으면 줄이고 앞뒤 빈칸을 뺍니다.
+} // 태그 빼기 함수를 마칩니다.
+
+function firstUrl(html) { // 홈페이지 칸(HTML)에서 첫 번째 인터넷 주소를 꺼냅니다.
+  const match = String(html || "").match(/https?:\/\/[^\s"'<>]+/); // http로 시작하는 주소를 찾습니다.
+  return match ? match[0] : ""; // 찾으면 주소, 없으면 빈 글자입니다.
+} // 주소 꺼내기 함수를 마칩니다.
+
+async function loadKtoDetail(contentId, contentTypeId) { // 관광공사에서 장소 소개·이용 안내·사진을 한꺼번에 불러옵니다.
+  const [common, intro, images] = await Promise.all([ // 세 가지를 동시에 부릅니다.
+    cachedTourApi("KorService2/detailCommon2", { contentId: contentId }).catch(() => []), // 소개·홈페이지입니다. (실패하면 빈 목록)
+    cachedTourApi("KorService2/detailIntro2", { contentId: contentId, contentTypeId: contentTypeId }).catch(() => []), // 이용 시간·쉬는 날·주차 등입니다.
+    cachedTourApi("KorService2/detailImage2", { contentId: contentId, imageYN: "Y" }).catch(() => []) // 사진 여러 장입니다.
+  ]); // 동시 요청을 마칩니다.
+  const info = common[0] || {}; // 소개 부분입니다.
+  const extra = intro[0] || {}; // 이용 안내 부분입니다.
+  const rows = (KTO_INTRO_FIELDS[contentTypeId] || []).map(([emoji, label, field]) => [emoji, label, plainText(extra[field])]) // 종류에 맞는 칸을 꺼냅니다.
+    .filter(([, , value]) => value && value !== "0" && value !== "없음"); // 값이 비었거나 의미 없으면 뺍니다.
+  return { // 화면에서 쓰기 좋은 모양으로 돌려줍니다.
+    overview: plainText(info.overview), // 장소 소개 글입니다.
+    homepage: firstUrl(info.homepage), // 홈페이지 주소입니다.
+    tel: plainText(info.tel), // 전화번호입니다.
+    rows: rows, // 이용 안내 줄들입니다.
+    photos: images.map((photo) => ({ image: toHttps(photo.originimgurl), thumb: toHttps(photo.smallimageurl) || toHttps(photo.originimgurl) })).filter((photo) => photo.image).slice(0, 8) // 사진은 8장까지입니다.
+  }; // 결과를 마칩니다.
+} // 관광공사 상세 함수를 마칩니다.
+
+async function loadNearbyKto(lat, lng, contentTypeId) { // 좌표 근처(5km 안)의 관광공사 장소를 가까운 순으로 불러옵니다.
+  const items = await cachedTourApi("KorService2/locationBasedList2", { mapX: lng.toFixed(5), mapY: lat.toFixed(5), radius: "5000", arrange: "S", contentTypeId: String(contentTypeId), numOfRows: "12", pageNo: "1" }); // S는 사진 있는 곳만 거리순으로 받습니다.
+  return items.map((item) => ({ // 화면용 모양으로 바꿉니다. (상세 창도 열 수 있게 다른 장소와 같은 모양)
+    id: `kto-${item.contentid}`, // 고유 번호입니다.
+    title: cleanText(item.title), // 장소 이름입니다.
+    group: KTO_TYPE_NAMES[item.contenttypeid] || "관광지", // 종류 이름입니다.
+    address: cleanText(item.addr1), // 주소입니다.
+    sigun: findSigun(item.addr1), // 시·군입니다.
+    lat: toNumber(item.mapy), // 위도입니다.
+    lng: toNumber(item.mapx), // 경도입니다.
+    tel: cleanText(item.tel), // 전화번호입니다.
+    image: toHttps(item.firstimage), // 큰 사진입니다.
+    thumb: toHttps(item.firstimage2) || toHttps(item.firstimage), // 작은 사진입니다.
+    distance: Number(item.dist) || 0, // 기준 좌표에서 떨어진 거리(m)입니다.
+    contentId: item.contentid, // 관광공사 장소 번호입니다.
+    contentTypeId: item.contenttypeid, // 관광공사 장소 종류 번호입니다.
+    source: "한국관광공사 국문 관광정보", // 데이터 출처입니다.
+    provider: "한국관광공사" // 제공 기관입니다.
+  })).filter((item) => item.title); // 이름이 없는 것은 뺍니다.
+} // 근처 장소 함수를 마칩니다.
 
 async function loadWeather(lat, lng) { // Open-Meteo에서 지금 날씨를 불러옵니다. (키가 필요 없습니다)
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul`; // 날씨 요청 주소입니다.

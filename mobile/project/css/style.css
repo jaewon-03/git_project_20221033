@@ -5236,3 +5236,54 @@ body.nearby-open {
     padding: 8px 16px;
   }
 }
+
+/* =========================================
+   다른 페이지 (2026-12): 수업 실습 페이지 4개로 가는 메뉴
+   - 링크가 아니라 버튼이라 기본 버튼 모양을 지우고 다른 메뉴와 똑같이 보이게
+   ========================================= */
+.main-nav .nav-more-btn {
+  border: none;
+  background-color: transparent;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .main-nav .nav-more-btn {
+    text-align: left;
+  }
+}
+
+/* PC(1024px 이상) 위쪽 메뉴가 넘치지 않게: 탭 아이콘(🎲🏆…)은 숨기고 글자만,
+   "다른 페이지"만 🔗 아이콘을 남겨 다른 탭과 구분되게 */
+@media (min-width: 1024px) {
+  .main-nav .nav-item:not(.nav-more) .nav-icon {
+    display: none;
+  }
+
+  .main-nav .nav-more .nav-icon {
+    display: inline;
+    margin-right: 4px;
+  }
+
+  .main-nav .nav-more-btn {
+    white-space: nowrap;
+  }
+}
+
+/* 아주 좁은 PC(1024~1119px)는 "다른 페이지" 글자까지 들어갈 자리가 없어 🔗▾만 (마우스를 올리면 이름이 보임) */
+@media (min-width: 1024px) and (max-width: 1119px) {
+  .main-nav .nav-more .nav-label {
+    display: none;
+  }
+
+  .main-nav .nav-more .nav-icon {
+    margin-right: 0;
+  }
+
+  /* 글꼴이 조금 다른 PC에서도 넘치지 않게 메뉴 안쪽 여백을 줄여 여유를 둠 */
+  .main-nav .nav-link {
+    padding: 9px 8px;
+  }
+}

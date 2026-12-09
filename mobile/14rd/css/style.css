@@ -231,6 +231,27 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 20px; } /* 본문 폭�
 .info-row dd { margin: 0; } /* 정보 내용입니다. */
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; } /* 지도·길찾기 버튼 줄입니다. */
 .detail-source { margin: 16px 0 0; color: var(--muted); font-size: 0.8rem; } /* 데이터 출처입니다. */
+.detail-loading { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; } /* "불러오는 중" 글자입니다. */
+.detail-loading::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.8s linear infinite; } /* 빙글 도는 표시입니다. */
+@keyframes spin { to { transform: rotate(360deg); } } /* 한 바퀴 도는 움직임입니다. */
+.detail-overview { margin: 8px 0 0; } /* 장소 소개 칸입니다. */
+.overview-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin: 0; line-height: 1.7; white-space: pre-line; word-break: keep-all; } /* 소개 글은 처음에 4줄만 보여 줍니다. */
+.detail-overview.open .overview-text { display: block; -webkit-line-clamp: unset; } /* "더 읽기"를 누르면 모두 보여 줍니다. */
+.text-more { margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; } /* 더 읽기 버튼입니다. */
+.pre-line { white-space: pre-line; word-break: keep-all; } /* 관광공사 안내 글의 줄바꿈을 살립니다. */
+.detail-gallery { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: var(--surface-2); scrollbar-width: thin; } /* 큰 사진 아래 작은 사진 줄입니다. (옆으로 넘김) */
+.gallery-thumb { flex: none; width: 64px; height: 48px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--line); cursor: pointer; } /* 작은 사진 버튼입니다. */
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; } /* 작은 사진을 꽉 채웁니다. */
+.gallery-thumb[aria-pressed="true"] { border-color: var(--brand); } /* 지금 크게 보는 사진은 테두리를 칠합니다. */
+.detail-nearby { margin-top: 20px; } /* 근처 장소 칸입니다. */
+.detail-nearby h3 { margin: 16px 0 8px; font-size: 1rem; } /* 근처 장소 묶음 제목입니다. */
+.near-list { display: flex; gap: 10px; margin: 0 -24px; padding: 0 24px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; } /* 근처 카드를 옆으로 넘겨 봅니다. (창 끝까지 넘어가게) */
+.near-card { flex: none; display: flex; flex-direction: column; width: 132px; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; } /* 근처 장소 작은 카드입니다. */
+.near-card:hover { border-color: var(--brand); } /* 마우스를 올리면 강조합니다. */
+.near-media { display: flex; align-items: center; justify-content: center; flex: none; height: 84px; overflow: hidden; background: var(--surface-2); font-size: 1.6rem; } /* 카드 사진 칸입니다. */
+.near-media img { width: 100%; height: 100%; object-fit: cover; } /* 사진을 꽉 채웁니다. */
+.near-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 8px 10px 2px; font-size: 0.86rem; font-weight: 700; line-height: 1.35; word-break: keep-all; } /* 장소 이름은 두 줄까지 보여 줍니다. */
+.near-dist { margin: 0 10px 10px; color: var(--muted); font-size: 0.76rem; } /* 떨어진 거리입니다. */
 
 .footer { margin-top: 64px; padding: 32px 20px 40px; border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 0.88rem; text-align: center; } /* 아래 출처 영역입니다. */
 .footer p { max-width: var(--max); margin: 4px auto; } /* 출처 글자 폭을 맞춥니다. */
@@ -259,6 +280,8 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 20px; } /* 본문 폭�
   .theme-card { min-height: 120px; } /* 테마 카드 높이를 줄입니다. */
   .info-row { grid-template-columns: 1fr; gap: 2px; } /* 상세 정보 이름과 내용을 위아래로 놓습니다. */
   .detail { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; } /* 상세 창을 아래에서 올라오는 판처럼 보여 줍니다. */
+  .detail-content { padding: 18px 16px 20px; } /* 상세 글 여백을 줄입니다. */
+  .near-list { margin: 0 -16px; padding: 0 16px 6px; } /* 근처 카드 줄도 줄인 여백에 맞춥니다. */
 } /* 휴대폰 크기를 마칩니다. */
 
 @media (max-width: 360px) { /* 아주 좁은 휴대폰(320px 등)에서는 */
@@ -269,3 +292,5 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 20px; } /* 본문 폭�
 @media (prefers-reduced-motion: reduce) { /* 움직임 줄이기를 켠 사용자에게는 */
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } /* 애니메이션을 끕니다. */
 } /* 움직임 줄이기를 마칩니다. */
+.save-action.on { border-color: #f43f5e; color: #e11d48; } /* 저장한 곳의 '♥ 저장됨' 버튼은 빨간색입니다. */
+[data-theme="dark"] .save-action.on { color: #fb7185; } /* 다크 모드에서는 밝은 빨간색입니다. */
