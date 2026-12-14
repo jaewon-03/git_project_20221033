@@ -23,12 +23,12 @@ const CONFIG = {
   TERRAIN_SCALE: 0.018,     // 지형 무늬 크기. 작을수록 산이 넓고 완만해진다
   MOUNTAIN_SHARPNESS: 1.6,  // 1보다 크면 계곡은 넓게, 산은 뾰족하게 만든다
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
-  GRAVITY: 20,              // [NEW] 초당 아래로 빨라지는 정도(블록/초²). 실제 지구보다 조금 강하게 해서 경쾌하게
-  JUMP_POWER: 8,            // [NEW] 점프 시작 속도(블록/초). 높이 = 8² ÷ (2×20) = 1.6칸 → 1칸 벽은 넘고 2칸 벽은 못 넘음
-  MAX_FALL_SPEED: 40,       // [NEW] 떨어지는 최대 속도(블록/초). 너무 빨라지지 않게 막는다
-  MOVE_STEP: 0.25,          // [NEW] 한 번에 검사하며 움직이는 최대 거리(블록). 빨리 떨어져도 블록을 뚫지 않게 잘게 나눈다
-  SPAWN_DROP: 3,            // [NEW] 시작할 때 땅보다 몇 칸 위에서 떨어질지
-  FALL_LIMIT_Y: -20,        // [NEW] 이 높이보다 아래로 떨어지면 시작 위치로 돌려보낸다
+  GRAVITY: 20,              // 초당 아래로 빨라지는 정도(블록/초²). 실제 지구보다 조금 강하게 해서 경쾌하게
+  JUMP_POWER: 8,            // 점프 시작 속도(블록/초). 높이 = 8² ÷ (2×20) = 1.6칸 → 1칸 벽은 넘고 2칸 벽은 못 넘음
+  MAX_FALL_SPEED: 40,       // 떨어지는 최대 속도(블록/초). 너무 빨라지지 않게 막는다
+  MOVE_STEP: 0.25,          // 한 번에 검사하며 움직이는 최대 거리(블록). 빨리 떨어져도 블록을 뚫지 않게 잘게 나눈다
+  SPAWN_DROP: 3,            // 시작할 때 땅보다 몇 칸 위에서 떨어질지
+  FALL_LIMIT_Y: -20,        // 이 높이보다 아래로 떨어지면 시작 위치로 돌려보낸다
   REACH_DISTANCE: 5,        // 블록을 조준·부수기·놓기 할 수 있는 최대 거리(블록). 팔 길이 느낌
   PLAYER_WIDTH: 0.6,        // 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
   PLAYER_HEIGHT: 1.8,       // 플레이어 키(블록)
@@ -43,8 +43,8 @@ const state = {
   pitch: 0,                               // 위아래로 숙인 각도(라디안)
   position: new THREE.Vector3(0, 0, 0),   // 플레이어 발 위치 (x 좌우, y 높이, z 앞뒤)
   pressedKeys: new Set(),                 // 지금 눌려 있는 키 목록
-  velocityY: 0,                           // [NEW] 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
-  isOnGround: false,                      // [NEW] 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
+  velocityY: 0,                           // 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
+  isOnGround: false,                      // 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
   selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (Part 7에서 숫자키로 고른다)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
 };
@@ -84,7 +84,7 @@ const BLOCK_TYPES = [
 const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
 
-// 텍스처 칸(아틀라스 한 칸)마다 기본 색입니다. Part 5 전까지는 이 색만 칠합니다.
+// 텍스처 칸(아틀라스 한 칸)마다 기본 색입니다. 그림(assets/textures/이름.png)을 못 불러오면 이 색으로 보입니다.
 const TEXTURE_TILES = [
   { name: 'grass-top',  fallbackColor: '#5fa83a' }, // 잔디 윗면
   { name: 'grass-side', fallbackColor: '#7d5a36' }, // 잔디 옆면 (흙색)
@@ -270,6 +270,25 @@ const atlasTexture = new THREE.CanvasTexture(atlasCanvas);           // 그림�
 atlasTexture.magFilter = THREE.NearestFilter;                         // 확대할 때 흐리지 않고 픽셀을 또렷하게 둡니다.
 atlasTexture.minFilter = THREE.NearestFilter;                         // 축소할 때도 또렷하게 둡니다.
 atlasTexture.colorSpace = THREE.SRGBColorSpace;                       // 그림 색이 원래대로 보이게 합니다.
+const TEXTURE_FOLDER = 'assets/textures/'; // [NEW] 블록 텍스처 그림이 있는 폴더입니다.
+
+/**
+ * [NEW] 텍스처 그림을 하나씩 불러와 아틀라스의 제자리 칸에 그린다.
+ * 불러오기에 실패한 칸은 처음에 칠해 둔 기본 색이 그대로 남는다. (게임은 멈추지 않는다)
+ */
+function loadBlockTextures() {
+  TEXTURE_TILES.forEach((tile, index) => {                       // [NEW] 칸마다
+    const image = new Image();                                   // [NEW] 그림을 담을 빈 이미지입니다.
+    image.onload = () => {                                       // [NEW] 다 불러오면
+      atlasContext.clearRect(index * TILE_SIZE_PX, 0, TILE_SIZE_PX, TILE_SIZE_PX);                     // [NEW] 기본 색을 지우고
+      atlasContext.drawImage(image, index * TILE_SIZE_PX, 0, TILE_SIZE_PX, TILE_SIZE_PX);              // [NEW] 그림을 칸에 그린 뒤
+      atlasTexture.needsUpdate = true;                           // [NEW] 그래픽 카드에 바뀐 그림을 다시 보내라고 알립니다.
+    };
+    image.onerror = () => console.warn(`텍스처를 불러오지 못해 기본 색으로 보여요: ${image.src}`); // [NEW] 실패해도 이유만 남기고 계속합니다.
+    image.src = `${TEXTURE_FOLDER}${tile.name}.png`;             // [NEW] 불러오기를 시작합니다. (예: assets/textures/grass-top.png)
+  });
+}
+
 const blockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true }); // 모든 블록이 같이 쓰는 재질입니다. (꼭짓점 색 = 그늘)
 
 // 정육면체 6면: 바깥 방향(dir)과 꼭짓점 4개(pos)·텍스처 좌표(uv). 바깥에서 볼 때 반시계 순서라 앞면으로 보입니다.
@@ -374,8 +393,8 @@ function createWorld() {
  * 시작 위치를 가운데 땅 위로 정한다.
  */
 function placePlayerAtSpawn() {
-  state.position.set(0.5, getTerrainHeight(0, 0) + 1 + CONFIG.SPAWN_DROP, 0.5); // [NEW] (0, 0) 블록 가운데, 땅보다 조금 위에서 떨어지며 시작합니다.
-  state.velocityY = 0;                                                         // [NEW] 떨어지던 속도를 없앱니다.
+  state.position.set(0.5, getTerrainHeight(0, 0) + 1 + CONFIG.SPAWN_DROP, 0.5); // (0, 0) 블록 가운데, 땅보다 조금 위에서 떨어지며 시작합니다.
+  state.velocityY = 0;                                                         // 떨어지던 속도를 없앱니다.
 }
 
 // ===== 9. 블록 조준·부수기·놓기 =====
@@ -592,86 +611,86 @@ function getMoveDirection() {
 }
 
 /**
- * [NEW] 발 위치가 position인 몸(상자)이 블록과 겹치는지 확인한다.
+ * 발 위치가 position인 몸(상자)이 블록과 겹치는지 확인한다.
  * @param {THREE.Vector3} position - 확인할 발 위치
  * @param {number} width - 몸 폭(블록)
  * @param {number} height - 키(블록)
  * @returns {boolean} 블록과 겹치면 true
  */
 function isBodyBlocked(position, width, height) {
-  const EDGE = 0.001;                                           // [NEW] 딱 맞닿은 면은 겹친 것으로 보지 않게 아주 조금 줄입니다.
-  const half = width / 2;                                       // [NEW] 몸 폭의 절반입니다.
-  const minX = Math.floor(position.x - half + EDGE);            // [NEW] 몸이 걸친 가장 왼쪽 블록 x
-  const maxX = Math.floor(position.x + half - EDGE);            // [NEW] 가장 오른쪽 블록 x
-  const minY = Math.floor(position.y + EDGE);                   // [NEW] 발이 있는 블록 y
-  const maxY = Math.floor(position.y + height - EDGE);          // [NEW] 머리가 있는 블록 y
-  const minZ = Math.floor(position.z - half + EDGE);            // [NEW] 가장 앞쪽 블록 z
-  const maxZ = Math.floor(position.z + half - EDGE);            // [NEW] 가장 뒤쪽 블록 z
-  for (let x = minX; x <= maxX; x++) {                          // [NEW] 몸이 걸친 블록을 모두 봅니다.
-    for (let y = minY; y <= maxY; y++) {                        // [NEW]
-      for (let z = minZ; z <= maxZ; z++) {                      // [NEW]
-        if (getBlock(x, y, z) !== BLOCK_ID.air) return true;    // [NEW] 하나라도 블록이면 막힌 것입니다.
+  const EDGE = 0.001;                                           // 딱 맞닿은 면은 겹친 것으로 보지 않게 아주 조금 줄입니다.
+  const half = width / 2;                                       // 몸 폭의 절반입니다.
+  const minX = Math.floor(position.x - half + EDGE);            // 몸이 걸친 가장 왼쪽 블록 x
+  const maxX = Math.floor(position.x + half - EDGE);            // 가장 오른쪽 블록 x
+  const minY = Math.floor(position.y + EDGE);                   // 발이 있는 블록 y
+  const maxY = Math.floor(position.y + height - EDGE);          // 머리가 있는 블록 y
+  const minZ = Math.floor(position.z - half + EDGE);            // 가장 앞쪽 블록 z
+  const maxZ = Math.floor(position.z + half - EDGE);            // 가장 뒤쪽 블록 z
+  for (let x = minX; x <= maxX; x++) {                          // 몸이 걸친 블록을 모두 봅니다.
+    for (let y = minY; y <= maxY; y++) {                        // 발부터 머리까지
+      for (let z = minZ; z <= maxZ; z++) {                      // 앞부터 뒤까지
+        if (getBlock(x, y, z) !== BLOCK_ID.air) return true;    // 하나라도 블록이면 막힌 것입니다.
       }
     }
   }
-  return false;                                                 // [NEW] 모두 공기면 지나갈 수 있습니다.
+  return false;                                                 // 모두 공기면 지나갈 수 있습니다.
 }
 
 /**
- * [NEW] 몸을 한 축(x, y, z 중 하나)으로 움직이고, 블록에 막히면 그 축 이동을 멈춘다.
+ * 몸을 한 축(x, y, z 중 하나)으로 움직이고, 블록에 막히면 그 축 이동을 멈춘다.
  * 축을 하나씩 따로 움직여야 벽에 비스듬히 부딪혀도 벽을 따라 미끄러지듯 걸을 수 있다.
  * @param {object} body - 움직일 몸 { position, velocityY, isOnGround, width, height }
  * @param {'x'|'y'|'z'} axis - 움직일 축
  * @param {number} distance - 움직일 거리(블록, 부호 포함)
  */
 function moveBodyAlongAxis(body, axis, distance) {
-  const steps = Math.max(1, Math.ceil(Math.abs(distance) / CONFIG.MOVE_STEP)); // [NEW] 잘게 나눌 횟수입니다. (빨리 떨어져도 뚫지 않게)
-  const stepDistance = distance / steps;                                       // [NEW] 한 번에 움직일 거리입니다.
-  for (let i = 0; i < steps; i++) {                                            // [NEW] 나눈 만큼 반복합니다.
-    body.position[axis] += stepDistance;                                       // [NEW] 일단 움직여 봅니다.
-    if (!isBodyBlocked(body.position, body.width, body.height)) continue;      // [NEW] 안 막혔으면 계속 갑니다.
-    body.position[axis] -= stepDistance;                                       // [NEW] 막혔으면 되돌립니다.
-    snapBodyToBlockFace(body, axis, stepDistance);                             // [NEW] 막은 블록 면에 몸을 딱 붙입니다. (틈이 남지 않게)
-    if (axis === 'y') {                                                        // [NEW] 위아래로 막혔을 때
-      if (stepDistance < 0) body.isOnGround = true;                            // [NEW] 떨어지다 막혔으면 땅 위에 선 것입니다.
-      body.velocityY = 0;                                                      // [NEW] 천장이나 바닥에 막히면 위아래 속도를 없앱니다.
+  const steps = Math.max(1, Math.ceil(Math.abs(distance) / CONFIG.MOVE_STEP)); // 잘게 나눌 횟수입니다. (빨리 떨어져도 뚫지 않게)
+  const stepDistance = distance / steps;                                       // 한 번에 움직일 거리입니다.
+  for (let i = 0; i < steps; i++) {                                            // 나눈 만큼 반복합니다.
+    body.position[axis] += stepDistance;                                       // 일단 움직여 봅니다.
+    if (!isBodyBlocked(body.position, body.width, body.height)) continue;      // 안 막혔으면 계속 갑니다.
+    body.position[axis] -= stepDistance;                                       // 막혔으면 되돌립니다.
+    snapBodyToBlockFace(body, axis, stepDistance);                             // 막은 블록 면에 몸을 딱 붙입니다. (틈이 남지 않게)
+    if (axis === 'y') {                                                        // 위아래로 막혔을 때
+      if (stepDistance < 0) body.isOnGround = true;                            // 떨어지다 막혔으면 땅 위에 선 것입니다.
+      body.velocityY = 0;                                                      // 천장이나 바닥에 막히면 위아래 속도를 없앱니다.
     }
-    return;                                                                    // [NEW] 이 축 이동은 여기서 끝입니다.
+    return;                                                                    // 이 축 이동은 여기서 끝입니다.
   }
 }
 
 /**
- * [NEW] 막힌 쪽 블록 면에 몸을 딱 붙인다. 잘게 나눈 한 걸음을 통째로 되돌리면 벽·바닥과 최대 한 걸음만큼 틈이 생기기 때문이다.
+ * 막힌 쪽 블록 면에 몸을 딱 붙인다. 잘게 나눈 한 걸음을 통째로 되돌리면 벽·바닥과 최대 한 걸음만큼 틈이 생기기 때문이다.
  * @param {object} body - 몸 { position, width, height }
  * @param {'x'|'y'|'z'} axis - 막힌 축
  * @param {number} stepDistance - 막힌 한 걸음 거리(부호로 방향을 안다)
  */
 function snapBodyToBlockFace(body, axis, stepDistance) {
-  const EDGE = 0.001;                                                // [NEW] 면에 닿기만 하고 파고들지 않게 남기는 아주 작은 틈입니다.
-  const before = body.position[axis];                                // [NEW] 붙이기 전 위치입니다. (실패하면 되돌리려고)
-  const half = body.width / 2;                                       // [NEW] 몸 폭의 절반입니다.
-  const low = axis === 'y' ? 0 : half;                               // [NEW] 위치에서 몸 아래쪽(뒤쪽) 끝까지 거리입니다. (y는 발이 기준)
-  const high = axis === 'y' ? body.height : half;                    // [NEW] 위치에서 몸 위쪽(앞쪽) 끝까지 거리입니다.
-  if (stepDistance > 0) {                                            // [NEW] +방향으로 막혔으면 (오른쪽·위·뒤)
-    body.position[axis] = Math.floor(before + stepDistance + high) - high - EDGE; // [NEW] 막은 블록의 앞면에 몸 끝을 맞춥니다.
-  } else {                                                           // [NEW] -방향으로 막혔으면 (왼쪽·아래·앞)
-    body.position[axis] = Math.floor(before + stepDistance - low) + 1 + low + EDGE; // [NEW] 막은 블록의 뒷면(윗면)에 몸 끝을 맞춥니다.
+  const EDGE = 0.001;                                                // 면에 닿기만 하고 파고들지 않게 남기는 아주 작은 틈입니다.
+  const before = body.position[axis];                                // 붙이기 전 위치입니다. (실패하면 되돌리려고)
+  const half = body.width / 2;                                       // 몸 폭의 절반입니다.
+  const low = axis === 'y' ? 0 : half;                               // 위치에서 몸 아래쪽(뒤쪽) 끝까지 거리입니다. (y는 발이 기준)
+  const high = axis === 'y' ? body.height : half;                    // 위치에서 몸 위쪽(앞쪽) 끝까지 거리입니다.
+  if (stepDistance > 0) {                                            // +방향으로 막혔으면 (오른쪽·위·뒤)
+    body.position[axis] = Math.floor(before + stepDistance + high) - high - EDGE; // 막은 블록의 앞면에 몸 끝을 맞춥니다.
+  } else {                                                           // -방향으로 막혔으면 (왼쪽·아래·앞)
+    body.position[axis] = Math.floor(before + stepDistance - low) + 1 + low + EDGE; // 막은 블록의 뒷면(윗면)에 몸 끝을 맞춥니다.
   }
-  if (isBodyBlocked(body.position, body.width, body.height)) body.position[axis] = before; // [NEW] 붙인 자리가 막혀 있으면 원래대로 둡니다.
+  if (isBodyBlocked(body.position, body.width, body.height)) body.position[axis] = before; // 붙인 자리가 막혀 있으면 원래대로 둡니다.
 }
 
 /**
- * [NEW] 중력과 충돌을 적용해 몸을 움직인다. (플레이어와 나중에 좀비가 같이 쓴다)
+ * 중력과 충돌을 적용해 몸을 움직인다. (플레이어와 나중에 좀비가 같이 쓴다)
  * @param {object} body - 움직일 몸 { position, velocityY, isOnGround, width, height }
  * @param {THREE.Vector3} horizontalMove - 이번 프레임 수평 이동 거리(블록)
  * @param {number} dt - 흐른 시간(초)
  */
 function moveBodyWithPhysics(body, horizontalMove, dt) {
-  body.velocityY = Math.max(body.velocityY - CONFIG.GRAVITY * dt, -CONFIG.MAX_FALL_SPEED); // [NEW] 중력만큼 아래로 빨라집니다. (최대 속도까지)
-  body.isOnGround = false;                                     // [NEW] 이번 프레임에 땅에 닿는지 새로 확인합니다.
-  moveBodyAlongAxis(body, 'x', horizontalMove.x);              // [NEW] 좌우로 움직입니다.
-  moveBodyAlongAxis(body, 'z', horizontalMove.z);              // [NEW] 앞뒤로 움직입니다.
-  moveBodyAlongAxis(body, 'y', body.velocityY * dt);           // [NEW] 위아래로 움직입니다. (속도 × 시간)
+  body.velocityY = Math.max(body.velocityY - CONFIG.GRAVITY * dt, -CONFIG.MAX_FALL_SPEED); // 중력만큼 아래로 빨라집니다. (최대 속도까지)
+  body.isOnGround = false;                                     // 이번 프레임에 땅에 닿는지 새로 확인합니다.
+  moveBodyAlongAxis(body, 'x', horizontalMove.x);              // 좌우로 움직입니다.
+  moveBodyAlongAxis(body, 'z', horizontalMove.z);              // 앞뒤로 움직입니다.
+  moveBodyAlongAxis(body, 'y', body.velocityY * dt);           // 위아래로 움직입니다. (속도 × 시간)
 }
 
 /**
@@ -680,13 +699,13 @@ function moveBodyWithPhysics(body, horizontalMove, dt) {
  */
 function updatePlayer(dt) {
   if (!state.isPlaying) return;                            // 멈춘 동안에는 움직이지 않습니다.
-  if (state.pressedKeys.has('Space') && state.isOnGround) state.velocityY = CONFIG.JUMP_POWER; // [NEW] 땅에 있을 때만 점프합니다. (공중에서는 다시 못 뜀)
-  const move = getMoveDirection().multiplyScalar(CONFIG.PLAYER_SPEED * dt); // [NEW] 속도 × 시간 = 이번 프레임 수평 이동 거리입니다.
-  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // [NEW] 물리 계산용 몸 정보입니다.
-  moveBodyWithPhysics(body, move, dt);                     // [NEW] 중력과 충돌을 적용해 움직입니다.
-  state.velocityY = body.velocityY;                        // [NEW] 계산한 속도를 저장합니다.
-  state.isOnGround = body.isOnGround;                      // [NEW] 땅에 닿았는지 저장합니다.
-  if (state.position.y < CONFIG.FALL_LIMIT_Y) placePlayerAtSpawn(); // [NEW] 세계 밖으로 떨어지면 시작 위치로 돌아갑니다.
+  if (state.pressedKeys.has('Space') && state.isOnGround) state.velocityY = CONFIG.JUMP_POWER; // 땅에 있을 때만 점프합니다. (공중에서는 다시 못 뜀)
+  const move = getMoveDirection().multiplyScalar(CONFIG.PLAYER_SPEED * dt); // 속도 × 시간 = 이번 프레임 수평 이동 거리입니다.
+  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 물리 계산용 몸 정보입니다.
+  moveBodyWithPhysics(body, move, dt);                     // 중력과 충돌을 적용해 움직입니다.
+  state.velocityY = body.velocityY;                        // 계산한 속도를 저장합니다.
+  state.isOnGround = body.isOnGround;                      // 땅에 닿았는지 저장합니다.
+  if (state.position.y < CONFIG.FALL_LIMIT_Y) placePlayerAtSpawn(); // 세계 밖으로 떨어지면 시작 위치로 돌아갑니다.
 }
 
 /**
@@ -712,6 +731,7 @@ function gameLoop() {
 }
 
 // ===== 13. 시작 =====
+loadBlockTextures();                    // [NEW] 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
 createWorld();                          // 산과 계곡이 있는 블록 세계를 만듭니다. (예전 평지 대신)
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
