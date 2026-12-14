@@ -15,4 +15,5 @@ body { background: #000; color: #fff; font-family: "Pretendard", "Malgun Gothic"
 #crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; } /* 가운데에 고정하고 클릭은 통과시킵니다. */
 #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); } /* 가로·세로 막대 공통 모양입니다. */
 #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; } /* 세로 막대입니다. */
+#crosshair.is-hidden { display: none; } /* [NEW] 3인칭(앞에서) 시점에서는 조준점을 숨깁니다. */
 #crosshair::after { left: 0; top: 10px; width: 22px; height: 2px; } /* 가로 막대입니다. */

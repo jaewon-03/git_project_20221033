@@ -74,41 +74,41 @@ export function createChunk(cx, cz) {
       const worldX = cx * size + localX;                                     // 월드 x 좌표입니다.
       const worldZ = cz * size + localZ;                                     // 월드 z 좌표입니다.
       const height = getTerrainHeight(worldX, worldZ);                       // 이 기둥 높이는 한 번만 계산합니다. (PERF)
-      const top = Math.max(height, CONFIG.SEA_LEVEL);                        // [NEW] 물이 차는 곳은 바다 높이까지 채웁니다.
+      const top = Math.max(height, CONFIG.SEA_LEVEL);                        // 물이 차는 곳은 바다 높이까지 채웁니다.
       for (let y = 0; y <= top; y++) {                                       // 바닥부터 땅(또는 물) 높이까지
         blocks[getBlockIndex(localX, y, localZ)] = getBlockInColumn(worldX, y, worldZ, height); // 블록을 채웁니다.
       }
     }
   }
-  plantTrees(cx, cz, blocks);                                                // [NEW] 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
+  plantTrees(cx, cz, blocks);                                                // 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
-  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null };             // 청크 정보입니다. [NEW] 물은 따로 반투명 그림(waterMesh)
+  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null };             // 청크 정보입니다. 물은 따로 반투명 그림(waterMesh)
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
   return chunk;                                                              // 만든 청크를 돌려줍니다.
 }
 
 /**
- * [NEW] 이 청크에 걸치는 나무를 모두 찾아 블록을 채운다. 잎은 빈칸(공기)에만 둔다.
+ * 이 청크에 걸치는 나무를 모두 찾아 블록을 채운다. 잎은 빈칸(공기)에만 둔다.
  * PERF: 나무 격자 칸만 확인하므로 청크마다 십여 번만 계산한다.
  */
 function plantTrees(cx, cz, blocks) {
-  const size = CONFIG.CHUNK_SIZE;                                  // [NEW] 청크 크기입니다.
-  const cell = CONFIG.TREE_CELL;                                   // [NEW] 나무 격자 크기입니다.
-  const minX = cx * size - 2;                                      // [NEW] 잎이 2칸까지 넘어오므로 청크보다 2칸 넓게 봅니다.
-  const maxX = cx * size + size + 1;                               // [NEW]
-  const minZ = cz * size - 2;                                      // [NEW]
-  const maxZ = cz * size + size + 1;                               // [NEW]
-  for (let cellZ = Math.floor(minZ / cell); cellZ <= Math.floor(maxZ / cell); cellZ++) { // [NEW] 걸치는 격자 칸마다
-    for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { // [NEW]
-      const tree = getTreeInCell(cellX, cellZ);                    // [NEW] 그 칸의 나무입니다.
-      if (!tree) continue;                                         // [NEW] 없으면 다음 칸으로
-      forEachTreeBlock(tree, (x, y, z, blockId) => {               // [NEW] 나무 블록마다
-        const localX = x - cx * size;                              // [NEW] 이 청크 안 x
-        const localZ = z - cz * size;                              // [NEW] 이 청크 안 z
-        if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y >= CONFIG.WORLD_HEIGHT) return; // [NEW] 청크 밖이면 건너뜁니다.
-        const index = getBlockIndex(localX, y, localZ);            // [NEW] 배열 칸 번호입니다.
-        if (blockId === BLOCK_ID.leaves && blocks[index] !== BLOCK_ID.air) return; // [NEW] 잎은 빈칸에만 둡니다. (기둥·땅을 덮지 않게)
-        blocks[index] = blockId;                                   // [NEW] 블록을 둡니다.
+  const size = CONFIG.CHUNK_SIZE;                                  // 청크 크기입니다.
+  const cell = CONFIG.TREE_CELL;                                   // 나무 격자 크기입니다.
+  const minX = cx * size - 2;                                      // 잎이 2칸까지 넘어오므로 청크보다 2칸 넓게 봅니다.
+  const maxX = cx * size + size + 1;                               //
+  const minZ = cz * size - 2;                                      //
+  const maxZ = cz * size + size + 1;                               //
+  for (let cellZ = Math.floor(minZ / cell); cellZ <= Math.floor(maxZ / cell); cellZ++) { // 걸치는 격자 칸마다
+    for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { //
+      const tree = getTreeInCell(cellX, cellZ);                    // 그 칸의 나무입니다.
+      if (!tree) continue;                                         // 없으면 다음 칸으로
+      forEachTreeBlock(tree, (x, y, z, blockId) => {               // 나무 블록마다
+        const localX = x - cx * size;                              // 이 청크 안 x
+        const localZ = z - cz * size;                              // 이 청크 안 z
+        if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y >= CONFIG.WORLD_HEIGHT) return; // 청크 밖이면 건너뜁니다.
+        const index = getBlockIndex(localX, y, localZ);            // 배열 칸 번호입니다.
+        if (blockId === BLOCK_ID.leaves && blocks[index] !== BLOCK_ID.air) return; // 잎은 빈칸에만 둡니다. (기둥·땅을 덮지 않게)
+        blocks[index] = blockId;                                   // 블록을 둡니다.
       });
     }
   }
@@ -132,7 +132,7 @@ export function applyChangedBlocks(cx, cz, blocks) {
  * @param {object} chunk - 정리할 청크
  */
 export function removeChunk(chunk) {
-  [chunk.mesh, chunk.waterMesh].forEach((mesh) => {             // [NEW] 땅 그림과 물 그림 둘 다
+  [chunk.mesh, chunk.waterMesh].forEach((mesh) => {             // 땅 그림과 물 그림 둘 다
     if (!mesh) return;                                          // 없으면 건너뛰고
     scene.remove(mesh);                                         // 무대에서 빼고
     mesh.geometry.dispose();                                    // 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
@@ -167,7 +167,7 @@ export function updateChunks(budget = CONFIG.CHUNKS_PER_FRAME) {
 }
 
 /**
- * [NEW] 블록 데이터만 바꾸고(그림은 나중에), 다시 그려야 할 청크 키를 모은다.
+ * 블록 데이터만 바꾸고(그림은 나중에), 다시 그려야 할 청크 키를 모은다.
  * @param {Set<string>} touchedKeys - 다시 그릴 청크 키를 모으는 곳
  * @returns {boolean} 바꿨으면 true
  */
@@ -177,8 +177,8 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
   const chunk = chunks.get(coords.key);                         // 그 청크입니다.
   if (!chunk) return false;                                     // 만들어지지 않은 곳은 바꾸지 않습니다.
   chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 블록 번호를 바꿉니다.
-  // NOTE: [NEW] 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
-  changedBlocks.set(toBlockKey(x, y, z), blockId);              // [NEW] 바꾼 블록으로 기억합니다.
+  // NOTE: 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
+  changedBlocks.set(toBlockKey(x, y, z), blockId);              // 바꾼 블록으로 기억합니다.
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
     for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
   }
@@ -186,7 +186,7 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
 }
 
 /**
- * [NEW] 모은 청크를 한 번씩만 다시 그리고 저장을 예약한다.
+ * 모은 청크를 한 번씩만 다시 그리고 저장을 예약한다.
  */
 function rebuildTouchedChunks(touchedKeys) {
   touchedKeys.forEach((key) => {                                // 모은 청크마다
@@ -206,37 +206,37 @@ function rebuildTouchedChunks(touchedKeys) {
  */
 export function setBlock(x, y, z, blockId) {
   const touchedKeys = new Set();                                // 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
-  const changed = writeBlock(x, y, z, blockId, touchedKeys);    // [NEW] 데이터를 바꾸고
-  rebuildTouchedChunks(touchedKeys);                            // [NEW] 그림을 다시 만듭니다.
+  const changed = writeBlock(x, y, z, blockId, touchedKeys);    // 데이터를 바꾸고
+  rebuildTouchedChunks(touchedKeys);                            // 그림을 다시 만듭니다.
   return changed;                                               // 바꿨는지 알려 줍니다.
 }
 
 /**
- * [NEW] 빈칸 옆에 물이 있으면 물이 흘러들어 채운다. (바다 높이 아래만, 옆·아래로 번짐, 최대 칸 수 제한)
+ * 빈칸 옆에 물이 있으면 물이 흘러들어 채운다. (바다 높이 아래만, 옆·아래로 번짐, 최대 칸 수 제한)
  * @returns {number} 채운 칸 수
  */
 export function fillWaterAround(x, y, z) {
-  const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]; // [NEW] 물이 들어올 수 있는 방향 (옆 4칸과 위)
-  const hasWaterNeighbor = (px, py, pz) => SIDES.some(([dx, dy, dz]) => isLiquid(getBlock(px + dx, py + dy, pz + dz))); // [NEW] 옆이나 위에 물이 있는지
-  if (y > CONFIG.SEA_LEVEL || getBlock(x, y, z) !== BLOCK_ID.air || !hasWaterNeighbor(x, y, z)) return 0; // [NEW] 조건이 안 되면 그대로 둡니다.
-  const touchedKeys = new Set();                                // [NEW] 다시 그릴 청크입니다.
-  const queue = [[x, y, z]];                                    // [NEW] 채울 칸 목록 (너비 우선 탐색)
-  const seen = new Set([toBlockKey(x, y, z)]);                  // [NEW] 이미 본 칸입니다.
-  let filled = 0;                                               // [NEW] 채운 칸 수입니다.
-  while (queue.length > 0 && filled < CONFIG.WATER_SPREAD_LIMIT) { // [NEW] 정한 칸 수까지만
-    const [cx, cy, cz] = queue.shift();                         // [NEW] 앞에서 하나 꺼내서
-    if (!writeBlock(cx, cy, cz, BLOCK_ID.water, touchedKeys)) continue; // [NEW] 물로 채웁니다.
-    filled += 1;                                                // [NEW] 센 뒤
-    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) { // [NEW] 옆과 아래로 번집니다.
-      const nx = cx + dx; const ny = cy + dy; const nz = cz + dz; // [NEW] 이웃 칸입니다.
-      const key = toBlockKey(nx, ny, nz);                       // [NEW] 이웃 키입니다.
-      if (seen.has(key) || ny < 0 || getBlock(nx, ny, nz) !== BLOCK_ID.air) continue; // [NEW] 본 칸·막힌 칸은 건너뜁니다.
-      seen.add(key);                                            // [NEW] 봤다고 표시하고
-      queue.push([nx, ny, nz]);                                 // [NEW] 채울 목록에 넣습니다.
+  const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]; // 물이 들어올 수 있는 방향 (옆 4칸과 위)
+  const hasWaterNeighbor = (px, py, pz) => SIDES.some(([dx, dy, dz]) => isLiquid(getBlock(px + dx, py + dy, pz + dz))); // 옆이나 위에 물이 있는지
+  if (y > CONFIG.SEA_LEVEL || getBlock(x, y, z) !== BLOCK_ID.air || !hasWaterNeighbor(x, y, z)) return 0; // 조건이 안 되면 그대로 둡니다.
+  const touchedKeys = new Set();                                // 다시 그릴 청크입니다.
+  const queue = [[x, y, z]];                                    // 채울 칸 목록 (너비 우선 탐색)
+  const seen = new Set([toBlockKey(x, y, z)]);                  // 이미 본 칸입니다.
+  let filled = 0;                                               // 채운 칸 수입니다.
+  while (queue.length > 0 && filled < CONFIG.WATER_SPREAD_LIMIT) { // 정한 칸 수까지만
+    const [cx, cy, cz] = queue.shift();                         // 앞에서 하나 꺼내서
+    if (!writeBlock(cx, cy, cz, BLOCK_ID.water, touchedKeys)) continue; // 물로 채웁니다.
+    filled += 1;                                                // 센 뒤
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) { // 옆과 아래로 번집니다.
+      const nx = cx + dx; const ny = cy + dy; const nz = cz + dz; // 이웃 칸입니다.
+      const key = toBlockKey(nx, ny, nz);                       // 이웃 키입니다.
+      if (seen.has(key) || ny < 0 || getBlock(nx, ny, nz) !== BLOCK_ID.air) continue; // 본 칸·막힌 칸은 건너뜁니다.
+      seen.add(key);                                            // 봤다고 표시하고
+      queue.push([nx, ny, nz]);                                 // 채울 목록에 넣습니다.
     }
   }
-  rebuildTouchedChunks(touchedKeys);                            // [NEW] 한꺼번에 다시 그립니다.
-  return filled;                                                // [NEW] 채운 칸 수를 알려 줍니다.
+  rebuildTouchedChunks(touchedKeys);                            // 한꺼번에 다시 그립니다.
+  return filled;                                                // 채운 칸 수를 알려 줍니다.
 }
 
 /**
@@ -245,7 +245,7 @@ export function fillWaterAround(x, y, z) {
  */
 export function findSurfaceY(x, z) {
   for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                         // 위에서부터 내려오며
-    if (isSolid(getBlock(x, y, z))) return y + 1;                             // 처음 만나는 단단한 블록 바로 위입니다. [NEW] 물은 건너뜁니다.
+    if (isSolid(getBlock(x, y, z))) return y + 1;                             // 처음 만나는 단단한 블록 바로 위입니다. 물은 건너뜁니다.
   }
   return 0;                                                                    // 블록이 없으면 바닥입니다.
 }

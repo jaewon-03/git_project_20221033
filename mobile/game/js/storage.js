@@ -9,23 +9,24 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
-import { chunks, changedBlocks, toBlockKey, removeChunk, updateChunks } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다. [NEW] chunks가 빠져 있던 것을 고침
+import { isValidItemId, getStackLimit } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다.
+import { chunks, changedBlocks, toBlockKey, removeChunk, updateChunks } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다. chunks가 빠져 있던 것을 고침
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { fillStartItems, renderHotbar } from './inventory.js'; // [NEW] 인벤토리(inventory.js)에서 가져옵니다.
+import { fillStartItems, renderHotbar, addStartTools } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 
 // 세계 전체가 아니라 "사람이 바꾼 블록"만 저장합니다. 나머지는 시드로 언제든 똑같이 다시 만들 수 있기 때문입니다.
 let saveTimer = null; // 저장 예약 타이머 번호입니다.
 
-/** [NEW] 저장 예약이 남아 있는지 (창을 닫을 때 바로 저장하려고) */
+/** 저장 예약이 남아 있는지 (창을 닫을 때 바로 저장하려고) */
 export function hasPendingSave() {
-  return saveTimer !== null;                                    // [NEW]
+  return saveTimer !== null;                                    //
 }
 
 /**
  * 바꾼 블록을 localStorage에 저장한다. 모양: [[x, y, z, 블록번호], ...]
  */
 export function saveChangedBlocks() {
-  clearTimeout(saveTimer);                                      // [NEW] 남은 예약을 취소하고
+  clearTimeout(saveTimer);                                      // 남은 예약을 취소하고
   saveTimer = null;                                             // 예약이 끝났습니다.
   const list = [];                                              // 저장할 목록입니다.
   changedBlocks.forEach((blockId, key) => list.push([...key.split(',').map(Number), blockId])); // "x,y,z" → [x, y, z, 번호]
@@ -38,46 +39,47 @@ export function saveChangedBlocks() {
 }
 
 /**
- * [NEW] 인벤토리를 저장한다. 모양: [[블록번호, 개수] 또는 null, ...] 9칸
+ * 인벤토리를 저장한다. 모양: [[블록번호, 개수] 또는 null, ...] 9칸
  */
 export function saveInventory() {
-  const list = state.hotbar.map((item) => (item ? [item.id, item.count] : null)); // [NEW] 칸마다 [번호, 개수]
-  try {                                                         // [NEW] 저장이 막혀도 게임은 계속
-    localStorage.setItem(CONFIG.INVENTORY_STORAGE_KEY, JSON.stringify(list)); // [NEW] 글자로 바꿔 저장
-  } catch (error) {                                             // [NEW] 실패하면
-    console.warn('인벤토리를 저장하지 못했어요:', error);         // [NEW] 이유만 남깁니다.
+  const list = state.hotbar.map((item) => (item ? [item.id, item.count] : null)); // 칸마다 [번호, 개수]
+  try {                                                         // 저장이 막혀도 게임은 계속
+    localStorage.setItem(CONFIG.INVENTORY_STORAGE_KEY, JSON.stringify(list)); // 글자로 바꿔 저장
+  } catch (error) {                                             // 실패하면
+    console.warn('인벤토리를 저장하지 못했어요:', error);         // 이유만 남깁니다.
   }
 }
 
 /**
- * [NEW] 저장해 둔 인벤토리를 불러온다. 없거나 망가졌으면 처음 블록으로 채운다.
+ * 저장해 둔 인벤토리를 불러온다. 없거나 망가졌으면 처음 블록으로 채운다.
  * @returns {boolean} 불러왔으면 true
  */
 export function loadInventory() {
-  fillStartItems();                                             // [NEW] 먼저 처음 블록으로 채워 두고
-  try {                                                         // [NEW] 망가진 값이면 catch로
-    const saved = JSON.parse(localStorage.getItem(CONFIG.INVENTORY_STORAGE_KEY) || 'null'); // [NEW] 없으면 null
-    if (!Array.isArray(saved) || saved.length !== CONFIG.HOTBAR_SIZE) return false; // [NEW] 모양이 다르면 처음 블록 그대로
-    state.hotbar = saved.map((item) => {                        // [NEW] 칸마다 확인하며 넣습니다.
-      if (!Array.isArray(item) || !item.every(Number.isInteger)) return null; // [NEW] 정수 둘이 아니면 빈 칸
-      const [id, count] = item;                                 // [NEW] 번호와 개수
-      const isValid = id > 0 && id < BLOCK_TYPES.length && count > 0 && count <= CONFIG.STACK_SIZE; // [NEW] 범위 확인
-      return isValid ? { id, count } : null;                    // [NEW] 맞으면 넣고 아니면 빈 칸
+  fillStartItems();                                             // 먼저 처음 블록으로 채워 두고
+  try {                                                         // 망가진 값이면 catch로
+    const saved = JSON.parse(localStorage.getItem(CONFIG.INVENTORY_STORAGE_KEY) || 'null'); // 없으면 null
+    if (!Array.isArray(saved) || saved.length !== CONFIG.HOTBAR_SIZE) return false; // 모양이 다르면 처음 블록 그대로
+    state.hotbar = saved.map((item) => {                        // 칸마다 확인하며 넣습니다.
+      if (!Array.isArray(item) || !item.every(Number.isInteger)) return null; // 정수 둘이 아니면 빈 칸
+      const [id, count] = item;                                 // 번호와 개수
+      const isValid = isValidItemId(id) && count > 0 && count <= getStackLimit(id, CONFIG.STACK_SIZE); // 범위 확인 [NEW] 무기·도구 번호도 허락
+      return isValid ? { id, count } : null;                    // 맞으면 넣고 아니면 빈 칸
     });
-    return true;                                                // [NEW] 불러왔습니다.
-  } catch (error) {                                             // [NEW] 읽기에 실패하면
-    console.warn('저장된 인벤토리를 불러오지 못해 처음 블록으로 시작해요:', error); // [NEW] 이유만 남깁니다.
-    fillStartItems();                                           // [NEW] 처음 블록으로
-    return false;                                               // [NEW]
+    addStartTools();                                            // [NEW] 무기가 생기기 전 저장이면 빈 칸에 무기·도구를 넣어 줍니다.
+    return true;                                                // 불러왔습니다.
+  } catch (error) {                                             // 읽기에 실패하면
+    console.warn('저장된 인벤토리를 불러오지 못해 처음 블록으로 시작해요:', error); // 이유만 남깁니다.
+    fillStartItems();                                           // 처음 블록으로
+    return false;                                               //
   }
 }
 
 /**
- * [NEW] 블록과 인벤토리를 함께 저장한다.
+ * 블록과 인벤토리를 함께 저장한다.
  */
 export function saveGame() {
-  saveChangedBlocks();                                          // [NEW] 바꾼 블록
-  saveInventory();                                              // [NEW] 인벤토리
+  saveChangedBlocks();                                          // 바꾼 블록
+  saveInventory();                                              // 인벤토리
 }
 
 /**
@@ -85,7 +87,7 @@ export function saveGame() {
  */
 export function scheduleSave() {
   clearTimeout(saveTimer);                                      // 앞 예약은 취소하고
-  saveTimer = setTimeout(saveGame, CONFIG.SAVE_DELAY * 1000);   // 새로 예약합니다. [NEW] 인벤토리도 같이
+  saveTimer = setTimeout(saveGame, CONFIG.SAVE_DELAY * 1000);   // 새로 예약합니다. 인벤토리도 같이
 }
 
 /**
@@ -115,9 +117,9 @@ export function loadChangedBlocks() {
 export function resetWorld() {
   clearTimeout(saveTimer);                                      // 남은 저장 예약을 취소합니다.
   changedBlocks.clear();                                        // 바꾼 블록을 모두 잊고
-  fillStartItems();                                             // [NEW] 인벤토리도 처음 블록으로 되돌리고
-  renderHotbar();                                               // [NEW] 칸을 다시 그린 뒤
-  saveGame();                                                   // 저장 칸도 비웁니다. [NEW] 인벤토리도 함께
+  fillStartItems();                                             // 인벤토리도 처음 블록으로 되돌리고
+  renderHotbar();                                               // 칸을 다시 그린 뒤
+  saveGame();                                                   // 저장 칸도 비웁니다. 인벤토리도 함께
   [...chunks.values()].forEach(removeChunk);                    // 지금 청크를 모두 정리합니다. (복사본으로 돌려야 지우면서 돌아도 안전)
   placePlayerAtSpawn();                                         // 시작 위치로 돌아갑니다.
   updateChunks(9);                                              // 주변 청크를 원래 지형으로 다시 만듭니다.

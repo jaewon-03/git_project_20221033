@@ -13,7 +13,7 @@ import { moveBodyAlongAxis } from './physics.js'; // 물리(physics.js)에서 �
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
 import { reviveZombie, zombies } from './zombies.js'; // 좀비(zombies.js)에서 가져옵니다.
 import { handleStartClick, setPlaying } from './input.js'; // 입력(input.js)에서 가져옵니다.
-import { playEffect } from './audio.js'; // [NEW] 소리(audio.js)에서 가져옵니다.
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 /**
  * 체력바 길이·숫자·경고 표시를 지금 체력에 맞춘다.
@@ -32,28 +32,28 @@ export function updateHealthBar() {
  */
 export function damagePlayer(zombie) {
   if (clock.elapsedTime < state.invincibleUntil) return;                       // 무적 시간이면 무시합니다.
-  hurtPlayer(CONFIG.ZOMBIE_DAMAGE, zombie.position, '좀비에게 쓰러졌어요');     // [NEW] 공통 함수로 다칩니다.
+  hurtPlayer(CONFIG.ZOMBIE_DAMAGE, zombie.position, '좀비에게 쓰러졌어요');     // 공통 함수로 다칩니다.
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
 
 /**
- * [NEW] 체력을 줄이고 붉게 번쩍인다. 때린 곳(from)이 있으면 반대쪽으로 밀려난다. 0이면 게임 오버.
+ * 체력을 줄이고 붉게 번쩍인다. 때린 곳(from)이 있으면 반대쪽으로 밀려난다. 0이면 게임 오버.
  * @param {number} amount - 줄어들 체력
  * @param {THREE.Vector3|null} from - 때린 것의 위치 (떨어짐처럼 없으면 null)
  * @param {string} reason - 게임 오버 화면에 보여 줄 이유
  */
 export function hurtPlayer(amount, from, reason) {
-  if (state.isGameOver || amount <= 0) return;                                 // [NEW] 이미 끝났으면 무시합니다.
+  if (state.isGameOver || amount <= 0) return;                                 // 이미 끝났으면 무시합니다.
   state.health = Math.max(0, state.health - amount);                           // 체력을 줄입니다. (0 아래로는 안 내려감)
-  state.lastHurtAt = clock.elapsedTime;                                        // [NEW] 다친 시각 (회복은 이때부터 조금 뒤에)
-  state.regenAmount = 0;                                                       // [NEW] 모으던 회복량을 버립니다.
+  state.lastHurtAt = clock.elapsedTime;                                        // 다친 시각 (회복은 이때부터 조금 뒤에)
+  state.regenAmount = 0;                                                       // 모으던 회복량을 버립니다.
   updateHealthBar();                                                           // 체력바를 맞춥니다.
-  playEffect('hurt');                                                          // [NEW] 아픈 소리
+  playEffect('hurt');                                                          // 아픈 소리
   damageFlash.classList.remove('is-hit');                                      // 붉은 번쩍임을 처음부터 다시 하려고 뺐다가
   void damageFlash.offsetWidth;                                                // (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
   damageFlash.classList.add('is-hit');                                         // 다시 붙입니다.
   if (state.health === 0) { showGameOver(reason); return; }                    // 체력이 다 떨어지면 게임 오버입니다.
-  if (!from) return;                                                           // [NEW] 때린 것이 없으면(떨어짐) 밀려나지 않습니다.
+  if (!from) return;                                                           // 때린 것이 없으면(떨어짐) 밀려나지 않습니다.
   const away = new THREE.Vector3(state.position.x - from.x, 0, state.position.z - from.z); // 때린 것 반대쪽 방향입니다.
   if (away.lengthSq() < 0.0001) away.set(0, 0, 1);                             // 완전히 겹쳤으면 아무 쪽으로나 밉니다.
   away.normalize().multiplyScalar(CONFIG.KNOCKBACK_DISTANCE);                  // 정한 거리만큼
@@ -64,18 +64,18 @@ export function hurtPlayer(amount, from, reason) {
 }
 
 /**
- * [NEW] 한동안 다치지 않으면 체력이 천천히 찬다. (매 프레임)
+ * 한동안 다치지 않으면 체력이 천천히 찬다. (매 프레임)
  * @param {number} dt - 흐른 시간(초)
  */
 export function updateHealth(dt) {
-  if (!state.isPlaying || state.health >= CONFIG.MAX_HEALTH) return;          // [NEW] 멈췄거나 가득이면 끝
-  if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // [NEW] 다친 지 얼마 안 됐으면 기다립니다.
-  state.regenAmount += CONFIG.REGEN_PER_SECOND * dt;                           // [NEW] 회복량을 모으고
-  if (state.regenAmount < 1) return;                                           // [NEW] 1이 안 되면 다음 프레임에
-  const gain = Math.floor(state.regenAmount);                                  // [NEW] 정수만큼
-  state.regenAmount -= gain;                                                   // [NEW] 쓰고
-  state.health = Math.min(CONFIG.MAX_HEALTH, state.health + gain);             // [NEW] 체력을 채웁니다.
-  updateHealthBar();                                                           // [NEW] 체력바를 맞춥니다.
+  if (!state.isPlaying || state.health >= CONFIG.MAX_HEALTH) return;          // 멈췄거나 가득이면 끝
+  if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // 다친 지 얼마 안 됐으면 기다립니다.
+  state.regenAmount += CONFIG.REGEN_PER_SECOND * dt;                           // 회복량을 모으고
+  if (state.regenAmount < 1) return;                                           // 1이 안 되면 다음 프레임에
+  const gain = Math.floor(state.regenAmount);                                  // 정수만큼
+  state.regenAmount -= gain;                                                   // 쓰고
+  state.health = Math.min(CONFIG.MAX_HEALTH, state.health + gain);             // 체력을 채웁니다.
+  updateHealthBar();                                                           // 체력바를 맞춥니다.
 }
 
 /**
@@ -92,7 +92,7 @@ export function formatSurviveTime(seconds) {
  */
 export function showGameOver(reason = '좀비에게 쓰러졌어요') {
   state.isGameOver = true;                                                     // 끝났다고 기억합니다. (setPlaying보다 먼저: 시작 화면 대신 게임 오버 화면)
-  gameOverReason.textContent = reason;                                         // [NEW] 끝난 이유를 보여 줍니다.
+  gameOverReason.textContent = reason;                                         // 끝난 이유를 보여 줍니다.
   gameOverDetail.textContent = `버틴 시간 ${formatSurviveTime(state.surviveTime)}`; // 이번 판 기록을 보여 줍니다.
   gameOverScreen.classList.remove('is-hidden');                                // 게임 오버 화면을 보입니다.
   setPlaying(false);                                                           // 게임을 멈춥니다.
@@ -107,10 +107,10 @@ export function restartGame() {
   state.health = CONFIG.MAX_HEALTH;                                            // 체력을 가득 채웁니다.
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 시작하자마자 맞지 않게 잠깐 무적
   state.surviveTime = 0;                                                       // 버틴 시간을 처음부터 셉니다.
-  state.regenAmount = 0;                                                       // [NEW] 모으던 회복량도 비웁니다.
+  state.regenAmount = 0;                                                       // 모으던 회복량도 비웁니다.
   updateHealthBar();                                                           // 체력바를 맞춥니다.
   gameOverScreen.classList.add('is-hidden');                                   // 게임 오버 화면을 숨깁니다.
   placePlayerAtSpawn();                                                        // 시작 위치로 돌아갑니다.
-  zombies.forEach(reviveZombie);                                               // 좀비도 다시 멀리 놓습니다. [NEW] 쓰러진 좀비도 되살림
+  zombies.forEach(reviveZombie);                                               // 좀비도 다시 멀리 놓습니다. 쓰러진 좀비도 되살림
   handleStartClick();                                                          // 시작 화면을 누른 것처럼 게임을 이어 갑니다. (클릭이라 마우스 잠금도 됨)
 }

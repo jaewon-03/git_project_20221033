@@ -9,41 +9,44 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 
 export const state = {
   isPlaying: false,                       // 게임이 진행 중인지 (마우스가 잠겼는지)
-  hasStarted: false,                      // [NEW] 한 번이라도 시작했는지 (멈춤 화면 글을 '이어서 하기'로 바꾸려고)
+  hasStarted: false,                      // 한 번이라도 시작했는지 (멈춤 화면 글을 '이어서 하기'로 바꾸려고)
   isPointerFallback: false,               // 마우스 잠금을 못 써서 잠금 없이 하는 중인지
   yaw: 0,                                 // 좌우로 돌아간 각도(라디안)
   pitch: 0,                               // 위아래로 숙인 각도(라디안)
   position: new THREE.Vector3(0, 0, 0),   // 플레이어 발 위치 (x 좌우, y 높이, z 앞뒤)
-  spawnPoint: null,                       // [NEW] 시작(되살아나는) 위치 { x, z } (처음 한 번 찾아 둔다)
+  spawnPoint: null,                       // 시작(되살아나는) 위치 { x, z } (처음 한 번 찾아 둔다)
   pressedKeys: new Set(),                 // 지금 눌려 있는 키 목록
   velocityY: 0,                           // 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
   isOnGround: false,                      // 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
-  isInWater: false,                       // [NEW] 몸이 물에 잠겼는지
-  isHeadInWater: false,                   // [NEW] 눈높이가 물속인지 (화면을 파랗게)
-  isSprinting: false,                     // [NEW] 달리는 중인지
-  lastWTapAt: -Infinity,                  // [NEW] W를 마지막으로 누른 시각(초). 두 번 누름 확인용
-  isDoubleTapSprint: false,               // [NEW] W 두 번 눌러서 달리기를 켰는지
-  fallStartY: 0,                          // [NEW] 공중에 뜬 동안 가장 높았던 발 높이 (낙하 피해 계산)
-  stepDistance: 0,                        // [NEW] 마지막 발소리 뒤로 걸은 거리(블록)
-  bobPhase: 0,                            // [NEW] 걸을 때 화면 흔들림 진행 정도
-  bobAmount: 0,                           // [NEW] 화면 흔들림 세기 (걸으면 1, 서 있으면 0으로 부드럽게)
-  timeOfDay: CONFIG.START_TIME,           // [NEW] 하루 중 시각 (0~1)
-  hotbar: [],                             // [NEW] 아래 칸 9개. 칸마다 { id: 블록 번호, count: 개수 } 또는 null
+  isInWater: false,                       // 몸이 물에 잠겼는지
+  isHeadInWater: false,                   // 눈높이가 물속인지 (화면을 파랗게)
+  isSprinting: false,                     // 달리는 중인지
+  lastWTapAt: -Infinity,                  // W를 마지막으로 누른 시각(초). 두 번 누름 확인용
+  isDoubleTapSprint: false,               // W 두 번 눌러서 달리기를 켰는지
+  fallStartY: 0,                          // 공중에 뜬 동안 가장 높았던 발 높이 (낙하 피해 계산)
+  stepDistance: 0,                        // 마지막 발소리 뒤로 걸은 거리(블록)
+  bobPhase: 0,                            // 걸을 때 화면 흔들림 진행 정도
+  bobAmount: 0,                           // 화면 흔들림 세기 (걸으면 1, 서 있으면 0으로 부드럽게)
+  timeOfDay: CONFIG.START_TIME,           // 하루 중 시각 (0~1)
+  hotbar: [],                             // 아래 칸 9개. 칸마다 { id: 블록 번호, count: 개수 } 또는 null
   selectedSlot: 0,                        // 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
-  targetZombie: null,                     // [NEW] 지금 조준한 좀비 (블록보다 가까울 때만, 없으면 null)
-  isBreakHeld: false,                     // [NEW] 왼쪽 버튼을 누르고 있는지 (꾹 눌러 캐기)
-  isPlaceHeld: false,                     // [NEW] 오른쪽 버튼을 누르고 있는지 (꾹 눌러 계속 놓기)
-  breaking: { key: '', progress: 0, soundTimer: 0 }, // [NEW] 캐는 중인 블록 키("x,y,z")와 진행도(0~1)
-  placeCooldown: 0,                       // [NEW] 다음 블록을 놓을 수 있을 때까지 남은 시간(초)
-  attackCooldown: 0,                      // [NEW] 다음에 때릴 수 있을 때까지 남은 시간(초)
+  targetZombie: null,                     // 지금 조준한 좀비 (블록보다 가까울 때만, 없으면 null)
+  isBreakHeld: false,                     // 왼쪽 버튼을 누르고 있는지 (꾹 눌러 캐기)
+  isPlaceHeld: false,                     // 오른쪽 버튼을 누르고 있는지 (꾹 눌러 계속 놓기)
+  breaking: { key: '', progress: 0, soundTimer: 0 }, // 캐는 중인 블록 키("x,y,z")와 진행도(0~1)
+  placeCooldown: 0,                       // 다음 블록을 놓을 수 있을 때까지 남은 시간(초)
+  attackCooldown: 0,                      // 다음에 때릴 수 있을 때까지 남은 시간(초)
   resetAskedAt: -Infinity,                // R을 처음 누른 시각(초). 두 번째 누름이 이 시간 안이면 초기화한다
   health: CONFIG.MAX_HEALTH,              // 지금 체력
-  regenAmount: 0,                         // [NEW] 아직 체력에 더하지 못한 회복량 (1이 모이면 체력 +1)
-  lastHurtAt: -Infinity,                  // [NEW] 마지막으로 다친 시각(초)
+  regenAmount: 0,                         // 아직 체력에 더하지 못한 회복량 (1이 모이면 체력 +1)
+  lastHurtAt: -Infinity,                  // 마지막으로 다친 시각(초)
   invincibleUntil: 0,                     // 이 시각(초)까지는 맞지 않는다
   isGameOver: false,                      // 체력이 0이 되어 게임이 끝났는지
   surviveTime: 0,                         // 이번 판에서 버틴 시간(초). 게임 오버 화면에 보여 준다
-  isMuted: false,                         // [NEW] 소리를 껐는지 (M 키)
-  showDebug: false,                       // [NEW] F3 정보 화면을 보이는지
+  isMuted: false,                         // 소리를 껐는지 (M 키)
+  showDebug: false,                       // F3 정보 화면을 보이는지
+  viewMode: 0,                            // [NEW] 시점: 0 1인칭, 1 3인칭(뒤에서), 2 3인칭(앞에서) — F5 또는 V로 바꿈
+  bowCharge: 0,                           // [NEW] 활을 당긴 정도 (0~1, 우클릭을 꾹 누르는 동안 참)
+  isDrawingBow: false,                    // [NEW] 활을 당기는 중인지
 };

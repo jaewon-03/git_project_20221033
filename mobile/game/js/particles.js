@@ -22,11 +22,11 @@ export const particleGeometry = new THREE.BoxGeometry(CONFIG.PARTICLE_SIZE, CONF
  * @param {number} blockId - 부순 블록 번호 (색을 정한다)
  */
 export function spawnBreakParticles(x, y, z, blockId) {
-  spawnColorParticles(x, y, z, BLOCK_TYPES[blockId].color ?? 0xffffff, CONFIG.PARTICLE_COUNT); // [NEW] 블록의 대표 색으로 튀게 합니다.
+  spawnColorParticles(x, y, z, BLOCK_TYPES[blockId].color ?? 0xffffff, CONFIG.PARTICLE_COUNT); // 블록의 대표 색으로 튀게 합니다.
 }
 
 /**
- * [NEW] 정한 색 조각을 (x, y, z)부터 1칸 상자 안에서 튀게 한다. (좀비가 쓰러질 때도 쓴다)
+ * 정한 색 조각을 (x, y, z)부터 1칸 상자 안에서 튀게 한다. (좀비가 쓰러질 때도 쓴다)
  * @param {number} color - 조각 색 (예: 0x7d9a6a)
  * @param {number} count - 조각 수
  */
@@ -61,7 +61,7 @@ export function updateParticles(dt) {
     particle.velocity.y -= CONFIG.GRAVITY * dt;                 // 중력으로 아래로 빨라집니다.
     particle.mesh.position.addScaledVector(particle.velocity, dt); // 속도 × 시간만큼 움직입니다.
     const { x, y, z } = particle.mesh.position;                 // 지금 위치입니다.
-    if (isSolid(getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)))) { // 바닥 블록에 닿았으면 [NEW] 물은 통과
+    if (isSolid(getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)))) { // 바닥 블록에 닿았으면 물은 통과
       particle.mesh.position.y = Math.floor(y - CONFIG.PARTICLE_SIZE / 2) + 1 + CONFIG.PARTICLE_SIZE / 2; // 바닥 위에 올려놓고
       particle.velocity.set(particle.velocity.x * 0.5, 0, particle.velocity.z * 0.5); // 멈추듯 느려집니다.
     }

@@ -8,21 +8,22 @@
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 
 export const container = document.getElementById('game-container'); // 3D 화면을 넣을 상자입니다.
+export const crosshair = document.getElementById('crosshair');       // [NEW] 화면 가운데 조준점입니다. (3인칭 앞 시점에서는 숨김)
 export const startScreen = document.getElementById('start-screen');   // 시작·멈춤 안내 화면입니다.
-export const startHint = document.getElementById('start-hint');       // [NEW] 시작 화면의 안내 글('클릭하면 시작')입니다.
+export const startHint = document.getElementById('start-hint');       // 시작 화면의 안내 글('클릭하면 시작')입니다.
 export const healthBar = document.getElementById('health-bar');       // 왼쪽 위 체력바 전체입니다.
 export const healthFill = document.getElementById('health-fill');     // 체력만큼 채워지는 빨간 막대입니다.
 export const healthText = document.getElementById('health-text');     // 체력 숫자입니다.
 export const damageFlash = document.getElementById('damage-flash');   // 맞을 때 화면 가장자리가 붉게 번쩍이는 판입니다.
 export const gameOverScreen = document.getElementById('game-over-screen'); // 게임 오버 안내 화면입니다.
 export const gameOverDetail = document.getElementById('game-over-detail'); // 버틴 시간을 보여 주는 글입니다.
-export const gameOverReason = document.getElementById('game-over-reason'); // [NEW] 끝난 이유(좀비·떨어짐)를 보여 주는 글입니다.
+export const gameOverReason = document.getElementById('game-over-reason'); // 끝난 이유(좀비·떨어짐)를 보여 주는 글입니다.
 export const inventoryBar = document.getElementById('inventory-bar'); // 아래쪽 인벤토리 줄입니다. (칸은 inventory.js가 만든다)
 export const gameMessage = document.getElementById('game-message');    // 화면 위쪽에 잠깐 뜨는 안내 글입니다.
 export const selectedBlockName = document.getElementById('selected-block-name'); // 고른 블록 이름을 잠깐 보여 주는 글자입니다.
-export const debugInfo = document.getElementById('debug-info');       // [NEW] F3 정보 화면(좌표·FPS 등)입니다.
-export const underwaterTint = document.getElementById('underwater-tint'); // [NEW] 물속에서 화면을 파랗게 덮는 판입니다.
-export const timeIndicator = document.getElementById('time-indicator'); // [NEW] 오른쪽 위 시계(☀️/🌙 + 시각)입니다.
+export const debugInfo = document.getElementById('debug-info');       // F3 정보 화면(좌표·FPS 등)입니다.
+export const underwaterTint = document.getElementById('underwater-tint'); // 물속에서 화면을 파랗게 덮는 판입니다.
+export const timeIndicator = document.getElementById('time-indicator'); // 오른쪽 위 시계(☀️/🌙 + 시각)입니다.
 let messageTimer = null;                                       // 안내 글을 숨기는 타이머 번호입니다. (새 글이 오면 취소)
 
 /**

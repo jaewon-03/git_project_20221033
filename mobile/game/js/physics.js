@@ -27,7 +27,7 @@ export function isBodyBlocked(position, width, height) {
   for (let x = minX; x <= maxX; x++) {                          // 몸이 걸친 블록을 모두 봅니다.
     for (let y = minY; y <= maxY; y++) {                        // 발부터 머리까지
       for (let z = minZ; z <= maxZ; z++) {                      // 앞부터 뒤까지
-        if (isSolid(getBlock(x, y, z))) return true;           // 하나라도 단단한 블록이면 막힌 것입니다. [NEW] 물은 지나갈 수 있습니다.
+        if (isSolid(getBlock(x, y, z))) return true;           // 하나라도 단단한 블록이면 막힌 것입니다. 물은 지나갈 수 있습니다.
       }
     }
   }
@@ -78,12 +78,12 @@ export function snapBodyToBlockFace(body, axis, stepDistance) {
 }
 
 /**
- * [NEW] 몸의 (발에서 위로 height만큼) 높이가 물속인지 확인한다.
+ * 몸의 (발에서 위로 height만큼) 높이가 물속인지 확인한다.
  * @param {THREE.Vector3} position - 발 위치
  * @param {number} height - 발에서 몇 칸 위를 볼지
  */
 export function isPointInWater(position, height) {
-  return isLiquid(getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))); // [NEW] 그 칸이 물인지
+  return isLiquid(getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))); // 그 칸이 물인지
 }
 
 /**
@@ -93,9 +93,9 @@ export function isPointInWater(position, height) {
  * @param {number} dt - 흐른 시간(초)
  */
 export function moveBodyWithPhysics(body, horizontalMove, dt) {
-  body.isInWater = isPointInWater(body.position, 0.4);          // [NEW] 허리 아래가 물에 잠겼는지 봅니다.
-  const gravity = body.isInWater ? CONFIG.GRAVITY * CONFIG.WATER_GRAVITY_RATIO : CONFIG.GRAVITY; // [NEW] 물속에서는 중력이 약합니다. (천천히 가라앉음)
-  const maxFall = body.isInWater ? CONFIG.WATER_MAX_SINK : CONFIG.MAX_FALL_SPEED; // [NEW] 물속에서는 천천히만 가라앉습니다.
+  body.isInWater = isPointInWater(body.position, 0.4);          // 허리 아래가 물에 잠겼는지 봅니다.
+  const gravity = body.isInWater ? CONFIG.GRAVITY * CONFIG.WATER_GRAVITY_RATIO : CONFIG.GRAVITY; // 물속에서는 중력이 약합니다. (천천히 가라앉음)
+  const maxFall = body.isInWater ? CONFIG.WATER_MAX_SINK : CONFIG.MAX_FALL_SPEED; // 물속에서는 천천히만 가라앉습니다.
   body.velocityY = Math.max(body.velocityY - gravity * dt, -maxFall); // 중력만큼 아래로 빨라집니다. (최대 속도까지)
   body.isOnGround = false;                                     // 이번 프레임에 땅에 닿는지 새로 확인합니다.
   moveBodyAlongAxis(body, 'x', horizontalMove.x);              // 좌우로 움직입니다.

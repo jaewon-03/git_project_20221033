@@ -4,9 +4,9 @@
   <meta charset="UTF-8"> <!-- 한글이 깨지지 않게 UTF-8로 읽습니다. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 화면 크기에 맞춰 보여 줍니다. -->
   <title>Voxel World - 3D 복셀 게임</title> <!-- 브라우저 탭 제목입니다. (상용 게임 이름 대신 자체 이름) -->
-  <link rel="stylesheet" href="css/base.css"> <!-- [NEW] 기본 모양·조준점 (css 폴더를 기능별로 나눔) -->
-  <link rel="stylesheet" href="css/hud.css"> <!-- [NEW] 게임 중 화면 표시(체력·인벤토리·시계·정보 화면) -->
-  <link rel="stylesheet" href="css/screens.css"> <!-- [NEW] 시작·일시정지·게임 오버 화면 -->
+  <link rel="stylesheet" href="css/base.css"> <!-- 기본 모양·조준점 (css 폴더를 기능별로 나눔) -->
+  <link rel="stylesheet" href="css/hud.css"> <!-- 게임 중 화면 표시(체력·인벤토리·시계·정보 화면) -->
+  <link rel="stylesheet" href="css/screens.css"> <!-- 시작·일시정지·게임 오버 화면 -->
   <!-- NOTE: importmap은 'three'라는 이름을 CDN 주소로 이어 줍니다. 버전을 꼭 적습니다(@latest 금지). -->
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
@@ -24,24 +24,25 @@
   <div id="damage-flash" aria-hidden="true"></div> <!-- 맞을 때 화면 가장자리가 붉게 번쩍입니다. -->
   <p id="game-message" role="status"></p> <!-- 저장 불러옴·초기화 같은 안내가 잠깐 뜨는 자리입니다. -->
   <p id="selected-block-name" aria-live="polite"></p> <!-- 블록을 고르면 이름이 잠깐 보입니다. -->
-  <ol id="inventory-bar" aria-label="인벤토리 (숫자키 1~9)"></ol> <!-- [NEW] 인벤토리 9칸. 칸은 js/inventory.js가 만듭니다. (블록 그림·개수가 바뀌므로) -->
-  <div id="underwater-tint" aria-hidden="true"></div> <!-- [NEW] 물속에서 화면을 파랗게 덮는 판입니다. -->
-  <p id="time-indicator" aria-label="게임 속 시각"></p> <!-- [NEW] 오른쪽 위 시계 (☀️ 낮 / 🌙 밤) -->
-  <pre id="debug-info" class="is-hidden" aria-label="디버그 정보"></pre> <!-- [NEW] F3 정보 화면 (좌표·FPS) -->
+  <ol id="inventory-bar" aria-label="인벤토리 (숫자키 1~9)"></ol> <!-- 인벤토리 9칸. 칸은 js/inventory.js가 만듭니다. (블록 그림·개수가 바뀌므로) -->
+  <div id="underwater-tint" aria-hidden="true"></div> <!-- 물속에서 화면을 파랗게 덮는 판입니다. -->
+  <p id="time-indicator" aria-label="게임 속 시각"></p> <!-- 오른쪽 위 시계 (☀️ 낮 / 🌙 밤) -->
+  <pre id="debug-info" class="is-hidden" aria-label="디버그 정보"></pre> <!-- F3 정보 화면 (좌표·FPS) -->
 
   <div id="start-screen" class="overlay"> <!-- 시작 안내 화면입니다. 클릭하면 사라집니다. -->
     <div class="overlay-box"> <!-- 가운데 안내 상자입니다. -->
-      <p class="pause-label">일시정지</p> <!-- [NEW] 게임 중 Esc로 멈췄을 때만 보입니다. -->
+      <p class="pause-label">일시정지</p> <!-- 게임 중 Esc로 멈췄을 때만 보입니다. -->
       <h1 class="game-title">Voxel World</h1> <!-- 게임 이름입니다. -->
-      <p id="start-hint" class="start-hint">화면을 클릭하면 시작해요</p> <!-- 시작 방법 안내입니다. [NEW] 멈췄을 때는 '이어서 해요'로 바뀝니다. -->
+      <p id="start-hint" class="start-hint">화면을 클릭하면 시작해요</p> <!-- 시작 방법 안내입니다. 멈췄을 때는 '이어서 해요'로 바뀝니다. -->
       <ul class="control-list"> <!-- 조작 방법 목록입니다. -->
         <li><kbd>마우스</kbd> 둘러보기</li> <!-- 시야 회전 안내입니다. -->
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 또는 <kbd>W</kbd> 두 번 달리기</li> <!-- 이동 키 안내입니다. [NEW] 달리기 -->
-        <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·좀비 때리기</li> <!-- [NEW] 블록 캐기·공격 안내입니다. -->
-        <li><kbd>우클릭</kbd> 블록 놓기 (꾹 누르면 계속)</li> <!-- [NEW] 블록 놓기 안내입니다. -->
-        <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. [NEW] 수영 -->
-        <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 블록 고르기</li> <!-- 인벤토리 안내입니다. [NEW] 9칸 -->
-        <li><kbd>M</kbd> 소리 · <kbd>F3</kbd> 정보 · <kbd>R</kbd> 두 번 처음 세계로</li> <!-- [NEW] 소리·정보 화면·초기화 안내입니다. -->
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 또는 <kbd>W</kbd> 두 번 달리기</li> <!-- 이동 키 안내입니다. 달리기 -->
+        <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·좀비 때리기 (검은 세게, 곡괭이는 돌을 빨리)</li> <!-- 블록 캐기·공격 안내입니다. [NEW] 무기·도구 -->
+        <li><kbd>우클릭</kbd> 블록 놓기 (꾹 누르면 계속) · 활은 꾹 당겼다 떼서 쏘기</li> <!-- 블록 놓기 안내입니다. [NEW] 활 -->
+        <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. 수영 -->
+        <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 고르기 (<kbd>7</kbd> 검 · <kbd>8</kbd> 활 · <kbd>9</kbd> 곡괭이)</li> <!-- 인벤토리 안내입니다. 9칸 [NEW] 무기 칸 -->
+        <li><kbd>F5</kbd> 또는 <kbd>V</kbd> 시점 바꾸기 (1인칭 · 3인칭)</li> <!-- [NEW] 시점 안내입니다. -->
+        <li><kbd>M</kbd> 소리 · <kbd>F3</kbd> 정보 · <kbd>R</kbd> 두 번 처음 세계로</li> <!-- 소리·정보 화면·초기화 안내입니다. -->
         <li><kbd>Esc</kbd> 일시정지</li> <!-- 멈춤 안내입니다. -->
       </ul> <!-- 조작 방법 목록을 마칩니다. -->
     </div> <!-- 안내 상자를 마칩니다. -->
@@ -51,7 +52,7 @@
   <div id="game-over-screen" class="overlay is-hidden">
     <div class="overlay-box game-over-box"> <!-- 가운데 안내 상자입니다. -->
       <h2 class="game-over-title">GAME OVER</h2> <!-- 큰 제목 -->
-      <p id="game-over-reason" class="game-over-reason">좀비에게 쓰러졌어요</p> <!-- 끝난 이유 [NEW] 좀비·떨어짐에 따라 js가 바꿈 -->
+      <p id="game-over-reason" class="game-over-reason">좀비에게 쓰러졌어요</p> <!-- 끝난 이유 좀비·떨어짐에 따라 js가 바꿈 -->
       <p id="game-over-detail"></p> <!-- 버틴 시간 (js/health.js가 채움) -->
       <p class="start-hint">화면을 클릭하거나 <kbd>Enter</kbd>를 누르면 다시 시작해요</p> <!-- 다시 시작 방법 -->
     </div>
