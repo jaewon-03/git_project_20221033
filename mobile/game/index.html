@@ -4,7 +4,7 @@
   <meta charset="UTF-8"> <!-- 한글이 깨지지 않게 UTF-8로 읽습니다. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 화면 크기에 맞춰 보여 줍니다. -->
   <title>Voxel World - 3D 복셀 게임</title> <!-- 브라우저 탭 제목입니다. (상용 게임 이름 대신 자체 이름) -->
-  <link rel="stylesheet" href="style.css"> <!-- 화면 모양 파일을 불러옵니다. -->
+  <link rel="stylesheet" href="css/style.css"> <!-- 화면 모양 파일(css 폴더)을 불러옵니다. -->
   <!-- NOTE: importmap은 'three'라는 이름을 CDN 주소로 이어 줍니다. 버전을 꼭 적습니다(@latest 금지). -->
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
@@ -13,13 +13,13 @@
 <body> <!-- 화면에 보이는 영역입니다. -->
   <div id="game-container"></div> <!-- 3D 화면(canvas)이 들어갈 자리입니다. -->
   <div id="crosshair" aria-hidden="true"></div> <!-- 화면 가운데 조준점입니다. (이 점으로 블록을 조준) -->
-  <!-- [NEW] 체력바: 왼쪽 위. 숫자는 main.js의 CONFIG.MAX_HEALTH와 같아야 합니다. -->
+  <!-- 체력바: 왼쪽 위. 숫자는 main.js의 CONFIG.MAX_HEALTH와 같아야 합니다. -->
   <div id="health-bar" role="meter" aria-label="체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-    <span class="health-icon" aria-hidden="true">♥</span> <!-- [NEW] 체력 표시 그림 -->
-    <div class="health-track"><div id="health-fill"></div></div> <!-- [NEW] 회색 틀 안에 빨간 막대가 체력만큼 찹니다. -->
-    <span id="health-text">100</span> <!-- [NEW] 체력 숫자 -->
+    <span class="health-icon" aria-hidden="true">♥</span> <!-- 체력 표시 그림 -->
+    <div class="health-track"><div id="health-fill"></div></div> <!-- 회색 틀 안에 빨간 막대가 체력만큼 찹니다. -->
+    <span id="health-text">100</span> <!-- 체력 숫자 -->
   </div>
-  <div id="damage-flash" aria-hidden="true"></div> <!-- [NEW] 맞을 때 화면 가장자리가 붉게 번쩍입니다. -->
+  <div id="damage-flash" aria-hidden="true"></div> <!-- 맞을 때 화면 가장자리가 붉게 번쩍입니다. -->
   <p id="game-message" role="status"></p> <!-- 저장 불러옴·초기화 같은 안내가 잠깐 뜨는 자리입니다. -->
   <p id="selected-block-name" aria-live="polite"></p> <!-- 블록을 고르면 이름이 잠깐 보입니다. -->
   <!-- 인벤토리: 칸 순서는 main.js의 CONFIG.INVENTORY_BLOCKS와 같아야 합니다. -->
@@ -58,16 +58,16 @@
     </div> <!-- 안내 상자를 마칩니다. -->
   </div> <!-- 시작 안내 화면을 마칩니다. -->
 
-  <!-- [NEW] 게임 오버 화면: 체력이 0이 되면 나옵니다. 누르거나 Enter로 다시 시작합니다. -->
+  <!-- 게임 오버 화면: 체력이 0이 되면 나옵니다. 누르거나 Enter로 다시 시작합니다. -->
   <div id="game-over-screen" class="overlay is-hidden">
-    <div class="overlay-box game-over-box"> <!-- [NEW] 가운데 안내 상자입니다. -->
-      <h2 class="game-over-title">GAME OVER</h2> <!-- [NEW] 큰 제목 -->
-      <p class="game-over-reason">좀비에게 쓰러졌어요</p> <!-- [NEW] 끝난 이유 -->
-      <p id="game-over-detail"></p> <!-- [NEW] 버틴 시간 (main.js가 채움) -->
-      <p class="start-hint">화면을 클릭하거나 <kbd>Enter</kbd>를 누르면 다시 시작해요</p> <!-- [NEW] 다시 시작 방법 -->
+    <div class="overlay-box game-over-box"> <!-- 가운데 안내 상자입니다. -->
+      <h2 class="game-over-title">GAME OVER</h2> <!-- 큰 제목 -->
+      <p class="game-over-reason">좀비에게 쓰러졌어요</p> <!-- 끝난 이유 -->
+      <p id="game-over-detail"></p> <!-- 버틴 시간 (main.js가 채움) -->
+      <p class="start-hint">화면을 클릭하거나 <kbd>Enter</kbd>를 누르면 다시 시작해요</p> <!-- 다시 시작 방법 -->
     </div>
   </div>
 
-  <script type="module" src="main.js"></script> <!-- 게임 로직을 불러옵니다. (module이라 Live Server로 열어야 동작) -->
+  <script type="module" src="js/main.js"></script> <!-- 게임 시작 파일(js 폴더)을 불러옵니다. 나머지 js는 main.js가 import로 불러옵니다. (module이라 Live Server로 열어야 동작) -->
 </body> <!-- 화면 영역을 마칩니다. -->
 </html> <!-- 문서를 마칩니다. -->

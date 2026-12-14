@@ -37,31 +37,31 @@ body { background: #000; color: #fff; font-family: "Pretendard", "Malgun Gothic"
 #game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* 보일 때는 살짝 내려오며 나타납니다. */
 @media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
 
-/* [NEW] ===== 체력바 (왼쪽 위) ===== */
-#health-bar { position: fixed; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); z-index: 5; pointer-events: none; } /* [NEW] 그림·막대·숫자를 한 줄로 둡니다. */
-.health-icon { color: #ff4d4d; font-size: 1.1rem; text-shadow: 0 1px 2px #000; } /* [NEW] 빨간 하트 */
-.health-track { width: clamp(110px, 22vw, 200px); height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } /* [NEW] 막대 틀 (화면 폭에 맞게 110~200px) */
-#health-fill { width: 100%; height: 100%; background: linear-gradient(#ff6b6b, #d92b2b); transition: width 0.25s ease-out; } /* [NEW] 체력만큼 채워지는 빨간 막대. 줄어들 때 부드럽게 */
-#health-text { min-width: 2.2em; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; } /* [NEW] 숫자 폭이 바뀌어도 흔들리지 않게 */
-#health-bar.is-low #health-fill { animation: low-health 0.8s ease-in-out infinite; } /* [NEW] 체력이 얼마 안 남으면 막대가 깜빡입니다. */
-@keyframes low-health { 50% { opacity: 0.45; } } /* [NEW] 깜빡임 효과 */
-#damage-flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(220, 20, 20, 0.55)); opacity: 0; pointer-events: none; z-index: 4; } /* [NEW] 화면 가장자리만 붉게 (평소엔 투명) */
-#damage-flash.is-hit { animation: damage-flash 0.45s ease-out; } /* [NEW] 맞을 때 한 번 번쩍입니다. */
-@keyframes damage-flash { 0% { opacity: 1; } 100% { opacity: 0; } } /* [NEW] 진했다가 사라집니다. */
-@media (prefers-reduced-motion: reduce) { #health-bar.is-low #health-fill, #damage-flash.is-hit { animation: none; } #health-fill { transition: none; } } /* [NEW] 움직임 줄이기 설정이면 깜빡임·번쩍임을 끕니다. */
+/* ===== 체력바 (왼쪽 위) ===== */
+#health-bar { position: fixed; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); z-index: 5; pointer-events: none; } /* 그림·막대·숫자를 한 줄로 둡니다. */
+.health-icon { color: #ff4d4d; font-size: 1.1rem; text-shadow: 0 1px 2px #000; } /* 빨간 하트 */
+.health-track { width: clamp(110px, 22vw, 200px); height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } /* 막대 틀 (화면 폭에 맞게 110~200px) */
+#health-fill { width: 100%; height: 100%; background: linear-gradient(#ff6b6b, #d92b2b); transition: width 0.25s ease-out; } /* 체력만큼 채워지는 빨간 막대. 줄어들 때 부드럽게 */
+#health-text { min-width: 2.2em; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; } /* 숫자 폭이 바뀌어도 흔들리지 않게 */
+#health-bar.is-low #health-fill { animation: low-health 0.8s ease-in-out infinite; } /* 체력이 얼마 안 남으면 막대가 깜빡입니다. */
+@keyframes low-health { 50% { opacity: 0.45; } } /* 깜빡임 효과 */
+#damage-flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(220, 20, 20, 0.55)); opacity: 0; pointer-events: none; z-index: 4; } /* 화면 가장자리만 붉게 (평소엔 투명) */
+#damage-flash.is-hit { animation: damage-flash 0.45s ease-out; } /* 맞을 때 한 번 번쩍입니다. */
+@keyframes damage-flash { 0% { opacity: 1; } 100% { opacity: 0; } } /* 진했다가 사라집니다. */
+@media (prefers-reduced-motion: reduce) { #health-bar.is-low #health-fill, #damage-flash.is-hit { animation: none; } #health-fill { transition: none; } } /* 움직임 줄이기 설정이면 깜빡임·번쩍임을 끕니다. */
 
 /* ===== 2. 시작·멈춤 안내 화면 ===== */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */
 .overlay.is-hidden { display: none; } /* 게임 중에는 숨깁니다. */
-.overlay-box { max-width: calc(100% - 32px); word-break: keep-all; text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* 가운데 안내 상자입니다. [NEW] 한국어가 단어 중간에서 줄바꿈되지 않게(keep-all), 좁은 화면에서도 넘치지 않게 합니다. */
+.overlay-box { max-width: calc(100% - 32px); word-break: keep-all; text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* 가운데 안내 상자입니다. 한국어가 단어 중간에서 줄바꿈되지 않게(keep-all), 좁은 화면에서도 넘치지 않게 합니다. */
 .game-title { margin: 0 0 8px; font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: 0.04em; text-shadow: 0 4px 0 #2f5d1e, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 게임 이름은 블록처럼 두툼한 그림자를 줍니다. */
 .start-hint { margin: 0 0 20px; font-size: 1.15rem; animation: blink 1.4s ease-in-out infinite; } /* 시작 안내는 천천히 깜빡입니다. */
 .control-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; color: #dfe7ef; } /* 조작 방법 목록입니다. */
 kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6px; border-radius: 4px; background: #f2f2f2; color: #222; font: 700 0.8rem/1.4 inherit; box-shadow: 0 2px 0 #999; } /* 키보드 키 모양입니다. */
 
 @keyframes blink { 50% { opacity: 0.45; } } /* 깜빡이는 효과입니다. */
-#game-over-screen { background: rgba(60, 0, 0, 0.6); } /* [NEW] 게임 오버는 붉고 어둡게 덮습니다. */
-.game-over-title { margin: 0 0 10px; font-size: clamp(2.4rem, 8vw, 4.2rem); color: #ff5252; letter-spacing: 0.06em; text-shadow: 0 4px 0 #5a0000, 0 8px 18px rgba(0, 0, 0, 0.6); } /* [NEW] 큰 빨간 제목 */
-.game-over-reason { margin: 0 0 6px; font-size: 1.1rem; } /* [NEW] 끝난 이유 */
-#game-over-detail { margin: 0 0 18px; color: #ffd6d6; font-weight: 700; } /* [NEW] 버틴 시간 */
+#game-over-screen { background: rgba(60, 0, 0, 0.6); } /* 게임 오버는 붉고 어둡게 덮습니다. */
+.game-over-title { margin: 0 0 10px; font-size: clamp(2.4rem, 8vw, 4.2rem); color: #ff5252; letter-spacing: 0.06em; text-shadow: 0 4px 0 #5a0000, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 큰 빨간 제목 */
+.game-over-reason { margin: 0 0 6px; font-size: 1.1rem; } /* 끝난 이유 */
+#game-over-detail { margin: 0 0 18px; color: #ffd6d6; font-weight: 700; } /* 버틴 시간 */
 @media (prefers-reduced-motion: reduce) { .start-hint { animation: none; } } /* 움직임 줄이기 설정이면 깜빡이지 않습니다. */

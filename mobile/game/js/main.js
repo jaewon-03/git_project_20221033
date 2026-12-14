@@ -1,0 +1,46 @@
+/**
+ * main.js
+ * 역할: 게임의 시작점. 모든 파일을 연결하고 메인 루프(입력 → 갱신 → 그리기)를 돌린다.
+ * 사용처: index.html 에서 <script type="module" src="js/main.js"> 로 불러온다.
+ * 의존: Three.js 0.170.0 (index.html의 importmap이 CDN 주소를 알려 준다)
+ * NOTE: ES 모듈이라 파일을 더블클릭해서 열면 동작하지 않는다. VS Code Live Server로 연다.
+ */
+
+import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
+import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
+import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { scene, camera, renderer, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
+import { loadBlockTextures } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { getTerrainHeight } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
+import { chunks, changedBlocks, getBlock, updateChunks, setBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
+import { placePlayerAtSpawn, updatePlayer, updateCamera } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
+import { updateTarget } from './interaction.js'; // 블록 조준(interaction.js)에서 가져옵니다.
+import { loadChangedBlocks } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
+import { particles, updateParticles } from './particles.js'; // 부서지는 조각(particles.js)에서 가져옵니다.
+import { zombies, spawnZombies, updateZombies } from './zombies.js'; // 좀비(zombies.js)에서 가져옵니다.
+import { registerInputEvents } from './input.js'; // 입력(input.js)에서 가져옵니다.
+
+/**
+ * 매 프레임 불리는 메인 루프. 입력은 이벤트로 이미 받아 두었으므로 갱신 → 그리기 순서로 진행한다.
+ */
+function gameLoop() {
+  const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
+  updatePlayer(dt);                                     // 갱신: 플레이어를 움직입니다.
+  updateCamera();                                       // 갱신: 카메라를 맞춥니다.
+  updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
+  updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
+  updateParticles(dt);                                  // 갱신: 부서진 조각을 움직이고 정리합니다.
+  updateZombies(dt);                                    // 갱신: 좀비가 다가옵니다.
+  renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
+}
+
+registerInputEvents();                  // 키보드·마우스 이벤트를 연결합니다.
+loadBlockTextures();                    // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
+const loadedCount = loadChangedBlocks(); // 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
+placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
+updateChunks(9);                        // 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
+spawnZombies();                         // 좀비를 주변에 풀어 놓습니다.
+renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
+if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // 이어서 하는 중이라고 알려 줍니다.
+// NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
+window.game = { state, CONFIG, chunks, changedBlocks, particles, zombies, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // 좀비 목록(zombies)도 열어 둡니다.
