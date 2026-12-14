@@ -12,12 +12,17 @@ import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵�
 import { scene, camera, renderer, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { loadBlockTextures } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
-import { chunks, changedBlocks, getBlock, updateChunks, setBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
+import { chunks, changedBlocks, getBlock, updateChunks, setBlock, fillWaterAround } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { placePlayerAtSpawn, updatePlayer, updateCamera } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { updateTarget } from './interaction.js'; // 블록 조준(interaction.js)에서 가져옵니다.
-import { loadChangedBlocks } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
+import { updateTarget, updateActions } from './interaction.js'; // 블록 조준(interaction.js)에서 가져옵니다.
+import { loadChangedBlocks, loadInventory } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { particles, updateParticles } from './particles.js'; // 부서지는 조각(particles.js)에서 가져옵니다.
 import { zombies, spawnZombies, updateZombies } from './zombies.js'; // 좀비(zombies.js)에서 가져옵니다.
+import { updateHealth } from './health.js'; // [NEW] 체력(health.js)에서 가져옵니다.
+import { createHotbar, renderHotbar } from './inventory.js'; // [NEW] 인벤토리(inventory.js)에서 가져옵니다.
+import { updateSky } from './sky.js'; // [NEW] 낮과 밤(sky.js)에서 가져옵니다.
+import { updateHand, renderHand } from './hand.js'; // [NEW] 손(hand.js)에서 가져옵니다.
+import { updateDebug } from './debug.js'; // [NEW] 정보 화면(debug.js)에서 가져옵니다.
 import { registerInputEvents } from './input.js'; // 입력(input.js)에서 가져옵니다.
 
 /**
@@ -26,21 +31,34 @@ import { registerInputEvents } from './input.js'; // 입력(input.js)에서 가�
 function gameLoop() {
   const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
   updatePlayer(dt);                                     // 갱신: 플레이어를 움직입니다.
-  updateCamera();                                       // 갱신: 카메라를 맞춥니다.
+  updateCamera(dt);                                     // 갱신: 카메라를 맞춥니다. [NEW] 걸음 흔들림·달리기 시야각
   updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
   updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
+  updateActions(dt);                                    // [NEW] 갱신: 꾹 눌러 캐기·계속 놓기
   updateParticles(dt);                                  // 갱신: 부서진 조각을 움직이고 정리합니다.
   updateZombies(dt);                                    // 갱신: 좀비가 다가옵니다.
+  updateHealth(dt);                                     // [NEW] 갱신: 체력이 천천히 찹니다.
+  updateSky(dt);                                        // [NEW] 갱신: 시간이 흐르고 하늘·빛이 바뀝니다. (카메라를 옮긴 뒤: 해·구름이 따라옴)
+  updateHand(dt);                                       // [NEW] 갱신: 손에 든 블록이 흔들립니다.
+  updateDebug(dt);                                      // [NEW] 갱신: F3 정보 화면
+  renderer.info.reset();                                // [NEW] 그리기 통계(F3의 삼각형 수)를 프레임마다 새로 셉니다. (F3은 위에서 지난 프레임 값을 읽음)
+  renderer.clear();                                     // [NEW] 그리기: 화면을 비우고
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
+  renderHand();                                         // [NEW] 그리기: 손을 맨 위에 덧그립니다.
 }
 
+renderer.autoClear = false;             // [NEW] 세계와 손을 두 번 나눠 그리므로 자동으로 지우지 않게 합니다. (gameLoop에서 직접 지움)
+renderer.info.autoReset = false;        // [NEW] 통계도 그릴 때마다 지우지 않고 프레임 단위로 셉니다.
 registerInputEvents();                  // 키보드·마우스 이벤트를 연결합니다.
-loadBlockTextures();                    // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
 const loadedCount = loadChangedBlocks(); // 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
+loadInventory();                        // [NEW] 저장해 둔 인벤토리를 불러옵니다. (없으면 처음 블록)
+createHotbar();                         // [NEW] 아래쪽 9칸을 만듭니다.
+loadBlockTextures().then(renderHotbar); // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색) [NEW] 다 오면 칸 그림을 다시 그립니다.
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
 updateChunks(9);                        // 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
 spawnZombies();                         // 좀비를 주변에 풀어 놓습니다.
+updateCamera();                         // [NEW] 시작 화면 뒤로 보이는 풍경도 플레이어 눈높이에서 보이게 합니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
 if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // 이어서 하는 중이라고 알려 줍니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, changedBlocks, particles, zombies, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // 좀비 목록(zombies)도 열어 둡니다.
+window.game = { state, CONFIG, chunks, changedBlocks, particles, zombies, getBlock, setBlock, fillWaterAround, getTerrainHeight, tick: gameLoop }; // 좀비 목록(zombies)도 열어 둡니다. [NEW] 물 채우기도 확인용으로

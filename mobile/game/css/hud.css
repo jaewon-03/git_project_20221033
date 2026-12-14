@@ -1,0 +1,49 @@
+/**
+ * hud.css
+ * 역할: 게임 중 화면 위에 겹치는 표시(인벤토리·안내 글·체력바·시계·물속 화면·정보 화면)의 모양을 정한다.
+ * 사용처: index.html 에서 <link rel="stylesheet" href="css/hud.css"> 로 불러온다.
+ */
+
+/* ===== 인벤토리 (아래쪽 9칸) ===== */
+#inventory-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; margin: 0; padding: 6px; list-style: none; background: rgba(0, 0, 0, 0.45); border-radius: 10px; z-index: 5; pointer-events: none; } /* 화면 아래 가운데에 칸을 나란히 둡니다. */
+.inventory-slot { position: relative; width: 56px; height: 56px; padding: 5px; border: 3px solid rgba(255, 255, 255, 0.35); border-radius: 6px; background: rgba(255, 255, 255, 0.12); transition: transform 0.12s; } /* 칸 하나의 모양입니다. [NEW] 고를 때 부드럽게 올라옴 */
+.inventory-slot.is-selected { border-color: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.45), 0 0 14px rgba(255, 59, 48, 0.6); transform: translateY(-4px); } /* 고른 칸: 빨간 테두리 + 살짝 위로 */
+.slot-icon { display: block; width: 100%; height: 100%; image-rendering: pixelated; } /* 16px 그림을 키워도 흐리지 않고 픽셀 그대로 보이게 합니다. */
+.slot-number { position: absolute; left: 4px; top: 1px; font-size: 0.75rem; font-weight: 700; text-shadow: 0 1px 2px #000; } /* 칸 왼쪽 위의 숫자키 표시입니다. */
+.slot-count { position: absolute; right: 3px; bottom: 0; font-size: 0.85rem; font-weight: 800; text-shadow: 1px 1px 0 #000, 0 0 3px #000; font-variant-numeric: tabular-nums; } /* [NEW] 칸 오른쪽 아래의 개수 (2개 이상일 때만) */
+#selected-block-name { position: fixed; left: 50%; bottom: 98px; transform: translateX(-50%); margin: 0; font-weight: 700; text-shadow: 0 2px 4px #000; opacity: 0; pointer-events: none; z-index: 5; } /* 고른 블록 이름 (평소엔 투명) */
+#selected-block-name.is-showing { animation: name-fade 1.6s ease-out forwards; } /* 고를 때마다 잠깐 보였다가 사라집니다. */
+@keyframes name-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } /* 처음 60%는 보이고 그 뒤 서서히 사라집니다. */
+@media (max-width: 640px) { #inventory-bar { gap: 3px; padding: 4px; } .inventory-slot { width: 40px; height: 40px; padding: 3px; border-width: 2px; } .slot-number { font-size: 0.65rem; } .slot-count { font-size: 0.7rem; } #selected-block-name { bottom: 70px; } } /* [NEW] 좁은 화면에서는 9칸이 넘치지 않게 칸을 작게 합니다. */
+@media (max-width: 400px) { .inventory-slot { width: 30px; height: 30px; padding: 2px; } .slot-number { display: none; } } /* [NEW] 아주 좁으면 칸을 더 작게 하고 숫자키 표시를 숨깁니다. (320px에서도 양옆이 남게) */
+
+/* ===== 안내 글 (위쪽 가운데) ===== */
+#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* 평소엔 투명하게 숨겨 둡니다. */
+#game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* 보일 때는 살짝 내려오며 나타납니다. */
+@media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
+
+/* ===== 체력바 (왼쪽 위) ===== */
+#health-bar { position: fixed; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); z-index: 5; pointer-events: none; } /* 그림·막대·숫자를 한 줄로 둡니다. */
+.health-icon { color: #ff4d4d; font-size: 1.1rem; text-shadow: 0 1px 2px #000; } /* 빨간 하트 */
+.health-track { width: clamp(110px, 22vw, 200px); height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } /* 막대 틀 (화면 폭에 맞게 110~200px) */
+#health-fill { width: 100%; height: 100%; background: linear-gradient(#ff6b6b, #d92b2b); transition: width 0.25s ease-out; } /* 체력만큼 채워지는 빨간 막대. 줄어들 때 부드럽게 */
+#health-text { min-width: 2.2em; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; } /* 숫자 폭이 바뀌어도 흔들리지 않게 */
+#health-bar.is-low #health-fill { animation: low-health 0.8s ease-in-out infinite; } /* 체력이 얼마 안 남으면 막대가 깜빡입니다. */
+@keyframes low-health { 50% { opacity: 0.45; } } /* 깜빡임 효과 */
+#damage-flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(220, 20, 20, 0.55)); opacity: 0; pointer-events: none; z-index: 4; } /* 화면 가장자리만 붉게 (평소엔 투명) */
+#damage-flash.is-hit { animation: damage-flash 0.45s ease-out; } /* 맞을 때 한 번 번쩍입니다. */
+@keyframes damage-flash { 0% { opacity: 1; } 100% { opacity: 0; } } /* 진했다가 사라집니다. */
+@media (prefers-reduced-motion: reduce) { #health-bar.is-low #health-fill, #damage-flash.is-hit { animation: none; } #health-fill { transition: none; } } /* 움직임 줄이기 설정이면 깜빡임·번쩍임을 끕니다. */
+
+/* ===== [NEW] 시계 (오른쪽 위) ===== */
+#time-indicator { position: fixed; right: 16px; top: 16px; margin: 0; padding: 6px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 5; } /* [NEW] 체력바와 같은 모양의 작은 상자 */
+@media (max-width: 480px) { #time-indicator { top: 58px; left: 16px; right: auto; padding: 4px 10px; font-size: 0.85rem; } } /* [NEW] 좁은 화면에서는 체력바와 겹치지 않게 체력바 아래로 옮깁니다. */
+
+/* ===== [NEW] 물속 화면 ===== */
+#underwater-tint { position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(30, 80, 160, 0.35), rgba(10, 30, 80, 0.7)); opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 3; } /* [NEW] 평소엔 투명 */
+#underwater-tint.is-active { opacity: 1; } /* [NEW] 눈이 물에 잠기면 파랗게 */
+
+/* ===== [NEW] F3 정보 화면 (왼쪽, 체력바 아래) ===== */
+#debug-info { position: fixed; left: 16px; top: 60px; margin: 0; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.55); color: #e8f0ff; font: 12px/1.55 Consolas, "D2Coding", monospace; white-space: pre; pointer-events: none; z-index: 5; } /* [NEW] 글자 폭이 같은 글꼴로 줄을 맞춥니다. */
+#debug-info.is-hidden { display: none; } /* [NEW] F3을 누르기 전에는 숨깁니다. */
+@media (max-width: 480px) { #debug-info { top: 94px; font-size: 10px; max-width: calc(100% - 32px); white-space: pre-wrap; } } /* [NEW] 좁은 화면에서는 시계 아래에 작게, 넘치면 줄바꿈 */

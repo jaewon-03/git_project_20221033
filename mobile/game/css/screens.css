@@ -1,0 +1,24 @@
+/**
+ * screens.css
+ * 역할: 화면 전체를 덮는 시작·일시정지·게임 오버 안내 화면의 모양을 정한다.
+ * 사용처: index.html 에서 <link rel="stylesheet" href="css/screens.css"> 로 불러온다.
+ */
+
+/* ===== 시작·멈춤 안내 화면 ===== */
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */
+.overlay.is-hidden { display: none; } /* 게임 중에는 숨깁니다. */
+.overlay-box { max-width: calc(100% - 32px); word-break: keep-all; text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* 가운데 안내 상자입니다. 한국어가 단어 중간에서 줄바꿈되지 않게(keep-all), 좁은 화면에서도 넘치지 않게 합니다. */
+.game-title { margin: 0 0 8px; font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: 0.04em; text-shadow: 0 4px 0 #2f5d1e, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 게임 이름은 블록처럼 두툼한 그림자를 줍니다. */
+.start-hint { margin: 0 0 20px; font-size: 1.15rem; animation: blink 1.4s ease-in-out infinite; } /* 시작 안내는 천천히 깜빡입니다. */
+.control-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; color: #dfe7ef; } /* 조작 방법 목록입니다. */
+kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6px; border-radius: 4px; background: #f2f2f2; color: #222; font: 700 0.8rem/1.4 inherit; box-shadow: 0 2px 0 #999; } /* 키보드 키 모양입니다. */
+
+@keyframes blink { 50% { opacity: 0.45; } } /* 깜빡이는 효과입니다. */
+.pause-label { display: none; margin: 0 0 4px; color: #ffd23a; font-weight: 800; letter-spacing: 0.3em; } /* [NEW] '일시정지' 글자 (평소엔 숨김) */
+#start-screen.is-paused { background: rgba(10, 20, 35, 0.7); } /* [NEW] 일시정지 때는 조금 더 어둡게 덮습니다. */
+#start-screen.is-paused .pause-label { display: block; } /* [NEW] 일시정지 때만 '일시정지'를 보입니다. */
+#game-over-screen { background: rgba(60, 0, 0, 0.6); } /* 게임 오버는 붉고 어둡게 덮습니다. */
+.game-over-title { margin: 0 0 10px; font-size: clamp(2.4rem, 8vw, 4.2rem); color: #ff5252; letter-spacing: 0.06em; text-shadow: 0 4px 0 #5a0000, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 큰 빨간 제목 */
+.game-over-reason { margin: 0 0 6px; font-size: 1.1rem; } /* 끝난 이유 */
+#game-over-detail { margin: 0 0 18px; color: #ffd6d6; font-weight: 700; } /* 버틴 시간 */
+@media (prefers-reduced-motion: reduce) { .start-hint { animation: none; } } /* 움직임 줄이기 설정이면 깜빡이지 않습니다. */

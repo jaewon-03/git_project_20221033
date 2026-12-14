@@ -7,7 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 
 export const particles = [];                                           // 지금 날아다니는 조각 목록입니다.
@@ -22,8 +22,17 @@ export const particleGeometry = new THREE.BoxGeometry(CONFIG.PARTICLE_SIZE, CONF
  * @param {number} blockId - 부순 블록 번호 (색을 정한다)
  */
 export function spawnBreakParticles(x, y, z, blockId) {
-  const baseColor = new THREE.Color(BLOCK_TYPES[blockId].color ?? 0xffffff); // 블록의 대표 색입니다.
-  for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {             // 정한 개수만큼
+  spawnColorParticles(x, y, z, BLOCK_TYPES[blockId].color ?? 0xffffff, CONFIG.PARTICLE_COUNT); // [NEW] 블록의 대표 색으로 튀게 합니다.
+}
+
+/**
+ * [NEW] 정한 색 조각을 (x, y, z)부터 1칸 상자 안에서 튀게 한다. (좀비가 쓰러질 때도 쓴다)
+ * @param {number} color - 조각 색 (예: 0x7d9a6a)
+ * @param {number} count - 조각 수
+ */
+export function spawnColorParticles(x, y, z, color, count) {
+  const baseColor = new THREE.Color(color);                     // 대표 색입니다.
+  for (let i = 0; i < count; i++) {                             // 정한 개수만큼
     const color = baseColor.clone().multiplyScalar(0.75 + Math.random() * 0.4); // 조각마다 밝기를 조금씩 다르게 해서 자연스럽게
     const material = new THREE.MeshLambertMaterial({ color });  // 조각 재질입니다. (조각이 사라질 때 같이 지웁니다)
     const mesh = new THREE.Mesh(particleGeometry, material);    // 조각 하나입니다.
@@ -52,7 +61,7 @@ export function updateParticles(dt) {
     particle.velocity.y -= CONFIG.GRAVITY * dt;                 // 중력으로 아래로 빨라집니다.
     particle.mesh.position.addScaledVector(particle.velocity, dt); // 속도 × 시간만큼 움직입니다.
     const { x, y, z } = particle.mesh.position;                 // 지금 위치입니다.
-    if (getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)) !== BLOCK_ID.air) { // 바닥 블록에 닿았으면
+    if (isSolid(getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)))) { // 바닥 블록에 닿았으면 [NEW] 물은 통과
       particle.mesh.position.y = Math.floor(y - CONFIG.PARTICLE_SIZE / 2) + 1 + CONFIG.PARTICLE_SIZE / 2; // 바닥 위에 올려놓고
       particle.velocity.set(particle.velocity.x * 0.5, 0, particle.velocity.z * 0.5); // 멈추듯 느려집니다.
     }

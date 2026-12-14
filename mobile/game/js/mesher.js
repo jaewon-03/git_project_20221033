@@ -1,27 +1,36 @@
 /**
  * mesher.js
- * 역할: 청크의 보이는 면만 모아 하나의 3D 물체로 만든다. (구석 그늘 포함)
+ * 역할: 청크의 보이는 면만 모아 3D 물체로 만든다. (구석 그늘 포함) [NEW] 땅과 물을 따로 그리고, 손에 든 블록 모양도 만든다.
  * 사용처: 다른 js 파일이 import 해서 쓴다. (시작은 main.js)
  */
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID, TEXTURE_TILES, TILE_INDEX, atlasCanvas, atlasTexture } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlockIndex, getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 
-export const blockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true }); // 모든 블록이 같이 쓰는 재질입니다. (꼭짓점 색 = 그늘)
+// 모든 블록이 같이 쓰는 재질입니다. (꼭짓점 색 = 그늘) [NEW] alphaTest: 나뭇잎·유리 그림의 투명한 픽셀은 아예 그리지 않아 구멍처럼 보입니다.
+export const blockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, alphaTest: 0.5 });
+// [NEW] 물 재질: 반투명. 물속에서 올려다봐도 수면이 보이게 양면으로 그리고, 뒤의 물체를 가리지 않게 깊이를 쓰지 않습니다.
+export const waterMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
 
-// 정육면체 6면: 바깥 방향(dir)과 꼭짓점 4개(pos)·텍스처 좌표(uv). 바깥에서 볼 때 반시계 순서라 앞면으로 보입니다.
+// 정육면체 6면: 바깥 방향(dir)과 꼭짓점 4개(위치 x,y,z + 텍스처 u,v). 바깥에서 볼 때 반시계 순서라 앞면으로 보입니다.
 export const CUBE_FACES = [
-  { side: 'side',   dir: [-1, 0, 0], corners: [[0, 1, 0, 0, 1], [0, 0, 0, 0, 0], [0, 1, 1, 1, 1], [0, 0, 1, 1, 0]] }, // 왼쪽 면 (x-)
-  { side: 'side',   dir: [1, 0, 0],  corners: [[1, 1, 1, 0, 1], [1, 0, 1, 0, 0], [1, 1, 0, 1, 1], [1, 0, 0, 1, 0]] }, // 오른쪽 면 (x+)
-  { side: 'bottom', dir: [0, -1, 0], corners: [[1, 0, 1, 1, 0], [0, 0, 1, 0, 0], [1, 0, 0, 1, 1], [0, 0, 0, 0, 1]] }, // 아랫면 (y-)
-  { side: 'top',    dir: [0, 1, 0],  corners: [[0, 1, 1, 1, 1], [1, 1, 1, 0, 1], [0, 1, 0, 1, 0], [1, 1, 0, 0, 0]] }, // 윗면 (y+)
-  { side: 'side',   dir: [0, 0, -1], corners: [[1, 0, 0, 0, 0], [0, 0, 0, 1, 0], [1, 1, 0, 0, 1], [0, 1, 0, 1, 1]] }, // 뒷면 (z-)
-  { side: 'side',   dir: [0, 0, 1],  corners: [[0, 0, 1, 0, 0], [1, 0, 1, 1, 0], [0, 1, 1, 0, 1], [1, 1, 1, 1, 1]] }, // 앞면 (z+)
+  { side: 'side',   dir: [-1, 0, 0], shade: 0.8, corners: [[0, 1, 0, 0, 1], [0, 0, 0, 0, 0], [0, 1, 1, 1, 1], [0, 0, 1, 1, 0]] }, // 왼쪽 면 (x-)
+  { side: 'side',   dir: [1, 0, 0],  shade: 0.8, corners: [[1, 1, 1, 0, 1], [1, 0, 1, 0, 0], [1, 1, 0, 1, 1], [1, 0, 0, 1, 0]] }, // 오른쪽 면 (x+)
+  { side: 'bottom', dir: [0, -1, 0], shade: 0.6, corners: [[1, 0, 1, 1, 0], [0, 0, 1, 0, 0], [1, 0, 0, 1, 1], [0, 0, 0, 0, 1]] }, // 아랫면 (y-)
+  { side: 'top',    dir: [0, 1, 0],  shade: 1.0, corners: [[0, 1, 1, 1, 1], [1, 1, 1, 0, 1], [0, 1, 0, 1, 0], [1, 1, 0, 0, 0]] }, // 윗면 (y+)
+  { side: 'side',   dir: [0, 0, -1], shade: 0.9, corners: [[1, 0, 0, 0, 0], [0, 0, 0, 1, 0], [1, 1, 0, 0, 1], [0, 1, 0, 1, 1]] }, // 뒷면 (z-)
+  { side: 'side',   dir: [0, 0, 1],  shade: 0.9, corners: [[0, 0, 1, 0, 0], [1, 0, 1, 1, 0], [0, 1, 1, 0, 1], [1, 1, 1, 1, 1]] }, // 앞면 (z+)
 ];
 export const AO_BRIGHTNESS = [0.45, 0.65, 0.82, 1.0]; // 구석 그늘(앰비언트 오클루전) 밝기. 주변이 막힐수록(0) 어둡다
+const WATER_SURFACE = 0.875; // [NEW] 수면 높이 (블록 꼭대기보다 살짝 낮게 해서 물처럼 보이게)
+
+/** [NEW] 구석 그늘을 만드는 블록인지 (꽉 찬 블록과 나뭇잎) */
+function castsShadow(blockId) {
+  return isOpaque(blockId) || blockId === BLOCK_ID.leaves; // [NEW] 유리·물·공기는 그늘을 만들지 않습니다.
+}
 
 /**
  * 블록 면의 한 꼭짓점이 구석에 얼마나 묻혀 있는지(0~3)를 구한다. 0이면 가장 어둡다.
@@ -34,28 +43,72 @@ export function getVertexAmbientOcclusion(x, y, z, face, corner) {
   const sideA = base.slice(); sideA[axes[0]] += offsets[axes[0]];           // 첫 번째 옆 칸입니다.
   const sideB = base.slice(); sideB[axes[1]] += offsets[axes[1]];           // 두 번째 옆 칸입니다.
   const cornerCell = sideA.slice(); cornerCell[axes[1]] += offsets[axes[1]]; // 대각선 칸입니다.
-  const hasA = getBlock(sideA[0], sideA[1], sideA[2]) !== BLOCK_ID.air ? 1 : 0;   // 옆 칸 A가 막혔는지
-  const hasB = getBlock(sideB[0], sideB[1], sideB[2]) !== BLOCK_ID.air ? 1 : 0;   // 옆 칸 B가 막혔는지
-  if (hasA && hasB) return 0;                                                       // 양옆이 다 막히면 가장 어둡습니다.
-  const hasCorner = getBlock(cornerCell[0], cornerCell[1], cornerCell[2]) !== BLOCK_ID.air ? 1 : 0; // 대각선이 막혔는지
-  return 3 - (hasA + hasB + hasCorner);                                             // 막힌 칸이 많을수록 작은 수입니다.
+  const hasA = castsShadow(getBlock(sideA[0], sideA[1], sideA[2])) ? 1 : 0;   // 옆 칸 A가 막혔는지
+  const hasB = castsShadow(getBlock(sideB[0], sideB[1], sideB[2])) ? 1 : 0;   // 옆 칸 B가 막혔는지
+  if (hasA && hasB) return 0;                                                 // 양옆이 다 막히면 가장 어둡습니다.
+  const hasCorner = castsShadow(getBlock(cornerCell[0], cornerCell[1], cornerCell[2])) ? 1 : 0; // 대각선이 막혔는지
+  return 3 - (hasA + hasB + hasCorner);                                       // 막힌 칸이 많을수록 작은 수입니다.
 }
 
 /**
- * 청크의 보이는 면만 모아 하나의 메시(그림)로 만든다.
- * PERF: 블록마다 물체를 만들지 않고 청크 하나를 물체 하나로 합친다. 다른 블록에 가려진 면은 아예 만들지 않는다.
+ * [NEW] 이 면을 그려야 하는지 정한다. (가려진 면은 그리지 않는다)
+ * @param {number} blockId - 이 블록
+ * @param {number} neighbor - 면 바깥 칸의 블록
+ */
+function shouldDrawFace(blockId, neighbor) {
+  if (isLiquid(blockId)) return !isLiquid(neighbor) && !isOpaque(neighbor); // [NEW] 물은 물·꽉 찬 블록과 맞닿은 면을 그리지 않습니다. (수면·물가 면만)
+  if (isOpaque(neighbor)) return false;                                      // 바깥이 꽉 막혀 있으면 안 보이므로 그리지 않습니다.
+  if (neighbor === blockId && blockId === BLOCK_ID.glass) return false;      // [NEW] 유리끼리 붙은 면은 그리지 않아 큰 창문처럼 보입니다.
+  return true;                                                               // [NEW] 그 밖(공기·물·나뭇잎·유리 옆)은 그립니다.
+}
+
+/** [NEW] 꼭짓점 목록으로 BufferGeometry를 만든다. */
+function createGeometry(data) {
+  const geometry = new THREE.BufferGeometry();                                       // 빈 모양을 만듭니다.
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3)); // 위치를 넣습니다.
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(data.normals, 3));     // 방향을 넣습니다.
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uvs, 2));             // 텍스처 좌표를 넣습니다.
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(data.colors, 3));       // 밝기를 넣습니다.
+  geometry.setIndex(data.indices);                                                        // 삼각형 순서를 넣습니다.
+  return geometry;                                                                        // [NEW] 만든 모양을 돌려줍니다.
+}
+
+/** [NEW] 빈 꼭짓점 목록 묶음을 만든다. */
+function createMeshData() {
+  return { positions: [], normals: [], uvs: [], colors: [], indices: [] }; // [NEW] 위치·방향·텍스처 좌표·밝기·삼각형 순서
+}
+
+/**
+ * [NEW] 청크 물체를 새 모양으로 바꾸거나(있으면) 새로 만든다. 면이 하나도 없으면 물체를 치운다.
+ * @returns {THREE.Mesh|null} 청크 물체
+ */
+function updateChunkPart(chunk, oldMesh, data, material) {
+  const size = CONFIG.CHUNK_SIZE;                                          // [NEW] 청크 크기입니다.
+  if (data.indices.length === 0) {                                         // [NEW] 그릴 면이 없으면
+    if (oldMesh) { scene.remove(oldMesh); oldMesh.geometry.dispose(); }    // [NEW] 예전 물체를 치우고 메모리를 풉니다.
+    return null;                                                           // [NEW] 물체 없음
+  }
+  const geometry = createGeometry(data);                                   // [NEW] 새 모양입니다.
+  if (oldMesh) {                                                           // 예전 그림이 있으면
+    oldMesh.geometry.dispose();                                            // 예전 모양의 메모리를 풀고
+    oldMesh.geometry = geometry;                                           // 새 모양으로 바꿉니다.
+    return oldMesh;                                                        // 물체는 그대로 씁니다.
+  }
+  const mesh = new THREE.Mesh(geometry, material);                         // 처음이면 물체를 만들고
+  mesh.position.set(chunk.cx * size, 0, chunk.cz * size);                  // 청크 자리로 옮긴 뒤
+  scene.add(mesh);                                                         // 무대에 넣습니다.
+  return mesh;                                                             // [NEW] 만든 물체입니다.
+}
+
+/**
+ * 청크의 보이는 면만 모아 메시(그림)로 만든다. [NEW] 땅(불투명·구멍 난 블록)과 물(반투명)을 따로 만든다.
+ * PERF: 블록마다 물체를 만들지 않고 청크 하나를 물체 2개로 합친다. 다른 블록에 가려진 면은 아예 만들지 않는다.
  * @param {object} chunk - 그릴 청크
  */
 export function buildChunkMesh(chunk) {
   const size = CONFIG.CHUNK_SIZE;                     // 청크 크기입니다.
-  const positions = [];                               // 꼭짓점 위치 목록입니다.
-  const normals = [];                                 // 면이 바라보는 방향(빛 계산용)입니다.
-  const uvs = [];                                     // 텍스처 좌표입니다.
-  const colors = [];                                  // 꼭짓점 밝기(구석 그늘)입니다.
-  const indices = [];                                 // 꼭짓점 4개로 삼각형 2개를 만드는 순서입니다.
-  const tileWidth = 1 / TEXTURE_TILES.length;         // 아틀라스에서 한 칸의 가로 비율입니다.
-  const insetU = 0.5 / atlasCanvas.width;             // 칸 경계의 옆 칸 색이 번지지 않게 가로로 반 픽셀 안쪽만 씁니다.
-  const insetV = 0.5 / atlasCanvas.height;            // 세로도 반 픽셀 안쪽만 씁니다.
+  const solid = createMeshData();                     // [NEW] 땅 블록 꼭짓점 목록입니다.
+  const water = createMeshData();                     // [NEW] 물 꼭짓점 목록입니다.
   for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) {                         // 아래층부터
     for (let localZ = 0; localZ < size; localZ++) {                       // 앞뒤로
       for (let localX = 0; localX < size; localX++) {                     // 좌우로
@@ -63,38 +116,49 @@ export function buildChunkMesh(chunk) {
         if (blockId === BLOCK_ID.air) continue;                           // 공기는 그리지 않습니다.
         const worldX = chunk.cx * size + localX;                          // 월드 x입니다.
         const worldZ = chunk.cz * size + localZ;                          // 월드 z입니다.
+        const liquid = isLiquid(blockId);                                 // [NEW] 물인지
+        const target = liquid ? water : solid;                            // [NEW] 물이면 물 목록에, 아니면 땅 목록에 넣습니다.
+        const lowerTop = liquid && !isLiquid(getBlock(worldX, y + 1, worldZ)); // [NEW] 위가 물이 아니면 수면이라 윗면을 조금 낮춥니다.
         for (const face of CUBE_FACES) {                                  // 6면을 하나씩 봅니다.
           const neighbor = getBlock(worldX + face.dir[0], y + face.dir[1], worldZ + face.dir[2]); // 면 바깥 칸입니다.
-          if (neighbor !== BLOCK_ID.air) continue;                        // 바깥이 막혀 있으면 안 보이므로 건너뜁니다.
-          const tileName = BLOCK_TYPES[blockId].faces[face.side];         // 이 면에 쓸 텍스처 칸 이름입니다.
-          const tileLeft = TILE_INDEX[tileName] * tileWidth;              // 그 칸의 왼쪽 끝 위치입니다.
-          const firstVertex = positions.length / 3;                       // 이번 면 첫 꼭짓점 번호입니다.
+          if (!shouldDrawFace(blockId, neighbor)) continue;               // [NEW] 가려진 면은 건너뜁니다.
+          const uv = getTileUV(BLOCK_TYPES[blockId].faces[face.side]);    // [NEW] 이 면에 쓸 텍스처 칸 범위입니다.
+          const firstVertex = target.positions.length / 3;                // 이번 면 첫 꼭짓점 번호입니다.
           for (const corner of face.corners) {                            // 꼭짓점 4개를
-            positions.push(localX + corner[0], y + corner[1], localZ + corner[2]); // 위치를 넣습니다.
-            normals.push(face.dir[0], face.dir[1], face.dir[2]);           // 방향을 넣습니다.
-            const u = tileLeft + insetU + corner[3] * (tileWidth - insetU * 2); // 가로 텍스처 좌표입니다.
-            const v = insetV + corner[4] * (1 - insetV * 2);                     // 세로 텍스처 좌표입니다.
-            uvs.push(u, v);                                                // 텍스처 좌표를 넣습니다.
-            const brightness = AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다.
-            colors.push(brightness, brightness, brightness);              // 밝기를 색으로 넣습니다.
+            const cornerY = corner[1] === 1 && lowerTop ? WATER_SURFACE : corner[1]; // [NEW] 수면이면 위쪽 꼭짓점을 낮춥니다.
+            target.positions.push(localX + corner[0], y + cornerY, localZ + corner[2]); // 위치를 넣습니다.
+            target.normals.push(face.dir[0], face.dir[1], face.dir[2]);   // 방향을 넣습니다.
+            target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + corner[4] * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
+            const brightness = liquid ? 1 : AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다. [NEW] 물은 그늘 없음
+            target.colors.push(brightness, brightness, brightness);       // 밝기를 색으로 넣습니다.
           }
-          indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // 삼각형 2개입니다.
+          target.indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // 삼각형 2개입니다.
         }
       }
     }
   }
-  const geometry = new THREE.BufferGeometry();                                       // 빈 모양을 만듭니다.
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); // 위치를 넣습니다.
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));     // 방향을 넣습니다.
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));             // 텍스처 좌표를 넣습니다.
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));       // 밝기를 넣습니다.
-  geometry.setIndex(indices);                                                        // 삼각형 순서를 넣습니다.
-  if (chunk.mesh) {                                                                  // 예전 그림이 있으면
-    chunk.mesh.geometry.dispose();                                                   // 예전 모양의 메모리를 풀고
-    chunk.mesh.geometry = geometry;                                                  // 새 모양으로 바꿉니다.
-    return;                                                                          // 물체는 그대로 씁니다.
+  chunk.mesh = updateChunkPart(chunk, chunk.mesh, solid, blockMaterial);        // [NEW] 땅 물체를 바꿉니다.
+  chunk.waterMesh = updateChunkPart(chunk, chunk.waterMesh, water, waterMaterial); // [NEW] 물 물체를 바꿉니다.
+  if (chunk.waterMesh) chunk.waterMesh.renderOrder = 1;                          // [NEW] 물은 땅을 다 그린 다음에 그려야 비쳐 보입니다.
+}
+
+/**
+ * [NEW] 블록 하나의 모양(가운데가 원점인 1×1×1 상자)을 만든다. 손에 든 블록에 쓴다.
+ * @param {number} blockId - 블록 번호
+ * @returns {THREE.BufferGeometry} 모양
+ */
+export function buildBlockGeometry(blockId) {
+  const data = createMeshData();                                         // [NEW] 꼭짓점 목록입니다.
+  for (const face of CUBE_FACES) {                                       // [NEW] 6면 모두
+    const uv = getTileUV(BLOCK_TYPES[blockId].faces[face.side]);         // [NEW] 면 그림 범위입니다.
+    const firstVertex = data.positions.length / 3;                       // [NEW] 첫 꼭짓점 번호입니다.
+    for (const corner of face.corners) {                                 // [NEW] 꼭짓점 4개
+      data.positions.push(corner[0] - 0.5, corner[1] - 0.5, corner[2] - 0.5); // [NEW] 가운데가 원점이 되게 0.5씩 뺍니다.
+      data.normals.push(face.dir[0], face.dir[1], face.dir[2]);          // [NEW] 면 방향
+      data.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + corner[4] * (uv.top - uv.bottom)); // [NEW] 텍스처 좌표
+      data.colors.push(face.shade, face.shade, face.shade);              // [NEW] 면마다 밝기를 달리해 입체감을 줍니다.
+    }
+    data.indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // [NEW] 삼각형 2개
   }
-  chunk.mesh = new THREE.Mesh(geometry, blockMaterial);                              // 처음이면 물체를 만들고
-  chunk.mesh.position.set(chunk.cx * size, 0, chunk.cz * size);                      // 청크 자리로 옮긴 뒤
-  scene.add(chunk.mesh);                                                             // 무대에 넣습니다.
+  return createGeometry(data);                                           // [NEW] 모양을 돌려줍니다.
 }

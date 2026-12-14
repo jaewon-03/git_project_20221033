@@ -7,13 +7,17 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
+import { scene, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { isBodyBlocked, moveBodyWithPhysics } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
+import { spawnColorParticles } from './particles.js'; // [NEW] 부서지는 조각(particles.js)에서 가져옵니다.
+import { playEffect } from './audio.js'; // [NEW] 소리(audio.js)에서 가져옵니다.
+import { isNight } from './sky.js'; // [NEW] 낮과 밤(sky.js)에서 가져옵니다.
 
 // 상자 몇 개로 만든 단순한 사람 모양입니다. (다른 게임의 캐릭터 그림을 쓰지 않고 색만 직접 정함)
-// PERF: 모양(geometry)과 재질(material)은 한 번만 만들어 모든 좀비가 같이 씁니다. 좀비는 지우지 않고 자리만 옮기므로 dispose도 필요 없습니다.
+// PERF: 모양(geometry)은 한 번만 만들어 모든 좀비가 같이 씁니다. 좀비는 지우지 않고 자리만 옮기므로 dispose도 필요 없습니다.
+// [NEW] 재질은 좀비마다 복사해서 씁니다. 맞은 좀비만 빨갛게 번쩍이게 하려고요. (5마리라 부담 없음)
 export const ZOMBIE_LOOK = {                                                          // 좀비 몸 부분별 크기와 색입니다.
   skin: new THREE.MeshLambertMaterial({ color: 0x7d9a6a }),                    // 잿빛 도는 초록 피부
   shirt: new THREE.MeshLambertMaterial({ color: 0x6b4f3a }),                   // 낡은 갈색 웃옷
@@ -47,14 +51,16 @@ export function createSwingingLimb(material, x, y) {
  */
 export function createZombie() {
   const group = new THREE.Group();                                             // 좀비 전체를 묶는 그룹입니다. (발 위치가 원점)
-  const leftLeg = createSwingingLimb(ZOMBIE_LOOK.pants, -0.13, 0.7);           // 왼다리
-  const rightLeg = createSwingingLimb(ZOMBIE_LOOK.pants, 0.13, 0.7);           // 오른다리
-  const body = new THREE.Mesh(ZOMBIE_LOOK.body, ZOMBIE_LOOK.shirt);            // 몸통
+  const materials = [ZOMBIE_LOOK.skin.clone(), ZOMBIE_LOOK.shirt.clone(), ZOMBIE_LOOK.pants.clone()]; // [NEW] 이 좀비만의 재질 (피부·웃옷·바지)
+  const [skin, shirt, pants] = materials;                                      // [NEW] 이름을 붙여 둡니다.
+  const leftLeg = createSwingingLimb(pants, -0.13, 0.7);                       // 왼다리
+  const rightLeg = createSwingingLimb(pants, 0.13, 0.7);                       // 오른다리
+  const body = new THREE.Mesh(ZOMBIE_LOOK.body, shirt);                        // 몸통
   body.position.y = 1.05;                                                      // 다리 위에 올립니다.
-  const head = new THREE.Mesh(ZOMBIE_LOOK.head, ZOMBIE_LOOK.skin);             // 머리
+  const head = new THREE.Mesh(ZOMBIE_LOOK.head, skin);                         // 머리
   head.position.y = 1.65;                                                      // 몸통 위에 올립니다. (키 약 1.9)
-  const leftArm = createSwingingLimb(ZOMBIE_LOOK.skin, -0.36, 1.35);          // 왼팔 (피부색: 소매 없는 팔)
-  const rightArm = createSwingingLimb(ZOMBIE_LOOK.skin, 0.36, 1.35);          // 오른팔
+  const leftArm = createSwingingLimb(skin, -0.36, 1.35);                       // 왼팔 (피부색: 소매 없는 팔)
+  const rightArm = createSwingingLimb(skin, 0.36, 1.35);                       // 오른팔
   [-0.11, 0.11].forEach((eyeX) => {                                            // 눈 두 개
     const eye = new THREE.Mesh(ZOMBIE_LOOK.eyeBox, ZOMBIE_LOOK.eye);           // 눈 상자
     eye.position.set(eyeX, 1.7, 0.26);                                         // 머리 앞면(+z)에 붙입니다.
@@ -66,6 +72,8 @@ export function createZombie() {
     group, position: group.position, velocityY: 0, isOnGround: false,          // position은 그룹 위치를 그대로 씁니다. (따로 맞출 필요 없음)
     width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT,                  // 충돌 크기는 플레이어와 같습니다.
     walkTime: 0, legs: [leftLeg, rightLeg], arms: [leftArm, rightArm],         // 걷는 동작용 값입니다.
+    materials, health: CONFIG.ZOMBIE_HEALTH, hurtTime: 0,                      // [NEW] 재질·체력·맞은 뒤 번쩍이는 남은 시간
+    knockback: new THREE.Vector3(), respawnAt: 0, groanIn: Math.random() * CONFIG.ZOMBIE_GROAN_SECONDS, // [NEW] 밀려나는 속도·되살아날 시각·다음 신음까지 시간
   };
 }
 
@@ -85,6 +93,36 @@ export function placeZombieNearPlayer(zombie) {
 export const zombies = [];                                                            // 좀비 목록입니다.
 
 /**
+ * [NEW] 플레이어가 좀비를 때린다: 체력이 줄고, 빨갛게 번쩍이고, 뒤로 밀려난다. 0이면 쓰러진다.
+ * @param {object} zombie - 맞은 좀비
+ */
+export function hitZombie(zombie) {
+  zombie.health -= CONFIG.PLAYER_ATTACK_DAMAGE;                                // [NEW] 체력을 줄이고
+  zombie.hurtTime = 0.3;                                                       // [NEW] 0.3초 동안 빨갛게
+  const away = new THREE.Vector3(zombie.position.x - state.position.x, 0, zombie.position.z - state.position.z); // [NEW] 플레이어 반대쪽
+  if (away.lengthSq() < 0.0001) away.set(0, 0, 1);                             // [NEW] 겹쳤으면 아무 쪽으로
+  zombie.knockback.copy(away.normalize().multiplyScalar(CONFIG.ZOMBIE_KNOCKBACK_SPEED)); // [NEW] 밀려나는 속도
+  if (zombie.isOnGround) zombie.velocityY = 4;                                 // [NEW] 살짝 튀어 오릅니다.
+  if (zombie.health > 0) { playEffect('zombieHurt'); return; }                 // [NEW] 아직 살아 있으면 '꾸웩'
+  playEffect('zombieDeath');                                                   // [NEW] 쓰러지는 소리
+  spawnColorParticles(zombie.position.x - 0.5, zombie.position.y + 0.5, zombie.position.z - 0.5, 0x7d9a6a, 18); // [NEW] 초록 조각이 흩어지고
+  zombie.group.visible = false;                                                // [NEW] 사라집니다.
+  zombie.respawnAt = clock.elapsedTime + CONFIG.ZOMBIE_RESPAWN_SECONDS;        // [NEW] 잠시 뒤 다른 곳에 다시 나타납니다.
+}
+
+/**
+ * [NEW] 좀비를 되살려 플레이어 주변 먼 곳에 놓는다.
+ * @param {object} zombie - 되살릴 좀비
+ */
+export function reviveZombie(zombie) {
+  zombie.health = CONFIG.ZOMBIE_HEALTH;                                        // [NEW] 체력을 채우고
+  zombie.hurtTime = 0;                                                         // [NEW] 번쩍임과
+  zombie.knockback.set(0, 0, 0);                                               // [NEW] 밀림을 없앤 뒤
+  zombie.group.visible = true;                                                 // [NEW] 보이게 하고
+  placeZombieNearPlayer(zombie);                                               // [NEW] 주변에 놓습니다.
+}
+
+/**
  * 정한 수만큼 좀비를 만들어 플레이어 주변에 놓는다.
  */
 export function spawnZombies() {
@@ -102,6 +140,10 @@ export function spawnZombies() {
 export function updateZombies(dt) {
   if (!state.isPlaying) return;                                                // 멈춘 동안에는 좀비도 멈춥니다.
   zombies.forEach((zombie) => {                                                // 좀비마다
+    if (!zombie.group.visible) {                                               // [NEW] 쓰러진 좀비는
+      if (clock.elapsedTime >= zombie.respawnAt) reviveZombie(zombie);         // [NEW] 때가 되면 되살아납니다.
+      return;                                                                  // [NEW] 그 전에는 아무것도 안 합니다.
+    }
     const toPlayer = new THREE.Vector3(state.position.x - zombie.position.x, 0, state.position.z - zombie.position.z); // 플레이어 쪽 수평 방향입니다.
     const distance = toPlayer.length();                                        // 플레이어까지 수평 거리입니다.
     if (distance > CONFIG.ZOMBIE_DESPAWN_DISTANCE || zombie.position.y < CONFIG.FALL_LIMIT_Y) { // 너무 멀어졌거나 세계 밖으로 떨어졌으면
@@ -109,12 +151,23 @@ export function updateZombies(dt) {
       return;                                                                  // 이번 프레임은 여기까지입니다.
     }
     if (isBodyBlocked(zombie.position, zombie.width, zombie.height)) zombie.position.y = Math.floor(zombie.position.y) + 1; // 누가 좀비 몸 안에 블록을 놓았으면 위로 빼 줍니다. (끼임 방지)
-    const isMoving = distance > CONFIG.ZOMBIE_STOP_DISTANCE;                   // 아직 멀면 걸어옵니다.
-    const move = isMoving ? toPlayer.normalize().multiplyScalar(CONFIG.ZOMBIE_SPEED * dt) : new THREE.Vector3(); // 이번 프레임 이동 거리입니다.
+    const isMoving = distance > CONFIG.ZOMBIE_STOP_DISTANCE && zombie.knockback.lengthSq() < 1; // 아직 멀면 걸어옵니다. [NEW] 밀려나는 동안은 걷지 않음
+    const speed = CONFIG.ZOMBIE_SPEED * (isNight() ? 1.25 : 1) * (zombie.isInWater ? 0.6 : 1); // [NEW] 밤에는 조금 빠르고, 물속에서는 느립니다.
+    const move = isMoving ? toPlayer.normalize().multiplyScalar(speed * dt) : new THREE.Vector3(); // 이번 프레임 이동 거리입니다.
+    move.addScaledVector(zombie.knockback, dt);                                // [NEW] 맞아서 밀려나는 거리도 더합니다.
+    zombie.knockback.multiplyScalar(Math.max(0, 1 - dt * 8));                  // [NEW] 밀림은 금방 줄어듭니다.
     const before = zombie.position.clone();                                    // 움직이기 전 위치입니다. (막혔는지 보려고)
     moveBodyWithPhysics(zombie, move, dt);                                     // 중력·충돌을 적용해 움직입니다.
     const moved = Math.hypot(zombie.position.x - before.x, zombie.position.z - before.z); // 실제로 수평으로 움직인 거리입니다.
     if (isMoving && zombie.isOnGround && moved < move.length() * 0.5) zombie.velocityY = CONFIG.JUMP_POWER; // 벽에 막혔으면 점프합니다. (1칸 턱은 넘어옴)
+    if (zombie.isInWater) zombie.velocityY = Math.max(zombie.velocityY, moved < move.length() * 0.5 ? CONFIG.JUMP_POWER * 0.9 : 1.5); // [NEW] 물속에서는 떠서 헤엄치고, 물가에 막히면 뛰어오릅니다.
+    zombie.hurtTime = Math.max(0, zombie.hurtTime - dt);                       // [NEW] 번쩍임 시간이 줄고
+    zombie.materials.forEach((material) => material.emissive.setRGB(zombie.hurtTime > 0 ? 0.6 : 0, 0, 0)); // [NEW] 맞은 동안은 빨갛게 빛납니다.
+    zombie.groanIn -= dt;                                                      // [NEW] 다음 신음까지 시간
+    if (zombie.groanIn <= 0) {                                                 // [NEW] 때가 되면
+      zombie.groanIn = CONFIG.ZOMBIE_GROAN_SECONDS * (0.5 + Math.random());   // [NEW] 다음 시간을 정하고
+      if (distance < CONFIG.ZOMBIE_HEAR_DISTANCE) playEffect('zombieGroan', 1 - distance / CONFIG.ZOMBIE_HEAR_DISTANCE); // [NEW] 가까울수록 크게 '으어어'
+    }
     if (isMoving) zombie.group.rotation.y = Math.atan2(move.x, move.z);        // 걷는 방향을 바라봅니다. (모델 앞이 +z)
     const hitDistance = Math.hypot(state.position.x - zombie.position.x, state.position.z - zombie.position.z); // 움직인 뒤 플레이어와의 수평 거리입니다.
     const heightGap = Math.abs(state.position.y - zombie.position.y);         // 높이 차이입니다. (높은 곳에 올라가 있으면 안 닿음)

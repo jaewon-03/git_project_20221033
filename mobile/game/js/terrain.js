@@ -96,13 +96,103 @@ export function getTerrainHeight(x, z) {
 }
 
 /**
- * 노이즈 규칙대로 (x, y, z)에 원래 있어야 할 블록 번호를 구한다. (사람이 바꾸기 전 모습)
+ * [NEW] 정수 좌표마다 항상 같은 무작위 수(0~1)를 준다. (광석·나무 위치를 시드에 맞게 정하려고)
+ * @param {number} x - 정수 x
+ * @param {number} y - 정수 y (2D면 0)
+ * @param {number} z - 정수 z
+ * @param {number} salt - 쓰임마다 다른 값이 나오게 섞는 숫자
+ * @returns {number} 0 이상 1 미만
+ */
+export function hashToUnit(x, y, z, salt) {
+  let value = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647) ^ Math.imul(salt + CONFIG.WORLD_SEED, 1274126177); // [NEW] 좌표를 큰 소수와 곱해 섞습니다.
+  value = Math.imul(value ^ (value >>> 13), 1103515245);                  // [NEW] 한 번 더 섞고
+  value ^= value >>> 16;                                                  // [NEW] 위아래 비트를 섞은 뒤
+  return (value >>> 0) / 4294967296;                                      // [NEW] 0~1로 바꿉니다.
+}
+
+/**
+ * 노이즈 규칙대로 (x, y, z)에 원래 있어야 할 블록 번호를 구한다. (사람이 바꾸기 전 모습, 나무는 빼고)
+ * [NEW] 바다 높이보다 낮은 곳은 물, 물가와 물 밑은 모래, 땅속 돌 사이에 석탄·철 광석.
  * @returns {number} 블록 번호
  */
 export function getGeneratedBlock(x, y, z) {
   const height = getTerrainHeight(x, z);              // 이 기둥의 땅 높이입니다.
-  if (y > height) return BLOCK_ID.air;                // 땅보다 위는 공기입니다.
-  if (y === height) return height >= CONFIG.SNOW_HEIGHT ? BLOCK_ID.snow : BLOCK_ID.grass; // 맨 위는 높은 산이면 눈, 아니면 잔디입니다.
-  if (y > height - 1 - CONFIG.DIRT_DEPTH) return BLOCK_ID.dirt; // 그 아래 몇 칸은 흙입니다.
+  return getBlockInColumn(x, y, z, height);           // [NEW] 높이를 알고 있으면 아래 함수를 바로 씁니다. (청크 만들 때 높이를 한 번만 계산)
+}
+
+/**
+ * [NEW] 땅 높이를 이미 알 때 (x, y, z)의 원래 블록을 구한다.
+ * @param {number} height - 이 기둥의 땅 높이
+ * @returns {number} 블록 번호
+ */
+export function getBlockInColumn(x, y, z, height) {
+  if (y > height) return y <= CONFIG.SEA_LEVEL ? BLOCK_ID.water : BLOCK_ID.air; // [NEW] 땅보다 위는 공기, 바다 높이 아래면 물입니다.
+  const isShore = height <= CONFIG.SEA_LEVEL;         // [NEW] 물가이거나 물 밑인지
+  if (y === height) {                                 // 맨 위 블록은
+    if (height >= CONFIG.SNOW_HEIGHT) return BLOCK_ID.snow; // 높은 산이면 눈
+    return isShore ? BLOCK_ID.sand : BLOCK_ID.grass;  // [NEW] 물가면 모래, 아니면 잔디입니다.
+  }
+  if (y > height - 1 - CONFIG.DIRT_DEPTH) return isShore ? BLOCK_ID.sand : BLOCK_ID.dirt; // 그 아래 몇 칸은 흙입니다. [NEW] 물가는 모래
+  if (y < height - 4 && y > 0) {                      // [NEW] 충분히 깊은 땅속이면 광석이 섞일 수 있습니다.
+    const chance = hashToUnit(x, y, z, 7);            // [NEW] 이 칸의 무작위 값입니다.
+    if (chance < CONFIG.COAL_CHANCE) return BLOCK_ID.coalOre; // [NEW] 석탄
+    if (y <= CONFIG.IRON_MAX_Y && chance < CONFIG.COAL_CHANCE + CONFIG.IRON_CHANCE) return BLOCK_ID.ironOre; // [NEW] 깊은 곳이면 철
+  }
   return BLOCK_ID.stone;                              // 더 깊은 땅속은 돌입니다.
+}
+
+// ===== [NEW] 나무 =====
+// 세계를 TREE_CELL × TREE_CELL 격자로 나누고, 칸마다 나무를 0~1그루 둡니다. 나무끼리 너무 붙지 않고, 어느 청크에서 계산해도 같은 자리에 나옵니다.
+const forestNoise = createNoise2D(CONFIG.WORLD_SEED + 99); // [NEW] 숲이 빽빽한 곳과 듬성한 곳을 나누는 노이즈입니다.
+
+/**
+ * [NEW] 격자 칸 (cellX, cellZ)에 나무가 있으면 위치와 크기를 돌려준다.
+ * @returns {{x:number, z:number, baseY:number, trunk:number}|null} 나무 정보 (없으면 null)
+ */
+export function getTreeInCell(cellX, cellZ) {
+  const cell = CONFIG.TREE_CELL;                                             // [NEW] 격자 크기입니다.
+  const x = cellX * cell + 1 + Math.floor(hashToUnit(cellX, 0, cellZ, 2) * (cell - 2)); // [NEW] 칸 안 아무 x (가장자리 1칸은 비워 나무끼리 떨어지게)
+  const z = cellZ * cell + 1 + Math.floor(hashToUnit(cellX, 0, cellZ, 3) * (cell - 2)); // [NEW] 칸 안 아무 z
+  const forest = (forestNoise(x * 0.012, z * 0.012) + 1) / 2;                // [NEW] 이곳 숲 밀도(0~1)입니다.
+  if (hashToUnit(cellX, 0, cellZ, 1) > CONFIG.TREE_CHANCE * forest * 1.4) return null; // [NEW] 확률에 걸리지 않으면 나무가 없습니다.
+  const ground = getTerrainHeight(x, z);                                     // [NEW] 나무를 심을 땅 높이입니다.
+  if (ground <= CONFIG.SEA_LEVEL || ground >= CONFIG.SNOW_HEIGHT - 1) return null; // [NEW] 물가·모래·눈 덮인 산에는 심지 않습니다.
+  const range = CONFIG.TREE_MAX_TRUNK - CONFIG.TREE_MIN_TRUNK + 1;           // [NEW] 기둥 높이 가짓수입니다.
+  const trunk = CONFIG.TREE_MIN_TRUNK + Math.floor(hashToUnit(cellX, 0, cellZ, 4) * range); // [NEW] 이 나무의 기둥 높이입니다.
+  return { x, z, baseY: ground + 1, trunk };                                 // [NEW] 잔디 바로 위부터 자랍니다.
+}
+
+/**
+ * [NEW] (x, z) 기둥 위에 나무(기둥·잎)가 걸쳐 있는지 확인한다. (시작 위치를 나무 밑에 두지 않으려고)
+ * @returns {boolean} 나무가 있으면 true
+ */
+export function isUnderTree(x, z) {
+  const cell = CONFIG.TREE_CELL;                                             // [NEW] 격자 크기
+  for (let cellZ = Math.floor((z - 2) / cell); cellZ <= Math.floor((z + 2) / cell); cellZ++) { // [NEW] 잎이 닿을 수 있는 격자 칸만
+    for (let cellX = Math.floor((x - 2) / cell); cellX <= Math.floor((x + 2) / cell); cellX++) { // [NEW]
+      const tree = getTreeInCell(cellX, cellZ);                              // [NEW] 그 칸의 나무
+      if (tree && Math.abs(tree.x - x) <= 2 && Math.abs(tree.z - z) <= 2) return true; // [NEW] 잎 반지름(2칸) 안이면 나무 밑입니다.
+    }
+  }
+  return false;                                                              // [NEW] 나무가 없습니다.
+}
+
+/**
+ * [NEW] 나무 한 그루를 이루는 블록을 하나씩 알려 준다. (기둥 먼저, 그다음 잎)
+ * @param {object} tree - getTreeInCell이 준 나무 정보
+ * @param {function(number, number, number, number): void} visit - (x, y, z, 블록 번호)를 받는 함수
+ */
+export function forEachTreeBlock(tree, visit) {
+  const topY = tree.baseY + tree.trunk - 1;                                  // [NEW] 기둥 맨 위 칸입니다.
+  for (let y = tree.baseY; y <= topY; y++) visit(tree.x, y, tree.z, BLOCK_ID.wood); // [NEW] 기둥(나무 블록)을 세웁니다.
+  for (let dy = -1; dy <= 2; dy++) {                                         // [NEW] 잎은 기둥 꼭대기 아래 1칸부터 위 2칸까지 4층입니다.
+    const radius = dy <= 0 ? 2 : 1;                                          // [NEW] 아래 두 층은 넓게(반지름 2), 위 두 층은 좁게(1)
+    for (let dx = -radius; dx <= radius; dx++) {                             // [NEW] 좌우
+      for (let dz = -radius; dz <= radius; dz++) {                           // [NEW] 앞뒤
+        const isCorner = Math.abs(dx) === radius && Math.abs(dz) === radius; // [NEW] 네 모서리 칸인지
+        if (isCorner && (dy === 2 || hashToUnit(tree.x + dx, topY + dy, tree.z + dz, 5) < 0.5)) continue; // [NEW] 모서리는 맨 위층에선 빼고, 나머지는 반쯤 빼서 둥글고 자연스럽게
+        visit(tree.x + dx, topY + dy, tree.z + dz, BLOCK_ID.leaves);         // [NEW] 잎을 둡니다.
+      }
+    }
+  }
 }

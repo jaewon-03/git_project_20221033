@@ -6,27 +6,40 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { startScreen, gameOverScreen } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
-import { camera, renderer } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { breakTargetBlock, placeBlockAtTarget } from './interaction.js'; // 블록 조준(interaction.js)에서 가져옵니다.
-import { saveTimer, saveChangedBlocks, handleResetKey } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
+import { startScreen, startHint, gameOverScreen, showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { camera, renderer, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
+import { handlePrimaryPress, handleSecondaryPress } from './interaction.js'; // 블록 조준(interaction.js)에서 가져옵니다.
+import { hasPendingSave, saveGame, handleResetKey } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
+import { handleForwardTap } from './player.js'; // [NEW] 플레이어(player.js)에서 가져옵니다.
+import { unlockAudio, toggleMute } from './audio.js'; // [NEW] 소리(audio.js)에서 가져옵니다.
+import { toggleDebug } from './debug.js'; // [NEW] 정보 화면(debug.js)에서 가져옵니다.
 import { selectInventorySlot, handleWheel } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { restartGame } from './health.js'; // 체력(health.js)에서 가져옵니다.
 
 /**
- * 마우스 버튼을 누르면 부수기(좌클릭) 또는 놓기(우클릭)를 한다.
+ * 마우스 버튼을 누르면 캐기·때리기(좌클릭) 또는 놓기(우클릭)를 시작한다. [NEW] 꾹 누르고 있는 동안 계속된다.
  * @param {MouseEvent} event - 마우스 이벤트 (button 0 = 왼쪽, 2 = 오른쪽)
  */
 export function handleMouseDown(event) {
   if (!state.isPlaying) return;                                 // 게임 중이 아니면 무시합니다.
-  if (event.button === 0) breakTargetBlock();                   // 왼쪽 버튼: 부수기
-  if (event.button === 2) placeBlockAtTarget();                 // 오른쪽 버튼: 놓기
+  if (event.button === 0) { state.isBreakHeld = true; handlePrimaryPress(); }   // 왼쪽 버튼: 캐기(꾹)·때리기 [NEW]
+  if (event.button === 2) { state.isPlaceHeld = true; handleSecondaryPress(); } // 오른쪽 버튼: 놓기 [NEW] 꾹 누르면 계속
+}
+
+/**
+ * [NEW] 마우스 버튼을 떼면 캐기·놓기를 멈춘다.
+ * @param {MouseEvent} event - 마우스 이벤트
+ */
+export function handleMouseUp(event) {
+  if (event.button === 0) state.isBreakHeld = false;            // [NEW] 왼쪽을 떼면 캐기 멈춤
+  if (event.button === 2) state.isPlaceHeld = false;            // [NEW] 오른쪽을 떼면 놓기 멈춤
 }
 
 /**
  * 화면을 클릭하면 마우스를 잠가(포인터 잠금) 게임을 시작한다.
  */
 export function handleStartClick() {
+  unlockAudio();                    // [NEW] 클릭한 순간에 소리를 켭니다. (브라우저 규칙)
   try {
     const request = renderer.domElement.requestPointerLock(); // 마우스 커서를 숨기고 움직임만 받습니다.
     if (request && request.catch) request.catch(startWithoutPointerLock); // 최신 브라우저는 실패를 약속(Promise)으로 알려 줍니다.
@@ -52,8 +65,16 @@ export function startWithoutPointerLock(error) {
  */
 export function setPlaying(isPlaying) {
   state.isPlaying = isPlaying;                                  // 진행 상태를 저장합니다.
+  if (isPlaying) state.hasStarted = true;                        // [NEW] 한 번 시작했다고 기억합니다.
   startScreen.classList.toggle('is-hidden', isPlaying || state.isGameOver); // 게임 중에는 안내 화면을 숨깁니다. 게임 오버 때도 숨깁니다. (게임 오버 화면이 대신 나옴)
-  if (!isPlaying) state.pressedKeys.clear();                    // 멈추면 눌린 키를 잊어서 혼자 걸어가지 않게 합니다.
+  startScreen.classList.toggle('is-paused', !isPlaying && state.hasStarted); // [NEW] 한 번 시작한 뒤 멈추면 '일시정지' 화면으로 보입니다.
+  startHint.textContent = state.hasStarted ? '화면을 클릭하면 이어서 해요' : '화면을 클릭하면 시작해요'; // [NEW] 안내 글도 맞춥니다.
+  if (!isPlaying) {                                             // 멈추면
+    state.pressedKeys.clear();                                  // 눌린 키를 잊어서 혼자 걸어가지 않게 합니다.
+    state.isBreakHeld = false;                                  // [NEW] 누르던 마우스 버튼도 잊습니다.
+    state.isPlaceHeld = false;                                  // [NEW]
+    state.isDoubleTapSprint = false;                            // [NEW] 달리기도 끕니다.
+  }
 }
 
 /**
@@ -86,10 +107,15 @@ export function handleKeyDown(event) {
     return;                                                     // 다른 키는 무시합니다.
   }
   if (event.code === 'Escape' && state.isPointerFallback) setPlaying(false); // 잠금 없이 하는 중이면 Esc로 직접 멈춥니다.
+  if (event.code === 'F3') { event.preventDefault(); toggleDebug(); return; } // [NEW] F3: 정보 화면 (브라우저 찾기 창이 뜨지 않게 막음)
+  if (!state.isPlaying) return;                                 // [NEW] 멈춘 동안에는 다른 키를 받지 않습니다.
+  if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault(); // [NEW] 스페이스·화살표로 페이지가 움직이지 않게
+  if (event.code === 'KeyW' && !event.repeat) handleForwardTap(clock.elapsedTime); // [NEW] W 두 번 누름(달리기) 확인
   state.pressedKeys.add(event.code); // event.code는 자판 위치 이름입니다. (한/영 상태와 상관없이 'KeyW')
   const slotNumber = Number(event.code.replace('Digit', ''));   // 'Digit1' → 1 (숫자키가 아니면 NaN)
-  if (slotNumber >= 1 && slotNumber <= CONFIG.INVENTORY_BLOCKS.length) selectInventorySlot(slotNumber - 1); // 숫자키 1~4로 칸을 고릅니다.
-  if (event.code === 'KeyR' && state.isPlaying && !event.repeat) handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
+  if (slotNumber >= 1 && slotNumber <= CONFIG.HOTBAR_SIZE) selectInventorySlot(slotNumber - 1); // 숫자키 1~9로 칸을 고릅니다. [NEW] 9칸
+  if (event.code === 'KeyR' && !event.repeat) handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
+  if (event.code === 'KeyM' && !event.repeat) showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); // [NEW] M: 소리 끄기·켜기
 }
 
 /**
@@ -116,6 +142,7 @@ export function registerInputEvents() {
   startScreen.addEventListener('click', handleStartClick);                  // 안내 화면을 누르면 시작합니다.
   gameOverScreen.addEventListener('click', restartGame);                    // 게임 오버 화면을 누르면 다시 시작합니다.
   document.addEventListener('mousedown', handleMouseDown);                  // 마우스 버튼(부수기·놓기)을 받습니다.
+  document.addEventListener('mouseup', handleMouseUp);                      // [NEW] 마우스 버튼 뗌을 받습니다. (꾹 누르기 끝)
   document.addEventListener('contextmenu', (event) => event.preventDefault()); // 우클릭해도 브라우저 메뉴가 뜨지 않게 막습니다.
   document.addEventListener('pointerlockchange', handlePointerLockChange);  // 잠금 상태가 바뀌면 알려 줍니다.
   document.addEventListener('mousemove', handleMouseMove);                  // 마우스 움직임을 받습니다.
@@ -123,5 +150,6 @@ export function registerInputEvents() {
   document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
   document.addEventListener('wheel', handleWheel);                          // 마우스 휠로 칸을 바꿉니다.
   window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
-  window.addEventListener('pagehide', () => { if (saveTimer) saveChangedBlocks(); }); // 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
+  window.addEventListener('pagehide', () => { if (hasPendingSave()) saveGame(); }); // 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
+  window.addEventListener('blur', () => { state.pressedKeys.clear(); state.isBreakHeld = false; state.isPlaceHeld = false; }); // [NEW] 다른 창으로 가면 눌린 키를 잊습니다. (돌아왔을 때 혼자 걷지 않게)
 }
