@@ -32,10 +32,10 @@ body { background: #000; color: #fff; font-family: "Pretendard", "Malgun Gothic"
 @keyframes name-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } /* 처음 60%는 보이고 그 뒤 서서히 사라집니다. */
 @media (max-width: 480px) { .inventory-slot { width: 46px; height: 46px; padding: 6px; } } /* 좁은 화면에서는 칸을 조금 작게 합니다. */
 
-/* [NEW] ===== 안내 글 (위쪽 가운데) ===== */
-#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* [NEW] 평소엔 투명하게 숨겨 둡니다. */
-#game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* [NEW] 보일 때는 살짝 내려오며 나타납니다. */
-@media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* [NEW] 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
+/* ===== 안내 글 (위쪽 가운데) ===== */
+#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* 평소엔 투명하게 숨겨 둡니다. */
+#game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* 보일 때는 살짝 내려오며 나타납니다. */
+@media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
 
 /* ===== 2. 시작·멈춤 안내 화면 ===== */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */

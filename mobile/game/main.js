@@ -14,7 +14,9 @@ const CONFIG = {
   PLAYER_SPEED: 5,          // 초당 이동하는 블록 수 (걷는 느낌이 나도록 맞춘 값)
   MOUSE_SENSITIVITY: 0.0022, // 마우스 1픽셀당 돌아가는 각도(라디안). 크면 시야가 빨리 돈다
   EYE_HEIGHT: 1.6,          // 발바닥에서 눈까지 높이(블록). 사람 키 1.8블록 기준
-  SKY_COLOR: 0x8ecbff,      // 하늘색 (맑은 낮 하늘)
+  SKY_COLOR: 0x34426b,      // [NEW] 하늘색. 좀비가 나오는 밤 분위기로 어두운 남색 (낮 하늘은 0x8ecbff)
+  SKY_LIGHT_INTENSITY: 0.75, // [NEW] 하늘에서 오는 은은한 빛 세기. 낮(0.9)보다 조금 어둡게
+  MOON_LIGHT_INTENSITY: 0.7, // [NEW] 달빛 세기. 너무 어두우면 블록이 안 보이므로 적당히
   CHUNK_SIZE: 16,           // 한 청크(땅 조각)의 가로·세로 블록 수
   WORLD_HEIGHT: 48,         // 세계의 최대 높이(블록). 산 위에 쌓을 공간까지 생각한 값
   RENDER_DISTANCE: 3,       // 내 주변 몇 청크까지 만들어 보여 줄지(청크 단위). 클수록 멀리 보이지만 느려진다
@@ -25,6 +27,8 @@ const CONFIG = {
   MAX_TERRAIN_HEIGHT: 24,   // 가장 높은 산꼭대기 높이(블록)
   TERRAIN_SCALE: 0.018,     // 지형 무늬 크기. 작을수록 산이 넓고 완만해진다
   MOUNTAIN_SHARPNESS: 1.6,  // 1보다 크면 계곡은 넓게, 산은 뾰족하게 만든다
+  SNOW_HEIGHT: 15,          // [NEW] 땅 높이가 이 값 이상이면 맨 위가 눈이다 (산꼭대기 약 8%)
+  DIRT_DEPTH: 3,            // [NEW] 맨 위 블록 아래로 흙이 몇 칸인지. 그보다 깊으면 돌이다
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
   GRAVITY: 20,              // 초당 아래로 빨라지는 정도(블록/초²). 실제 지구보다 조금 강하게 해서 경쾌하게
   JUMP_POWER: 8,            // 점프 시작 속도(블록/초). 높이 = 8² ÷ (2×20) = 1.6칸 → 1칸 벽은 넘고 2칸 벽은 못 넘음
@@ -36,14 +40,20 @@ const CONFIG = {
   PLAYER_WIDTH: 0.6,        // 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
   PLAYER_HEIGHT: 1.8,       // 플레이어 키(블록)
   MAX_DT: 0.1,              // 한 프레임 최대 시간(초). 탭을 오래 비웠다 돌아와도 순간이동하지 않게 막는다
-  STORAGE_KEY: 'voxelWorld:changedBlocks:v1', // [NEW] 바꾼 블록을 저장할 localStorage 이름 (모양이 바뀌면 v2로 올린다)
-  SAVE_DELAY: 0.5,          // [NEW] 블록을 바꾸고 몇 초 뒤에 저장할지. 연달아 바꿀 때 매번 저장하지 않고 한 번에 모아서 저장한다
-  RESET_CONFIRM_SECONDS: 2, // [NEW] R을 한 번 누르고 이 시간 안에 한 번 더 눌러야 초기화한다 (실수 방지)
-  PARTICLE_COUNT: 14,       // [NEW] 블록을 부술 때 튀는 조각 수
-  PARTICLE_SIZE: 0.14,      // [NEW] 조각 한 개의 크기(블록)
-  PARTICLE_LIFETIME: 1,     // [NEW] 조각이 사라지기까지 시간(초)
-  PARTICLE_SPEED: 3,        // [NEW] 조각이 튀어 나가는 빠르기(블록/초)
-  MESSAGE_SECONDS: 2.2,     // [NEW] 화면 위쪽 안내 글이 보이는 시간(초)
+  STORAGE_KEY: 'voxelWorld:changedBlocks:v1', // 바꾼 블록을 저장할 localStorage 이름 (모양이 바뀌면 v2로 올린다)
+  SAVE_DELAY: 0.5,          // 블록을 바꾸고 몇 초 뒤에 저장할지. 연달아 바꿀 때 매번 저장하지 않고 한 번에 모아서 저장한다
+  RESET_CONFIRM_SECONDS: 2, // R을 한 번 누르고 이 시간 안에 한 번 더 눌러야 초기화한다 (실수 방지)
+  PARTICLE_COUNT: 14,       // 블록을 부술 때 튀는 조각 수
+  PARTICLE_SIZE: 0.14,      // 조각 한 개의 크기(블록)
+  PARTICLE_LIFETIME: 1,     // 조각이 사라지기까지 시간(초)
+  PARTICLE_SPEED: 3,        // 조각이 튀어 나가는 빠르기(블록/초)
+  MESSAGE_SECONDS: 2.2,     // 화면 위쪽 안내 글이 보이는 시간(초)
+  ZOMBIE_COUNT: 5,          // [NEW] 좀비 수
+  ZOMBIE_SPEED: 1.5,        // [NEW] 좀비 걷는 속도(블록/초). 플레이어(5)보다 느려서 도망칠 수 있다
+  ZOMBIE_SPAWN_MIN: 14,     // [NEW] 좀비가 나타나는 가장 가까운 거리(블록). 눈앞에 갑자기 생기지 않게
+  ZOMBIE_SPAWN_MAX: 26,     // [NEW] 좀비가 나타나는 가장 먼 거리(블록)
+  ZOMBIE_DESPAWN_DISTANCE: 56, // [NEW] 이보다 멀어진 좀비는 플레이어 근처로 다시 나타난다 (청크가 정리되는 거리쯤)
+  ZOMBIE_STOP_DISTANCE: 0.5, // [NEW] 플레이어와 이 거리(블록)까지 오면 더 다가오지 않는다 (몸이 겹치지 않게)
 };
 
 // ===== 3. 게임 상태 (바뀌는 값은 여기에 모은다) =====
@@ -59,7 +69,7 @@ const state = {
   selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (숫자키 1~4로 고른다)
   selectedSlot: 0,                        // 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
-  resetAskedAt: -Infinity,                // [NEW] R을 처음 누른 시각(초). 두 번째 누름이 이 시간 안이면 초기화한다
+  resetAskedAt: -Infinity,                // R을 처음 누른 시각(초). 두 번째 누름이 이 시간 안이면 초기화한다
 };
 
 // ===== 4. 화면 준비 =====
@@ -67,18 +77,18 @@ const container = document.getElementById('game-container'); // 3D 화면을 넣
 const startScreen = document.getElementById('start-screen');   // 시작 안내 화면입니다.
 const inventoryBar = document.getElementById('inventory-bar'); // 아래쪽 인벤토리 줄입니다. (HTML id와 철자를 맞춤)
 const inventorySlots = inventoryBar.querySelectorAll('.inventory-slot'); // 인벤토리 칸 4개입니다.
-const gameMessage = document.getElementById('game-message');    // [NEW] 화면 위쪽에 잠깐 뜨는 안내 글입니다.
-let messageTimer = null;                                       // [NEW] 안내 글을 숨기는 타이머 번호입니다. (새 글이 오면 취소)
+const gameMessage = document.getElementById('game-message');    // 화면 위쪽에 잠깐 뜨는 안내 글입니다.
+let messageTimer = null;                                       // 안내 글을 숨기는 타이머 번호입니다. (새 글이 오면 취소)
 
 /**
- * [NEW] 화면 위쪽에 안내 글을 잠깐 보여 준다.
+ * 화면 위쪽에 안내 글을 잠깐 보여 준다.
  * @param {string} text - 보여 줄 글
  */
 function showMessage(text) {
-  gameMessage.textContent = text;                              // [NEW] 글을 바꾸고
-  gameMessage.classList.add('is-showing');                     // [NEW] 보이게 합니다.
-  clearTimeout(messageTimer);                                  // [NEW] 앞 글의 숨기기 예약은 취소합니다.
-  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), CONFIG.MESSAGE_SECONDS * 1000); // [NEW] 정한 시간 뒤에 숨깁니다.
+  gameMessage.textContent = text;                              // 글을 바꾸고
+  gameMessage.classList.add('is-showing');                     // 보이게 합니다.
+  clearTimeout(messageTimer);                                  // 앞 글의 숨기기 예약은 취소합니다.
+  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), CONFIG.MESSAGE_SECONDS * 1000); // 정한 시간 뒤에 숨깁니다.
 }
 const selectedBlockName = document.getElementById('selected-block-name'); // 고른 블록 이름을 잠깐 보여 주는 글자입니다.
 
@@ -96,10 +106,10 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));   // 고해상도 
 renderer.setSize(window.innerWidth, window.innerHeight);       // 창 크기만큼 그립니다.
 container.appendChild(renderer.domElement);                     // 그림판(canvas)을 화면에 붙입니다.
 
-// 빛: 하늘·땅에서 오는 은은한 빛 + 해처럼 한 방향에서 오는 빛
-const skyLight = new THREE.HemisphereLight(0xffffff, 0x5a6b4a, 0.9); // 위는 흰빛, 아래는 풀빛이 섞인 반사광입니다.
+// 빛: 하늘·땅에서 오는 은은한 빛 + 달처럼 한 방향에서 오는 빛 (밤 분위기)
+const skyLight = new THREE.HemisphereLight(0xc4d0ff, 0x3a4636, CONFIG.SKY_LIGHT_INTENSITY); // [NEW] 위는 푸르스름한 밤빛, 아래는 어두운 풀빛 반사광입니다.
 scene.add(skyLight);                                                 // 무대에 넣습니다.
-const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);          // 햇빛처럼 한 방향에서 오는 빛입니다.
+const sunLight = new THREE.DirectionalLight(0xdfe6ff, CONFIG.MOON_LIGHT_INTENSITY); // [NEW] 살짝 푸른 달빛입니다. (이름은 한 방향 빛이라 그대로 둠)
 sunLight.position.set(50, 100, 30);                                  // 오른쪽 위에서 비춥니다.
 scene.add(sunLight);                                                 // 무대에 넣습니다.
 
@@ -113,6 +123,7 @@ const BLOCK_TYPES = [
   { key: 'stone', color: 0x8a8a8a, faces: { top: 'stone', side: 'stone', bottom: 'stone' } },          // 3: 돌
   { key: 'wood',  color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' } }, // 4: 나무 (위아래는 나이테, 옆은 나무껍질)
   { key: 'brick', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' } },          // 5: 벽돌
+  { key: 'snow',  color: 0xeef4fa, faces: { top: 'snow', side: 'snow-side', bottom: 'dirt' } },         // [NEW] 6: 눈 (산꼭대기 맨 위)
 ];
 const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -126,6 +137,8 @@ const TEXTURE_TILES = [
   { name: 'wood-side',  fallbackColor: '#7a5530' }, // 나무 옆면
   { name: 'wood-top',   fallbackColor: '#b08856' }, // 나무 윗면(나이테)
   { name: 'brick',      fallbackColor: '#a84834' }, // 벽돌
+  { name: 'snow',       fallbackColor: '#eef4fa' }, // [NEW] 눈 윗면
+  { name: 'snow-side',  fallbackColor: '#c9d4dc' }, // [NEW] 눈 옆면(위는 눈, 아래는 흙)
 ];
 const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.
@@ -227,8 +240,9 @@ function getTerrainHeight(x, z) {
 function getGeneratedBlock(x, y, z) {
   const height = getTerrainHeight(x, z);              // 이 기둥의 땅 높이입니다.
   if (y > height) return BLOCK_ID.air;                // 땅보다 위는 공기입니다.
-  if (y === height) return BLOCK_ID.grass;            // 맨 위는 잔디입니다.
-  return BLOCK_ID.dirt;                               // 그 아래는 흙입니다.
+  if (y === height) return height >= CONFIG.SNOW_HEIGHT ? BLOCK_ID.snow : BLOCK_ID.grass; // [NEW] 맨 위는 높은 산이면 눈, 아니면 잔디입니다.
+  if (y > height - 1 - CONFIG.DIRT_DEPTH) return BLOCK_ID.dirt; // [NEW] 그 아래 몇 칸은 흙입니다.
+  return BLOCK_ID.stone;                              // [NEW] 더 깊은 땅속은 돌입니다.
 }
 
 // ===== 7. 세계(청크) 데이터 =====
@@ -506,79 +520,79 @@ scene.add(targetOutline);                                    // 무대에 넣습
  * @param {number} blockId - 바꿀 블록 번호 (0이면 지우기)
  * @returns {boolean} 바꿨으면 true
  */
-// ===== [NEW] 저장·불러오기 (localStorage) =====
+// ===== 저장·불러오기 (localStorage) =====
 // 세계 전체가 아니라 "사람이 바꾼 블록"만 저장합니다. 나머지는 시드로 언제든 똑같이 다시 만들 수 있기 때문입니다.
-let saveTimer = null; // [NEW] 저장 예약 타이머 번호입니다.
+let saveTimer = null; // 저장 예약 타이머 번호입니다.
 
 /**
- * [NEW] 바꾼 블록을 localStorage에 저장한다. 모양: [[x, y, z, 블록번호], ...]
+ * 바꾼 블록을 localStorage에 저장한다. 모양: [[x, y, z, 블록번호], ...]
  */
 function saveChangedBlocks() {
-  saveTimer = null;                                             // [NEW] 예약이 끝났습니다.
-  const list = [];                                              // [NEW] 저장할 목록입니다.
-  changedBlocks.forEach((blockId, key) => list.push([...key.split(',').map(Number), blockId])); // [NEW] "x,y,z" → [x, y, z, 번호]
-  try {                                                         // [NEW] 저장 공간이 꽉 찼거나 막혀 있어도 게임은 계속되게 합니다.
-    if (list.length === 0) localStorage.removeItem(CONFIG.STORAGE_KEY);     // [NEW] 바꾼 게 없으면 저장 칸을 비웁니다.
-    else localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(list));    // [NEW] 글자(JSON)로 바꿔 저장합니다.
-  } catch (error) {                                             // [NEW] 저장에 실패하면
-    console.warn('블록을 저장하지 못했어요:', error);            // [NEW] 이유만 남깁니다.
+  saveTimer = null;                                             // 예약이 끝났습니다.
+  const list = [];                                              // 저장할 목록입니다.
+  changedBlocks.forEach((blockId, key) => list.push([...key.split(',').map(Number), blockId])); // "x,y,z" → [x, y, z, 번호]
+  try {                                                         // 저장 공간이 꽉 찼거나 막혀 있어도 게임은 계속되게 합니다.
+    if (list.length === 0) localStorage.removeItem(CONFIG.STORAGE_KEY);     // 바꾼 게 없으면 저장 칸을 비웁니다.
+    else localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(list));    // 글자(JSON)로 바꿔 저장합니다.
+  } catch (error) {                                             // 저장에 실패하면
+    console.warn('블록을 저장하지 못했어요:', error);            // 이유만 남깁니다.
   }
 }
 
 /**
- * [NEW] 저장을 조금 뒤로 예약한다. 연달아 블록을 바꾸면 마지막에 한 번만 저장된다.
+ * 저장을 조금 뒤로 예약한다. 연달아 블록을 바꾸면 마지막에 한 번만 저장된다.
  */
 function scheduleSave() {
-  clearTimeout(saveTimer);                                      // [NEW] 앞 예약은 취소하고
-  saveTimer = setTimeout(saveChangedBlocks, CONFIG.SAVE_DELAY * 1000); // [NEW] 새로 예약합니다.
+  clearTimeout(saveTimer);                                      // 앞 예약은 취소하고
+  saveTimer = setTimeout(saveChangedBlocks, CONFIG.SAVE_DELAY * 1000); // 새로 예약합니다.
 }
 
 /**
- * [NEW] 저장해 둔 바꾼 블록을 불러온다. 망가진 값이 있어도 게임이 멈추지 않게 확인하며 읽는다.
+ * 저장해 둔 바꾼 블록을 불러온다. 망가진 값이 있어도 게임이 멈추지 않게 확인하며 읽는다.
  * @returns {number} 불러온 블록 수
  */
 function loadChangedBlocks() {
-  try {                                                         // [NEW] JSON이 깨졌거나 저장소를 못 쓰면 catch로 갑니다.
-    const saved = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || '[]'); // [NEW] 없으면 빈 목록입니다.
-    if (!Array.isArray(saved)) return 0;                        // [NEW] 목록 모양이 아니면 무시합니다.
-    saved.forEach((item) => {                                   // [NEW] 하나씩 확인하며 넣습니다.
-      if (!Array.isArray(item) || item.length !== 4 || !item.every(Number.isInteger)) return; // [NEW] 정수 4개가 아니면 건너뜁니다.
-      const [x, y, z, blockId] = item;                          // [NEW] 좌표와 블록 번호입니다.
-      if (y < 0 || y >= CONFIG.WORLD_HEIGHT || blockId < 0 || blockId >= BLOCK_TYPES.length) return; // [NEW] 범위를 벗어난 값은 건너뜁니다.
-      changedBlocks.set(toBlockKey(x, y, z), blockId);          // [NEW] 바꾼 블록 목록에 넣습니다.
+  try {                                                         // JSON이 깨졌거나 저장소를 못 쓰면 catch로 갑니다.
+    const saved = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || '[]'); // 없으면 빈 목록입니다.
+    if (!Array.isArray(saved)) return 0;                        // 목록 모양이 아니면 무시합니다.
+    saved.forEach((item) => {                                   // 하나씩 확인하며 넣습니다.
+      if (!Array.isArray(item) || item.length !== 4 || !item.every(Number.isInteger)) return; // 정수 4개가 아니면 건너뜁니다.
+      const [x, y, z, blockId] = item;                          // 좌표와 블록 번호입니다.
+      if (y < 0 || y >= CONFIG.WORLD_HEIGHT || blockId < 0 || blockId >= BLOCK_TYPES.length) return; // 범위를 벗어난 값은 건너뜁니다.
+      changedBlocks.set(toBlockKey(x, y, z), blockId);          // 바꾼 블록 목록에 넣습니다.
     });
-  } catch (error) {                                             // [NEW] 읽기에 실패하면
-    console.warn('저장된 블록을 불러오지 못해 새 세계로 시작해요:', error); // [NEW] 이유만 남기고 새로 시작합니다.
-    changedBlocks.clear();                                      // [NEW] 반쯤 읽은 값은 비웁니다.
+  } catch (error) {                                             // 읽기에 실패하면
+    console.warn('저장된 블록을 불러오지 못해 새 세계로 시작해요:', error); // 이유만 남기고 새로 시작합니다.
+    changedBlocks.clear();                                      // 반쯤 읽은 값은 비웁니다.
   }
-  return changedBlocks.size;                                    // [NEW] 불러온 수를 알려 줍니다.
+  return changedBlocks.size;                                    // 불러온 수를 알려 줍니다.
 }
 
 /**
- * [NEW] 세계를 처음 상태로 되돌린다. (R 두 번) 바꾼 블록과 저장을 지우고 청크를 새로 만든다.
+ * 세계를 처음 상태로 되돌린다. (R 두 번) 바꾼 블록과 저장을 지우고 청크를 새로 만든다.
  */
 function resetWorld() {
-  clearTimeout(saveTimer);                                      // [NEW] 남은 저장 예약을 취소합니다.
-  changedBlocks.clear();                                        // [NEW] 바꾼 블록을 모두 잊고
-  saveChangedBlocks();                                          // [NEW] 저장 칸도 비웁니다.
-  [...chunks.values()].forEach(removeChunk);                    // [NEW] 지금 청크를 모두 정리합니다. (복사본으로 돌려야 지우면서 돌아도 안전)
-  placePlayerAtSpawn();                                         // [NEW] 시작 위치로 돌아갑니다.
-  updateChunks(9);                                              // [NEW] 주변 청크를 원래 지형으로 다시 만듭니다.
-  showMessage('세계를 처음 상태로 되돌렸어요');                  // [NEW] 알려 줍니다.
+  clearTimeout(saveTimer);                                      // 남은 저장 예약을 취소합니다.
+  changedBlocks.clear();                                        // 바꾼 블록을 모두 잊고
+  saveChangedBlocks();                                          // 저장 칸도 비웁니다.
+  [...chunks.values()].forEach(removeChunk);                    // 지금 청크를 모두 정리합니다. (복사본으로 돌려야 지우면서 돌아도 안전)
+  placePlayerAtSpawn();                                         // 시작 위치로 돌아갑니다.
+  updateChunks(9);                                              // 주변 청크를 원래 지형으로 다시 만듭니다.
+  showMessage('세계를 처음 상태로 되돌렸어요');                  // 알려 줍니다.
 }
 
 /**
- * [NEW] R을 누르면 한 번은 확인 안내만, 정한 시간 안에 한 번 더 누르면 초기화한다.
+ * R을 누르면 한 번은 확인 안내만, 정한 시간 안에 한 번 더 누르면 초기화한다.
  */
 function handleResetKey() {
-  const now = clock.elapsedTime;                                // [NEW] 게임 시작 후 지난 시간(초)입니다.
-  if (now - state.resetAskedAt <= CONFIG.RESET_CONFIRM_SECONDS) { // [NEW] 조금 전에 한 번 눌렀으면
-    state.resetAskedAt = -Infinity;                             // [NEW] 확인 상태를 풀고
-    resetWorld();                                               // [NEW] 초기화합니다.
-    return;                                                     // [NEW]
+  const now = clock.elapsedTime;                                // 게임 시작 후 지난 시간(초)입니다.
+  if (now - state.resetAskedAt <= CONFIG.RESET_CONFIRM_SECONDS) { // 조금 전에 한 번 눌렀으면
+    state.resetAskedAt = -Infinity;                             // 확인 상태를 풀고
+    resetWorld();                                               // 초기화합니다.
+    return;                                                     //
   }
-  state.resetAskedAt = now;                                     // [NEW] 처음 누른 시각을 기억하고
-  showMessage('R을 한 번 더 누르면 바꾼 블록이 모두 사라져요');   // [NEW] 한 번 더 누르라고 알려 줍니다.
+  state.resetAskedAt = now;                                     // 처음 누른 시각을 기억하고
+  showMessage('R을 한 번 더 누르면 바꾼 블록이 모두 사라져요');   // 한 번 더 누르라고 알려 줍니다.
 }
 
 function setBlock(x, y, z, blockId) {
@@ -590,7 +604,7 @@ function setBlock(x, y, z, blockId) {
   const blockKey = toBlockKey(x, y, z);                         // 바꾼 자리의 키입니다.
   if (blockId === getGeneratedBlock(x, y, z)) changedBlocks.delete(blockKey); // 원래 지형과 같아졌으면 기억할 필요가 없습니다.
   else changedBlocks.set(blockKey, blockId);                    // 다르면 바꾼 블록으로 기억합니다.
-  scheduleSave();                                               // [NEW] 조금 뒤에 저장합니다.
+  scheduleSave();                                               // 조금 뒤에 저장합니다.
   const touchedKeys = new Set();                                // 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
     for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
@@ -637,59 +651,59 @@ function isInsidePlayer(x, y, z) {
 function breakTargetBlock() {
   const target = state.target;                                  // 지금 조준한 블록입니다.
   if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
-  const brokenId = getBlock(target.x, target.y, target.z);      // [NEW] 부수기 전에 무슨 블록이었는지 기억합니다. (조각 색)
-  if (!setBlock(target.x, target.y, target.z, BLOCK_ID.air)) return; // 공기로 바꿔 지웁니다. [NEW] 못 바꿨으면 조각도 안 튑니다.
-  spawnBreakParticles(target.x, target.y, target.z, brokenId);  // [NEW] 부순 자리에서 조각을 튀게 합니다.
+  const brokenId = getBlock(target.x, target.y, target.z);      // 부수기 전에 무슨 블록이었는지 기억합니다. (조각 색)
+  if (!setBlock(target.x, target.y, target.z, BLOCK_ID.air)) return; // 공기로 바꿔 지웁니다. 못 바꿨으면 조각도 안 튑니다.
+  spawnBreakParticles(target.x, target.y, target.z, brokenId);  // 부순 자리에서 조각을 튀게 합니다.
 }
 
-// ===== [NEW] 부서지는 조각(파티클) =====
-const particles = [];                                           // [NEW] 지금 날아다니는 조각 목록입니다.
+// ===== 부서지는 조각(파티클) =====
+const particles = [];                                           // 지금 날아다니는 조각 목록입니다.
 // PERF: 조각 모양(상자)은 하나를 만들어 모든 조각이 같이 씁니다. 계속 쓰므로 지우지(dispose) 않습니다.
-const particleGeometry = new THREE.BoxGeometry(CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE); // [NEW] 작은 상자 모양입니다.
+const particleGeometry = new THREE.BoxGeometry(CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE); // 작은 상자 모양입니다.
 
 /**
- * [NEW] 부순 블록 자리에서 블록 색 조각을 여러 개 튀게 한다.
+ * 부순 블록 자리에서 블록 색 조각을 여러 개 튀게 한다.
  * @param {number} x - 부순 블록 x
  * @param {number} y - 부순 블록 y
  * @param {number} z - 부순 블록 z
  * @param {number} blockId - 부순 블록 번호 (색을 정한다)
  */
 function spawnBreakParticles(x, y, z, blockId) {
-  const baseColor = new THREE.Color(BLOCK_TYPES[blockId].color ?? 0xffffff); // [NEW] 블록의 대표 색입니다.
-  for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {             // [NEW] 정한 개수만큼
-    const color = baseColor.clone().multiplyScalar(0.75 + Math.random() * 0.4); // [NEW] 조각마다 밝기를 조금씩 다르게 해서 자연스럽게
-    const material = new THREE.MeshLambertMaterial({ color });  // [NEW] 조각 재질입니다. (조각이 사라질 때 같이 지웁니다)
-    const mesh = new THREE.Mesh(particleGeometry, material);    // [NEW] 조각 하나입니다.
-    mesh.position.set(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6); // [NEW] 블록 안 아무 곳에서 시작합니다.
-    const velocity = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 + 0.4, Math.random() - 0.5); // [NEW] 사방으로, 주로 위로
-    velocity.multiplyScalar(CONFIG.PARTICLE_SPEED);             // [NEW] 정한 빠르기로 튑니다.
-    scene.add(mesh);                                            // [NEW] 무대에 넣습니다.
-    particles.push({ mesh, velocity, age: 0 });                 // [NEW] 목록에 넣어 매 프레임 움직입니다.
+  const baseColor = new THREE.Color(BLOCK_TYPES[blockId].color ?? 0xffffff); // 블록의 대표 색입니다.
+  for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {             // 정한 개수만큼
+    const color = baseColor.clone().multiplyScalar(0.75 + Math.random() * 0.4); // 조각마다 밝기를 조금씩 다르게 해서 자연스럽게
+    const material = new THREE.MeshLambertMaterial({ color });  // 조각 재질입니다. (조각이 사라질 때 같이 지웁니다)
+    const mesh = new THREE.Mesh(particleGeometry, material);    // 조각 하나입니다.
+    mesh.position.set(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6); // 블록 안 아무 곳에서 시작합니다.
+    const velocity = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 + 0.4, Math.random() - 0.5); // 사방으로, 주로 위로
+    velocity.multiplyScalar(CONFIG.PARTICLE_SPEED);             // 정한 빠르기로 튑니다.
+    scene.add(mesh);                                            // 무대에 넣습니다.
+    particles.push({ mesh, velocity, age: 0 });                 // 목록에 넣어 매 프레임 움직입니다.
   }
 }
 
 /**
- * [NEW] 조각을 움직이고(중력·바닥), 수명이 다하면 무대에서 빼고 메모리를 푼다.
+ * 조각을 움직이고(중력·바닥), 수명이 다하면 무대에서 빼고 메모리를 푼다.
  * @param {number} dt - 흐른 시간(초)
  */
 function updateParticles(dt) {
-  for (let i = particles.length - 1; i >= 0; i--) {             // [NEW] 뒤에서부터 돌아야 지우면서 돌아도 순서가 꼬이지 않습니다.
-    const particle = particles[i];                              // [NEW] 조각 하나입니다.
-    particle.age += dt;                                         // [NEW] 나이를 먹습니다.
-    if (particle.age >= CONFIG.PARTICLE_LIFETIME) {             // [NEW] 수명이 다했으면
-      scene.remove(particle.mesh);                              // [NEW] 무대에서 빼고
-      particle.mesh.material.dispose();                         // [NEW] 재질 메모리를 풉니다. (모양은 같이 쓰므로 그대로)
-      particles.splice(i, 1);                                   // [NEW] 목록에서 지웁니다.
-      continue;                                                 // [NEW] 다음 조각으로
+  for (let i = particles.length - 1; i >= 0; i--) {             // 뒤에서부터 돌아야 지우면서 돌아도 순서가 꼬이지 않습니다.
+    const particle = particles[i];                              // 조각 하나입니다.
+    particle.age += dt;                                         // 나이를 먹습니다.
+    if (particle.age >= CONFIG.PARTICLE_LIFETIME) {             // 수명이 다했으면
+      scene.remove(particle.mesh);                              // 무대에서 빼고
+      particle.mesh.material.dispose();                         // 재질 메모리를 풉니다. (모양은 같이 쓰므로 그대로)
+      particles.splice(i, 1);                                   // 목록에서 지웁니다.
+      continue;                                                 // 다음 조각으로
     }
-    particle.velocity.y -= CONFIG.GRAVITY * dt;                 // [NEW] 중력으로 아래로 빨라집니다.
-    particle.mesh.position.addScaledVector(particle.velocity, dt); // [NEW] 속도 × 시간만큼 움직입니다.
-    const { x, y, z } = particle.mesh.position;                 // [NEW] 지금 위치입니다.
-    if (getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)) !== BLOCK_ID.air) { // [NEW] 바닥 블록에 닿았으면
-      particle.mesh.position.y = Math.floor(y - CONFIG.PARTICLE_SIZE / 2) + 1 + CONFIG.PARTICLE_SIZE / 2; // [NEW] 바닥 위에 올려놓고
-      particle.velocity.set(particle.velocity.x * 0.5, 0, particle.velocity.z * 0.5); // [NEW] 멈추듯 느려집니다.
+    particle.velocity.y -= CONFIG.GRAVITY * dt;                 // 중력으로 아래로 빨라집니다.
+    particle.mesh.position.addScaledVector(particle.velocity, dt); // 속도 × 시간만큼 움직입니다.
+    const { x, y, z } = particle.mesh.position;                 // 지금 위치입니다.
+    if (getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)) !== BLOCK_ID.air) { // 바닥 블록에 닿았으면
+      particle.mesh.position.y = Math.floor(y - CONFIG.PARTICLE_SIZE / 2) + 1 + CONFIG.PARTICLE_SIZE / 2; // 바닥 위에 올려놓고
+      particle.velocity.set(particle.velocity.x * 0.5, 0, particle.velocity.z * 0.5); // 멈추듯 느려집니다.
     }
-    particle.mesh.scale.setScalar(1 - particle.age / CONFIG.PARTICLE_LIFETIME); // [NEW] 점점 작아지며 사라집니다.
+    particle.mesh.scale.setScalar(1 - particle.age / CONFIG.PARTICLE_LIFETIME); // 점점 작아지며 사라집니다.
   }
 }
 
@@ -817,7 +831,7 @@ function handleKeyDown(event) {
   state.pressedKeys.add(event.code); // event.code는 자판 위치 이름입니다. (한/영 상태와 상관없이 'KeyW')
   const slotNumber = Number(event.code.replace('Digit', ''));   // 'Digit1' → 1 (숫자키가 아니면 NaN)
   if (slotNumber >= 1 && slotNumber <= CONFIG.INVENTORY_BLOCKS.length) selectInventorySlot(slotNumber - 1); // 숫자키 1~4로 칸을 고릅니다.
-  if (event.code === 'KeyR' && state.isPlaying && !event.repeat) handleResetKey(); // [NEW] R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
+  if (event.code === 'KeyR' && state.isPlaying && !event.repeat) handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
 }
 
 /**
@@ -846,7 +860,7 @@ document.addEventListener('keydown', handleKeyDown);                      // 키
 document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
 document.addEventListener('wheel', handleWheel);                          // 마우스 휠로 칸을 바꿉니다.
 window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
-window.addEventListener('pagehide', () => { if (saveTimer) saveChangedBlocks(); }); // [NEW] 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
+window.addEventListener('pagehide', () => { if (saveTimer) saveChangedBlocks(); }); // 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
 
 // ===== 11. 갱신 (매 프레임 상태를 바꾼다) =====
 /**
@@ -962,6 +976,131 @@ function updatePlayer(dt) {
   if (state.position.y < CONFIG.FALL_LIMIT_Y) placePlayerAtSpawn(); // 세계 밖으로 떨어지면 시작 위치로 돌아갑니다.
 }
 
+// ===== [NEW] 좀비 =====
+// 상자 몇 개로 만든 단순한 사람 모양입니다. (다른 게임의 캐릭터 그림을 쓰지 않고 색만 직접 정함)
+// PERF: 모양(geometry)과 재질(material)은 한 번만 만들어 모든 좀비가 같이 씁니다. 좀비는 지우지 않고 자리만 옮기므로 dispose도 필요 없습니다.
+const ZOMBIE_LOOK = {                                                          // [NEW] 좀비 몸 부분별 크기와 색입니다.
+  skin: new THREE.MeshLambertMaterial({ color: 0x7d9a6a }),                    // [NEW] 잿빛 도는 초록 피부
+  shirt: new THREE.MeshLambertMaterial({ color: 0x6b4f3a }),                   // [NEW] 낡은 갈색 웃옷
+  pants: new THREE.MeshLambertMaterial({ color: 0x3b3f4a }),                   // [NEW] 짙은 회색 바지
+  eye: new THREE.MeshBasicMaterial({ color: 0xffd23a }),                       // [NEW] 밤에도 보이게 빛나는 노란 눈 (빛 영향을 안 받는 재질)
+  head: new THREE.BoxGeometry(0.5, 0.5, 0.5),                                  // [NEW] 머리 상자
+  body: new THREE.BoxGeometry(0.5, 0.7, 0.28),                                 // [NEW] 몸통 상자
+  limb: new THREE.BoxGeometry(0.22, 0.7, 0.22),                                // [NEW] 팔·다리 상자 (같은 모양을 같이 씀)
+  eyeBox: new THREE.BoxGeometry(0.1, 0.07, 0.02),                              // [NEW] 눈 상자
+};
+
+/**
+ * [NEW] 팔·다리처럼 위쪽 끝(어깨·엉덩이)을 축으로 흔들리는 부분을 만든다.
+ * @param {THREE.Material} material - 색(재질)
+ * @param {number} x - 축의 좌우 위치
+ * @param {number} y - 축의 높이
+ * @returns {THREE.Group} 돌리면 위쪽 끝을 중심으로 흔들리는 묶음
+ */
+function createSwingingLimb(material, x, y) {
+  const pivot = new THREE.Group();                                             // [NEW] 돌리는 축(어깨·엉덩이)입니다.
+  pivot.position.set(x, y, 0);                                                 // [NEW] 축 위치입니다.
+  const limb = new THREE.Mesh(ZOMBIE_LOOK.limb, material);                     // [NEW] 팔·다리 상자입니다.
+  limb.position.y = -0.35;                                                     // [NEW] 축 아래로 늘어뜨립니다. (길이 0.7의 절반)
+  pivot.add(limb);                                                             // [NEW] 축에 붙입니다.
+  return pivot;                                                                // [NEW] 만든 묶음을 돌려줍니다.
+}
+
+/**
+ * [NEW] 좀비 한 마리를 만든다. (모양 + 물리용 몸 정보)
+ * @returns {object} 좀비 { group, position, velocityY, isOnGround, width, height, walkTime, legs, arms }
+ */
+function createZombie() {
+  const group = new THREE.Group();                                             // [NEW] 좀비 전체를 묶는 그룹입니다. (발 위치가 원점)
+  const leftLeg = createSwingingLimb(ZOMBIE_LOOK.pants, -0.13, 0.7);           // [NEW] 왼다리
+  const rightLeg = createSwingingLimb(ZOMBIE_LOOK.pants, 0.13, 0.7);           // [NEW] 오른다리
+  const body = new THREE.Mesh(ZOMBIE_LOOK.body, ZOMBIE_LOOK.shirt);            // [NEW] 몸통
+  body.position.y = 1.05;                                                      // [NEW] 다리 위에 올립니다.
+  const head = new THREE.Mesh(ZOMBIE_LOOK.head, ZOMBIE_LOOK.skin);             // [NEW] 머리
+  head.position.y = 1.65;                                                      // [NEW] 몸통 위에 올립니다. (키 약 1.9)
+  const leftArm = createSwingingLimb(ZOMBIE_LOOK.skin, -0.36, 1.35);          // [NEW] 왼팔 (피부색: 소매 없는 팔)
+  const rightArm = createSwingingLimb(ZOMBIE_LOOK.skin, 0.36, 1.35);          // [NEW] 오른팔
+  [-0.11, 0.11].forEach((eyeX) => {                                            // [NEW] 눈 두 개
+    const eye = new THREE.Mesh(ZOMBIE_LOOK.eyeBox, ZOMBIE_LOOK.eye);           // [NEW] 눈 상자
+    eye.position.set(eyeX, 1.7, 0.26);                                         // [NEW] 머리 앞면(+z)에 붙입니다.
+    group.add(eye);                                                            // [NEW] 그룹에 넣습니다.
+  });
+  group.add(leftLeg, rightLeg, body, head, leftArm, rightArm);                 // [NEW] 부분을 모두 묶습니다.
+  scene.add(group);                                                            // [NEW] 무대에 넣습니다.
+  return {                                                                     // [NEW] 물리 계산에 쓰는 몸 정보도 함께 돌려줍니다.
+    group, position: group.position, velocityY: 0, isOnGround: false,          // [NEW] position은 그룹 위치를 그대로 씁니다. (따로 맞출 필요 없음)
+    width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT,                  // [NEW] 충돌 크기는 플레이어와 같습니다.
+    walkTime: 0, legs: [leftLeg, rightLeg], arms: [leftArm, rightArm],         // [NEW] 걷는 동작용 값입니다.
+  };
+}
+
+/**
+ * [NEW] (x, z) 기둥에서 가장 위 블록 바로 위 높이를 찾는다. (사람이 쌓은 블록도 반영)
+ * @returns {number} 서 있을 수 있는 높이(발 위치)
+ */
+function findSurfaceY(x, z) {
+  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                         // [NEW] 위에서부터 내려오며
+    if (getBlock(x, y, z) !== BLOCK_ID.air) return y + 1;                     // [NEW] 처음 만나는 블록 바로 위입니다.
+  }
+  return 0;                                                                    // [NEW] 블록이 없으면 바닥입니다.
+}
+
+/**
+ * [NEW] 좀비를 플레이어 주변 아무 곳(정한 거리 사이)의 땅 위에 놓는다.
+ * @param {object} zombie - 옮길 좀비
+ */
+function placeZombieNearPlayer(zombie) {
+  const angle = Math.random() * Math.PI * 2;                                   // [NEW] 아무 방향
+  const distance = CONFIG.ZOMBIE_SPAWN_MIN + Math.random() * (CONFIG.ZOMBIE_SPAWN_MAX - CONFIG.ZOMBIE_SPAWN_MIN); // [NEW] 정한 거리 사이 아무 거리
+  const x = Math.floor(state.position.x + Math.sin(angle) * distance);        // [NEW] 그 방향·거리의 블록 x
+  const z = Math.floor(state.position.z + Math.cos(angle) * distance);        // [NEW] 블록 z
+  zombie.position.set(x + 0.5, findSurfaceY(x, z), z + 0.5);                   // [NEW] 그 칸 가운데, 땅 위에 세웁니다.
+  zombie.velocityY = 0;                                                        // [NEW] 떨어지던 속도를 없앱니다.
+}
+
+const zombies = [];                                                            // [NEW] 좀비 목록입니다.
+
+/**
+ * [NEW] 정한 수만큼 좀비를 만들어 플레이어 주변에 놓는다.
+ */
+function spawnZombies() {
+  for (let i = 0; i < CONFIG.ZOMBIE_COUNT; i++) {                              // [NEW] 정한 수만큼
+    const zombie = createZombie();                                             // [NEW] 만들고
+    placeZombieNearPlayer(zombie);                                             // [NEW] 주변에 놓은 뒤
+    zombies.push(zombie);                                                      // [NEW] 목록에 넣습니다.
+  }
+}
+
+/**
+ * [NEW] 좀비가 플레이어를 향해 걸어오게 한다. (중력·충돌은 플레이어와 같은 함수)
+ * @param {number} dt - 흐른 시간(초)
+ */
+function updateZombies(dt) {
+  if (!state.isPlaying) return;                                                // [NEW] 멈춘 동안에는 좀비도 멈춥니다.
+  zombies.forEach((zombie) => {                                                // [NEW] 좀비마다
+    const toPlayer = new THREE.Vector3(state.position.x - zombie.position.x, 0, state.position.z - zombie.position.z); // [NEW] 플레이어 쪽 수평 방향입니다.
+    const distance = toPlayer.length();                                        // [NEW] 플레이어까지 수평 거리입니다.
+    if (distance > CONFIG.ZOMBIE_DESPAWN_DISTANCE || zombie.position.y < CONFIG.FALL_LIMIT_Y) { // [NEW] 너무 멀어졌거나 세계 밖으로 떨어졌으면
+      placeZombieNearPlayer(zombie);                                           // [NEW] 플레이어 근처로 다시 데려옵니다.
+      return;                                                                  // [NEW] 이번 프레임은 여기까지입니다.
+    }
+    if (isBodyBlocked(zombie.position, zombie.width, zombie.height)) zombie.position.y = Math.floor(zombie.position.y) + 1; // [NEW] 누가 좀비 몸 안에 블록을 놓았으면 위로 빼 줍니다. (끼임 방지)
+    const isMoving = distance > CONFIG.ZOMBIE_STOP_DISTANCE;                   // [NEW] 아직 멀면 걸어옵니다.
+    const move = isMoving ? toPlayer.normalize().multiplyScalar(CONFIG.ZOMBIE_SPEED * dt) : new THREE.Vector3(); // [NEW] 이번 프레임 이동 거리입니다.
+    const before = zombie.position.clone();                                    // [NEW] 움직이기 전 위치입니다. (막혔는지 보려고)
+    moveBodyWithPhysics(zombie, move, dt);                                     // [NEW] 중력·충돌을 적용해 움직입니다.
+    const moved = Math.hypot(zombie.position.x - before.x, zombie.position.z - before.z); // [NEW] 실제로 수평으로 움직인 거리입니다.
+    if (isMoving && zombie.isOnGround && moved < move.length() * 0.5) zombie.velocityY = CONFIG.JUMP_POWER; // [NEW] 벽에 막혔으면 점프합니다. (1칸 턱은 넘어옴)
+    if (isMoving) zombie.group.rotation.y = Math.atan2(move.x, move.z);        // [NEW] 걷는 방향을 바라봅니다. (모델 앞이 +z)
+    zombie.walkTime += isMoving ? dt : 0;                                      // [NEW] 걷는 동안만 동작 시간이 흐릅니다.
+    const swing = isMoving ? Math.sin(zombie.walkTime * 8) * 0.6 : 0;         // [NEW] 다리를 앞뒤로 흔드는 각도입니다.
+    zombie.legs[0].rotation.x = swing;                                         // [NEW] 왼다리
+    zombie.legs[1].rotation.x = -swing;                                        // [NEW] 오른다리는 반대로
+    zombie.arms[0].rotation.x = -Math.PI / 2.3 + swing * 0.15;                 // [NEW] 팔은 앞으로 내민 자세에서 조금씩 흔들립니다.
+    zombie.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15;                 // [NEW] 반대 팔은 반대로
+  });
+}
+
 /**
  * 카메라를 플레이어 눈 위치와 시야 각도에 맞춘다.
  */
@@ -982,16 +1121,18 @@ function gameLoop() {
   updateCamera();                                       // 갱신: 카메라를 맞춥니다.
   updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
   updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
-  updateParticles(dt);                                  // [NEW] 갱신: 부서진 조각을 움직이고 정리합니다.
+  updateParticles(dt);                                  // 갱신: 부서진 조각을 움직이고 정리합니다.
+  updateZombies(dt);                                    // [NEW] 갱신: 좀비가 다가옵니다.
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
 }
 
 // ===== 13. 시작 =====
 loadBlockTextures();                    // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
-const loadedCount = loadChangedBlocks(); // [NEW] 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
+const loadedCount = loadChangedBlocks(); // 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
 updateChunks(9);                        // 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
+spawnZombies();                         // [NEW] 좀비를 주변에 풀어 놓습니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
-if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // [NEW] 이어서 하는 중이라고 알려 줍니다.
+if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // 이어서 하는 중이라고 알려 줍니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, changedBlocks, particles, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // [NEW] 조각 목록(particles)도 열어 둡니다.
+window.game = { state, CONFIG, chunks, changedBlocks, particles, zombies, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // [NEW] 좀비 목록(zombies)도 열어 둡니다.
