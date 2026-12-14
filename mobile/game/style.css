@@ -1,0 +1,24 @@
+/**
+ * style.css
+ * 역할: 게임 화면(3D 캔버스)과 그 위에 겹치는 안내·HUD의 모양을 정한다.
+ * 사용처: index.html 에서 <link rel="stylesheet" href="style.css"> 로 불러온다.
+ */
+
+/* ===== 1. 기본 ===== */
+* { box-sizing: border-box; } /* 테두리·안쪽 여백을 크기에 포함해 계산을 쉽게 합니다. */
+html, body { margin: 0; height: 100%; overflow: hidden; } /* 스크롤바 없이 화면 전체를 씁니다. */
+body { background: #000; color: #fff; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; user-select: none; } /* 글꼴과 드래그 선택 막기입니다. */
+#game-container { position: fixed; inset: 0; } /* 3D 화면을 창 전체에 깔아 둡니다. */
+#game-container canvas { display: block; } /* 캔버스 아래 생기는 빈틈을 없앱니다. */
+
+/* ===== 2. 시작·멈춤 안내 화면 ===== */
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */
+.overlay.is-hidden { display: none; } /* 게임 중에는 숨깁니다. */
+.overlay-box { text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* 가운데 안내 상자입니다. */
+.game-title { margin: 0 0 8px; font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: 0.04em; text-shadow: 0 4px 0 #2f5d1e, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 게임 이름은 블록처럼 두툼한 그림자를 줍니다. */
+.start-hint { margin: 0 0 20px; font-size: 1.15rem; animation: blink 1.4s ease-in-out infinite; } /* 시작 안내는 천천히 깜빡입니다. */
+.control-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; color: #dfe7ef; } /* 조작 방법 목록입니다. */
+kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6px; border-radius: 4px; background: #f2f2f2; color: #222; font: 700 0.8rem/1.4 inherit; box-shadow: 0 2px 0 #999; } /* 키보드 키 모양입니다. */
+
+@keyframes blink { 50% { opacity: 0.45; } } /* 깜빡이는 효과입니다. */
+@media (prefers-reduced-motion: reduce) { .start-hint { animation: none; } } /* 움직임 줄이기 설정이면 깜빡이지 않습니다. */

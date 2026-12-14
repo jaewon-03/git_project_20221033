@@ -1,0 +1,30 @@
+<!DOCTYPE html> <!-- HTML5 문서라고 알려 줍니다. -->
+<html lang="ko"> <!-- 화면 글자가 한국어라고 알려 줍니다. -->
+<head> <!-- 문서 설정 영역입니다. -->
+  <meta charset="UTF-8"> <!-- 한글이 깨지지 않게 UTF-8로 읽습니다. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 화면 크기에 맞춰 보여 줍니다. -->
+  <title>Voxel World - 3D 복셀 게임</title> <!-- 브라우저 탭 제목입니다. (상용 게임 이름 대신 자체 이름) -->
+  <link rel="stylesheet" href="style.css"> <!-- 화면 모양 파일을 불러옵니다. -->
+  <!-- NOTE: importmap은 'three'라는 이름을 CDN 주소로 이어 줍니다. 버전을 꼭 적습니다(@latest 금지). -->
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head> <!-- 문서 설정 영역을 마칩니다. -->
+<body> <!-- 화면에 보이는 영역입니다. -->
+  <div id="game-container"></div> <!-- 3D 화면(canvas)이 들어갈 자리입니다. -->
+
+  <div id="start-screen" class="overlay"> <!-- 시작 안내 화면입니다. 클릭하면 사라집니다. -->
+    <div class="overlay-box"> <!-- 가운데 안내 상자입니다. -->
+      <h1 class="game-title">Voxel World</h1> <!-- 게임 이름입니다. -->
+      <p class="start-hint">화면을 클릭하면 시작해요</p> <!-- 시작 방법 안내입니다. -->
+      <ul class="control-list"> <!-- 조작 방법 목록입니다. -->
+        <li><kbd>마우스</kbd> 둘러보기</li> <!-- 시야 회전 안내입니다. -->
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</li> <!-- 이동 키 안내입니다. -->
+        <li><kbd>Esc</kbd> 잠깐 멈춤</li> <!-- 멈춤 안내입니다. -->
+      </ul> <!-- 조작 방법 목록을 마칩니다. -->
+    </div> <!-- 안내 상자를 마칩니다. -->
+  </div> <!-- 시작 안내 화면을 마칩니다. -->
+
+  <script type="module" src="main.js"></script> <!-- 게임 로직을 불러옵니다. (module이라 Live Server로 열어야 동작) -->
+</body> <!-- 화면 영역을 마칩니다. -->
+</html> <!-- 문서를 마칩니다. -->
