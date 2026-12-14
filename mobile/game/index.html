@@ -13,24 +13,25 @@
 <body> <!-- 화면에 보이는 영역입니다. -->
   <div id="game-container"></div> <!-- 3D 화면(canvas)이 들어갈 자리입니다. -->
   <div id="crosshair" aria-hidden="true"></div>
-  <p id="selected-block-name" aria-live="polite"></p> <!-- [NEW] 블록을 고르면 이름이 잠깐 보입니다. -->
-  <!-- [NEW] 인벤토리: 칸 순서는 main.js의 CONFIG.INVENTORY_BLOCKS와 같아야 합니다. -->
+  <p id="game-message" role="status"></p> <!-- [NEW] 저장 불러옴·초기화 같은 안내가 잠깐 뜨는 자리입니다. -->
+  <p id="selected-block-name" aria-live="polite"></p> <!-- 블록을 고르면 이름이 잠깐 보입니다. -->
+  <!-- 인벤토리: 칸 순서는 main.js의 CONFIG.INVENTORY_BLOCKS와 같아야 합니다. -->
   <ol id="inventory-bar" aria-label="인벤토리 (숫자키 1~4)">
-    <li class="inventory-slot is-selected" data-block="grass" data-label="잔디" aria-current="true"> <!-- [NEW] 1번 칸: 잔디 (처음 고른 칸) -->
-      <img src="assets/textures/grass-side.png" alt="" class="slot-icon"> <!-- [NEW] 칸 그림 (못 불러오면 칸 배경색이 보임) -->
-      <span class="slot-number">1</span> <!-- [NEW] 누를 숫자키 -->
+    <li class="inventory-slot is-selected" data-block="grass" data-label="잔디" aria-current="true"> <!-- 1번 칸: 잔디 (처음 고른 칸) -->
+      <img src="assets/textures/grass-side.png" alt="" class="slot-icon"> <!-- 칸 그림 (못 불러오면 칸 배경색이 보임) -->
+      <span class="slot-number">1</span> <!-- 누를 숫자키 -->
     </li>
-    <li class="inventory-slot" data-block="wood" data-label="나무" aria-current="false"> <!-- [NEW] 2번 칸: 나무 -->
-      <img src="assets/textures/wood-side.png" alt="" class="slot-icon"> <!-- [NEW] 칸 그림 -->
-      <span class="slot-number">2</span> <!-- [NEW] 누를 숫자키 -->
+    <li class="inventory-slot" data-block="wood" data-label="나무" aria-current="false"> <!-- 2번 칸: 나무 -->
+      <img src="assets/textures/wood-side.png" alt="" class="slot-icon"> <!-- 칸 그림 -->
+      <span class="slot-number">2</span> <!-- 누를 숫자키 -->
     </li>
-    <li class="inventory-slot" data-block="stone" data-label="돌" aria-current="false"> <!-- [NEW] 3번 칸: 돌 -->
-      <img src="assets/textures/stone.png" alt="" class="slot-icon"> <!-- [NEW] 칸 그림 -->
-      <span class="slot-number">3</span> <!-- [NEW] 누를 숫자키 -->
+    <li class="inventory-slot" data-block="stone" data-label="돌" aria-current="false"> <!-- 3번 칸: 돌 -->
+      <img src="assets/textures/stone.png" alt="" class="slot-icon"> <!-- 칸 그림 -->
+      <span class="slot-number">3</span> <!-- 누를 숫자키 -->
     </li>
-    <li class="inventory-slot" data-block="brick" data-label="벽돌" aria-current="false"> <!-- [NEW] 4번 칸: 벽돌 -->
-      <img src="assets/textures/brick.png" alt="" class="slot-icon"> <!-- [NEW] 칸 그림 -->
-      <span class="slot-number">4</span> <!-- [NEW] 누를 숫자키 -->
+    <li class="inventory-slot" data-block="brick" data-label="벽돌" aria-current="false"> <!-- 4번 칸: 벽돌 -->
+      <img src="assets/textures/brick.png" alt="" class="slot-icon"> <!-- 칸 그림 -->
+      <span class="slot-number">4</span> <!-- 누를 숫자키 -->
     </li>
   </ol> <!-- 화면 가운데 조준점입니다. (이 점으로 블록을 조준) -->
 
@@ -43,7 +44,8 @@
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</li> <!-- 이동 키 안내입니다. -->
         <li><kbd>좌클릭</kbd> 부수기 · <kbd>우클릭</kbd> 놓기</li> <!-- 블록 조작 안내입니다. -->
         <li><kbd>Space</kbd> 점프</li> <!-- 점프 안내입니다. (날기 대신) -->
-        <li><kbd>1</kbd>~<kbd>4</kbd> 또는 휠 블록 고르기</li> <!-- [NEW] 인벤토리 안내입니다. -->
+        <li><kbd>1</kbd>~<kbd>4</kbd> 또는 휠 블록 고르기</li> <!-- 인벤토리 안내입니다. -->
+        <li><kbd>R</kbd> 두 번 처음 세계로</li> <!-- [NEW] 초기화 안내입니다. (바꾼 블록은 자동 저장) -->
         <li><kbd>Esc</kbd> 잠깐 멈춤</li> <!-- 멈춤 안내입니다. -->
       </ul> <!-- 조작 방법 목록을 마칩니다. -->
     </div> <!-- 안내 상자를 마칩니다. -->

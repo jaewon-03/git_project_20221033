@@ -17,20 +17,25 @@ body { background: #000; color: #fff; font-family: "Pretendard", "Malgun Gothic"
 #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; } /* 세로 막대입니다. */
 #crosshair::after { left: 0; top: 10px; width: 22px; height: 2px; } /* 가로 막대입니다. */
 
-/* [NEW] ===== 인벤토리 (아래쪽 4칸) ===== */
-#inventory-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; margin: 0; padding: 6px; list-style: none; background: rgba(0, 0, 0, 0.45); border-radius: 10px; z-index: 5; pointer-events: none; } /* [NEW] 화면 아래 가운데에 칸을 나란히 둡니다. */
-.inventory-slot { position: relative; width: 56px; height: 56px; padding: 8px; border: 3px solid rgba(255, 255, 255, 0.35); border-radius: 6px; background: rgba(255, 255, 255, 0.12); } /* [NEW] 칸 하나의 모양입니다. */
-.inventory-slot[data-block="grass"] { background-color: #5fa83a; } /* [NEW] 그림을 못 불러와도 무슨 블록인지 알 수 있게 칸마다 기본 색을 깔아 둡니다. */
-.inventory-slot[data-block="wood"] { background-color: #7a5530; } /* [NEW] 나무 기본 색 */
-.inventory-slot[data-block="stone"] { background-color: #8a8a8a; } /* [NEW] 돌 기본 색 */
-.inventory-slot[data-block="brick"] { background-color: #a84834; } /* [NEW] 벽돌 기본 색 */
-.inventory-slot.is-selected { border-color: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.45), 0 0 14px rgba(255, 59, 48, 0.6); transform: translateY(-4px); } /* [NEW] 고른 칸: 빨간 테두리 + 살짝 위로 */
-.slot-icon { display: block; width: 100%; height: 100%; image-rendering: pixelated; } /* [NEW] 16px 그림을 키워도 흐리지 않고 픽셀 그대로 보이게 합니다. */
-.slot-number { position: absolute; left: 4px; top: 1px; font-size: 0.75rem; font-weight: 700; text-shadow: 0 1px 2px #000; } /* [NEW] 칸 왼쪽 위의 숫자키 표시입니다. */
-#selected-block-name { position: fixed; left: 50%; bottom: 98px; transform: translateX(-50%); margin: 0; font-weight: 700; text-shadow: 0 2px 4px #000; opacity: 0; pointer-events: none; z-index: 5; } /* [NEW] 고른 블록 이름 (평소엔 투명) */
-#selected-block-name.is-showing { animation: name-fade 1.6s ease-out forwards; } /* [NEW] 고를 때마다 잠깐 보였다가 사라집니다. */
-@keyframes name-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } /* [NEW] 처음 60%는 보이고 그 뒤 서서히 사라집니다. */
-@media (max-width: 480px) { .inventory-slot { width: 46px; height: 46px; padding: 6px; } } /* [NEW] 좁은 화면에서는 칸을 조금 작게 합니다. */
+/* ===== 인벤토리 (아래쪽 4칸) ===== */
+#inventory-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; margin: 0; padding: 6px; list-style: none; background: rgba(0, 0, 0, 0.45); border-radius: 10px; z-index: 5; pointer-events: none; } /* 화면 아래 가운데에 칸을 나란히 둡니다. */
+.inventory-slot { position: relative; width: 56px; height: 56px; padding: 8px; border: 3px solid rgba(255, 255, 255, 0.35); border-radius: 6px; background: rgba(255, 255, 255, 0.12); } /* 칸 하나의 모양입니다. */
+.inventory-slot[data-block="grass"] { background-color: #5fa83a; } /* 그림을 못 불러와도 무슨 블록인지 알 수 있게 칸마다 기본 색을 깔아 둡니다. */
+.inventory-slot[data-block="wood"] { background-color: #7a5530; } /* 나무 기본 색 */
+.inventory-slot[data-block="stone"] { background-color: #8a8a8a; } /* 돌 기본 색 */
+.inventory-slot[data-block="brick"] { background-color: #a84834; } /* 벽돌 기본 색 */
+.inventory-slot.is-selected { border-color: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.45), 0 0 14px rgba(255, 59, 48, 0.6); transform: translateY(-4px); } /* 고른 칸: 빨간 테두리 + 살짝 위로 */
+.slot-icon { display: block; width: 100%; height: 100%; image-rendering: pixelated; } /* 16px 그림을 키워도 흐리지 않고 픽셀 그대로 보이게 합니다. */
+.slot-number { position: absolute; left: 4px; top: 1px; font-size: 0.75rem; font-weight: 700; text-shadow: 0 1px 2px #000; } /* 칸 왼쪽 위의 숫자키 표시입니다. */
+#selected-block-name { position: fixed; left: 50%; bottom: 98px; transform: translateX(-50%); margin: 0; font-weight: 700; text-shadow: 0 2px 4px #000; opacity: 0; pointer-events: none; z-index: 5; } /* 고른 블록 이름 (평소엔 투명) */
+#selected-block-name.is-showing { animation: name-fade 1.6s ease-out forwards; } /* 고를 때마다 잠깐 보였다가 사라집니다. */
+@keyframes name-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } } /* 처음 60%는 보이고 그 뒤 서서히 사라집니다. */
+@media (max-width: 480px) { .inventory-slot { width: 46px; height: 46px; padding: 6px; } } /* 좁은 화면에서는 칸을 조금 작게 합니다. */
+
+/* [NEW] ===== 안내 글 (위쪽 가운데) ===== */
+#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* [NEW] 평소엔 투명하게 숨겨 둡니다. */
+#game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* [NEW] 보일 때는 살짝 내려오며 나타납니다. */
+@media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* [NEW] 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
 
 /* ===== 2. 시작·멈춤 안내 화면 ===== */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */

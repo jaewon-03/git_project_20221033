@@ -19,7 +19,7 @@ const CONFIG = {
   WORLD_HEIGHT: 48,         // 세계의 최대 높이(블록). 산 위에 쌓을 공간까지 생각한 값
   RENDER_DISTANCE: 3,       // 내 주변 몇 청크까지 만들어 보여 줄지(청크 단위). 클수록 멀리 보이지만 느려진다
   UNLOAD_MARGIN: 1,         // 보이는 범위보다 이만큼 더 멀어져야 청크를 정리한다. (경계에서 생겼다 사라졌다 반복하지 않게)
-  INVENTORY_BLOCKS: ['grass', 'wood', 'stone', 'brick'], // [NEW] 인벤토리 칸 순서(숫자키 1~4). index.html의 칸 순서와 같아야 한다
+  INVENTORY_BLOCKS: ['grass', 'wood', 'stone', 'brick'], // 인벤토리 칸 순서(숫자키 1~4). index.html의 칸 순서와 같아야 한다
   CHUNKS_PER_FRAME: 1,      // 한 프레임에 새로 만들 청크 수. 한꺼번에 만들면 화면이 멈칫하므로 나눠서 만든다
   MIN_TERRAIN_HEIGHT: 4,    // 가장 낮은 계곡 바닥 높이(블록)
   MAX_TERRAIN_HEIGHT: 24,   // 가장 높은 산꼭대기 높이(블록)
@@ -36,6 +36,14 @@ const CONFIG = {
   PLAYER_WIDTH: 0.6,        // 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
   PLAYER_HEIGHT: 1.8,       // 플레이어 키(블록)
   MAX_DT: 0.1,              // 한 프레임 최대 시간(초). 탭을 오래 비웠다 돌아와도 순간이동하지 않게 막는다
+  STORAGE_KEY: 'voxelWorld:changedBlocks:v1', // [NEW] 바꾼 블록을 저장할 localStorage 이름 (모양이 바뀌면 v2로 올린다)
+  SAVE_DELAY: 0.5,          // [NEW] 블록을 바꾸고 몇 초 뒤에 저장할지. 연달아 바꿀 때 매번 저장하지 않고 한 번에 모아서 저장한다
+  RESET_CONFIRM_SECONDS: 2, // [NEW] R을 한 번 누르고 이 시간 안에 한 번 더 눌러야 초기화한다 (실수 방지)
+  PARTICLE_COUNT: 14,       // [NEW] 블록을 부술 때 튀는 조각 수
+  PARTICLE_SIZE: 0.14,      // [NEW] 조각 한 개의 크기(블록)
+  PARTICLE_LIFETIME: 1,     // [NEW] 조각이 사라지기까지 시간(초)
+  PARTICLE_SPEED: 3,        // [NEW] 조각이 튀어 나가는 빠르기(블록/초)
+  MESSAGE_SECONDS: 2.2,     // [NEW] 화면 위쪽 안내 글이 보이는 시간(초)
 };
 
 // ===== 3. 게임 상태 (바뀌는 값은 여기에 모은다) =====
@@ -49,16 +57,30 @@ const state = {
   velocityY: 0,                           // 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
   isOnGround: false,                      // 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
   selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (숫자키 1~4로 고른다)
-  selectedSlot: 0,                        // [NEW] 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
+  selectedSlot: 0,                        // 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
+  resetAskedAt: -Infinity,                // [NEW] R을 처음 누른 시각(초). 두 번째 누름이 이 시간 안이면 초기화한다
 };
 
 // ===== 4. 화면 준비 =====
 const container = document.getElementById('game-container'); // 3D 화면을 넣을 상자입니다.
 const startScreen = document.getElementById('start-screen');   // 시작 안내 화면입니다.
-const inventoryBar = document.getElementById('inventory-bar'); // [NEW] 아래쪽 인벤토리 줄입니다. (HTML id와 철자를 맞춤)
-const inventorySlots = inventoryBar.querySelectorAll('.inventory-slot'); // [NEW] 인벤토리 칸 4개입니다.
-const selectedBlockName = document.getElementById('selected-block-name'); // [NEW] 고른 블록 이름을 잠깐 보여 주는 글자입니다.
+const inventoryBar = document.getElementById('inventory-bar'); // 아래쪽 인벤토리 줄입니다. (HTML id와 철자를 맞춤)
+const inventorySlots = inventoryBar.querySelectorAll('.inventory-slot'); // 인벤토리 칸 4개입니다.
+const gameMessage = document.getElementById('game-message');    // [NEW] 화면 위쪽에 잠깐 뜨는 안내 글입니다.
+let messageTimer = null;                                       // [NEW] 안내 글을 숨기는 타이머 번호입니다. (새 글이 오면 취소)
+
+/**
+ * [NEW] 화면 위쪽에 안내 글을 잠깐 보여 준다.
+ * @param {string} text - 보여 줄 글
+ */
+function showMessage(text) {
+  gameMessage.textContent = text;                              // [NEW] 글을 바꾸고
+  gameMessage.classList.add('is-showing');                     // [NEW] 보이게 합니다.
+  clearTimeout(messageTimer);                                  // [NEW] 앞 글의 숨기기 예약은 취소합니다.
+  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), CONFIG.MESSAGE_SECONDS * 1000); // [NEW] 정한 시간 뒤에 숨깁니다.
+}
+const selectedBlockName = document.getElementById('selected-block-name'); // 고른 블록 이름을 잠깐 보여 주는 글자입니다.
 
 const scene = new THREE.Scene();                         // 3D 물체를 모아 두는 무대입니다.
 scene.background = new THREE.Color(CONFIG.SKY_COLOR);    // 무대 배경을 하늘색으로 칠합니다.
@@ -89,8 +111,8 @@ const BLOCK_TYPES = [
   { key: 'grass', color: 0x5fa83a, faces: { top: 'grass-top', side: 'grass-side', bottom: 'dirt' } }, // 1: 잔디
   { key: 'dirt',  color: 0x8b5a2b, faces: { top: 'dirt', side: 'dirt', bottom: 'dirt' } },             // 2: 흙
   { key: 'stone', color: 0x8a8a8a, faces: { top: 'stone', side: 'stone', bottom: 'stone' } },          // 3: 돌
-  { key: 'wood',  color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' } }, // [NEW] 4: 나무 (위아래는 나이테, 옆은 나무껍질)
-  { key: 'brick', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' } },          // [NEW] 5: 벽돌
+  { key: 'wood',  color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' } }, // 4: 나무 (위아래는 나이테, 옆은 나무껍질)
+  { key: 'brick', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' } },          // 5: 벽돌
 ];
 const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -101,9 +123,9 @@ const TEXTURE_TILES = [
   { name: 'grass-side', fallbackColor: '#7d5a36' }, // 잔디 옆면 (흙색)
   { name: 'dirt',       fallbackColor: '#8b5a2b' }, // 흙
   { name: 'stone',      fallbackColor: '#8a8a8a' }, // 돌
-  { name: 'wood-side',  fallbackColor: '#7a5530' }, // [NEW] 나무 옆면
-  { name: 'wood-top',   fallbackColor: '#b08856' }, // [NEW] 나무 윗면(나이테)
-  { name: 'brick',      fallbackColor: '#a84834' }, // [NEW] 벽돌
+  { name: 'wood-side',  fallbackColor: '#7a5530' }, // 나무 옆면
+  { name: 'wood-top',   fallbackColor: '#b08856' }, // 나무 윗면(나이테)
+  { name: 'brick',      fallbackColor: '#a84834' }, // 벽돌
 ];
 const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.
@@ -484,6 +506,81 @@ scene.add(targetOutline);                                    // 무대에 넣습
  * @param {number} blockId - 바꿀 블록 번호 (0이면 지우기)
  * @returns {boolean} 바꿨으면 true
  */
+// ===== [NEW] 저장·불러오기 (localStorage) =====
+// 세계 전체가 아니라 "사람이 바꾼 블록"만 저장합니다. 나머지는 시드로 언제든 똑같이 다시 만들 수 있기 때문입니다.
+let saveTimer = null; // [NEW] 저장 예약 타이머 번호입니다.
+
+/**
+ * [NEW] 바꾼 블록을 localStorage에 저장한다. 모양: [[x, y, z, 블록번호], ...]
+ */
+function saveChangedBlocks() {
+  saveTimer = null;                                             // [NEW] 예약이 끝났습니다.
+  const list = [];                                              // [NEW] 저장할 목록입니다.
+  changedBlocks.forEach((blockId, key) => list.push([...key.split(',').map(Number), blockId])); // [NEW] "x,y,z" → [x, y, z, 번호]
+  try {                                                         // [NEW] 저장 공간이 꽉 찼거나 막혀 있어도 게임은 계속되게 합니다.
+    if (list.length === 0) localStorage.removeItem(CONFIG.STORAGE_KEY);     // [NEW] 바꾼 게 없으면 저장 칸을 비웁니다.
+    else localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(list));    // [NEW] 글자(JSON)로 바꿔 저장합니다.
+  } catch (error) {                                             // [NEW] 저장에 실패하면
+    console.warn('블록을 저장하지 못했어요:', error);            // [NEW] 이유만 남깁니다.
+  }
+}
+
+/**
+ * [NEW] 저장을 조금 뒤로 예약한다. 연달아 블록을 바꾸면 마지막에 한 번만 저장된다.
+ */
+function scheduleSave() {
+  clearTimeout(saveTimer);                                      // [NEW] 앞 예약은 취소하고
+  saveTimer = setTimeout(saveChangedBlocks, CONFIG.SAVE_DELAY * 1000); // [NEW] 새로 예약합니다.
+}
+
+/**
+ * [NEW] 저장해 둔 바꾼 블록을 불러온다. 망가진 값이 있어도 게임이 멈추지 않게 확인하며 읽는다.
+ * @returns {number} 불러온 블록 수
+ */
+function loadChangedBlocks() {
+  try {                                                         // [NEW] JSON이 깨졌거나 저장소를 못 쓰면 catch로 갑니다.
+    const saved = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || '[]'); // [NEW] 없으면 빈 목록입니다.
+    if (!Array.isArray(saved)) return 0;                        // [NEW] 목록 모양이 아니면 무시합니다.
+    saved.forEach((item) => {                                   // [NEW] 하나씩 확인하며 넣습니다.
+      if (!Array.isArray(item) || item.length !== 4 || !item.every(Number.isInteger)) return; // [NEW] 정수 4개가 아니면 건너뜁니다.
+      const [x, y, z, blockId] = item;                          // [NEW] 좌표와 블록 번호입니다.
+      if (y < 0 || y >= CONFIG.WORLD_HEIGHT || blockId < 0 || blockId >= BLOCK_TYPES.length) return; // [NEW] 범위를 벗어난 값은 건너뜁니다.
+      changedBlocks.set(toBlockKey(x, y, z), blockId);          // [NEW] 바꾼 블록 목록에 넣습니다.
+    });
+  } catch (error) {                                             // [NEW] 읽기에 실패하면
+    console.warn('저장된 블록을 불러오지 못해 새 세계로 시작해요:', error); // [NEW] 이유만 남기고 새로 시작합니다.
+    changedBlocks.clear();                                      // [NEW] 반쯤 읽은 값은 비웁니다.
+  }
+  return changedBlocks.size;                                    // [NEW] 불러온 수를 알려 줍니다.
+}
+
+/**
+ * [NEW] 세계를 처음 상태로 되돌린다. (R 두 번) 바꾼 블록과 저장을 지우고 청크를 새로 만든다.
+ */
+function resetWorld() {
+  clearTimeout(saveTimer);                                      // [NEW] 남은 저장 예약을 취소합니다.
+  changedBlocks.clear();                                        // [NEW] 바꾼 블록을 모두 잊고
+  saveChangedBlocks();                                          // [NEW] 저장 칸도 비웁니다.
+  [...chunks.values()].forEach(removeChunk);                    // [NEW] 지금 청크를 모두 정리합니다. (복사본으로 돌려야 지우면서 돌아도 안전)
+  placePlayerAtSpawn();                                         // [NEW] 시작 위치로 돌아갑니다.
+  updateChunks(9);                                              // [NEW] 주변 청크를 원래 지형으로 다시 만듭니다.
+  showMessage('세계를 처음 상태로 되돌렸어요');                  // [NEW] 알려 줍니다.
+}
+
+/**
+ * [NEW] R을 누르면 한 번은 확인 안내만, 정한 시간 안에 한 번 더 누르면 초기화한다.
+ */
+function handleResetKey() {
+  const now = clock.elapsedTime;                                // [NEW] 게임 시작 후 지난 시간(초)입니다.
+  if (now - state.resetAskedAt <= CONFIG.RESET_CONFIRM_SECONDS) { // [NEW] 조금 전에 한 번 눌렀으면
+    state.resetAskedAt = -Infinity;                             // [NEW] 확인 상태를 풀고
+    resetWorld();                                               // [NEW] 초기화합니다.
+    return;                                                     // [NEW]
+  }
+  state.resetAskedAt = now;                                     // [NEW] 처음 누른 시각을 기억하고
+  showMessage('R을 한 번 더 누르면 바꾼 블록이 모두 사라져요');   // [NEW] 한 번 더 누르라고 알려 줍니다.
+}
+
 function setBlock(x, y, z, blockId) {
   if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return false;          // 세계 높이 밖에는 놓을 수 없습니다.
   const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
@@ -493,6 +590,7 @@ function setBlock(x, y, z, blockId) {
   const blockKey = toBlockKey(x, y, z);                         // 바꾼 자리의 키입니다.
   if (blockId === getGeneratedBlock(x, y, z)) changedBlocks.delete(blockKey); // 원래 지형과 같아졌으면 기억할 필요가 없습니다.
   else changedBlocks.set(blockKey, blockId);                    // 다르면 바꾼 블록으로 기억합니다.
+  scheduleSave();                                               // [NEW] 조금 뒤에 저장합니다.
   const touchedKeys = new Set();                                // 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
     for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
@@ -539,7 +637,60 @@ function isInsidePlayer(x, y, z) {
 function breakTargetBlock() {
   const target = state.target;                                  // 지금 조준한 블록입니다.
   if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
-  setBlock(target.x, target.y, target.z, BLOCK_ID.air);         // 공기로 바꿔 지웁니다.
+  const brokenId = getBlock(target.x, target.y, target.z);      // [NEW] 부수기 전에 무슨 블록이었는지 기억합니다. (조각 색)
+  if (!setBlock(target.x, target.y, target.z, BLOCK_ID.air)) return; // 공기로 바꿔 지웁니다. [NEW] 못 바꿨으면 조각도 안 튑니다.
+  spawnBreakParticles(target.x, target.y, target.z, brokenId);  // [NEW] 부순 자리에서 조각을 튀게 합니다.
+}
+
+// ===== [NEW] 부서지는 조각(파티클) =====
+const particles = [];                                           // [NEW] 지금 날아다니는 조각 목록입니다.
+// PERF: 조각 모양(상자)은 하나를 만들어 모든 조각이 같이 씁니다. 계속 쓰므로 지우지(dispose) 않습니다.
+const particleGeometry = new THREE.BoxGeometry(CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE); // [NEW] 작은 상자 모양입니다.
+
+/**
+ * [NEW] 부순 블록 자리에서 블록 색 조각을 여러 개 튀게 한다.
+ * @param {number} x - 부순 블록 x
+ * @param {number} y - 부순 블록 y
+ * @param {number} z - 부순 블록 z
+ * @param {number} blockId - 부순 블록 번호 (색을 정한다)
+ */
+function spawnBreakParticles(x, y, z, blockId) {
+  const baseColor = new THREE.Color(BLOCK_TYPES[blockId].color ?? 0xffffff); // [NEW] 블록의 대표 색입니다.
+  for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {             // [NEW] 정한 개수만큼
+    const color = baseColor.clone().multiplyScalar(0.75 + Math.random() * 0.4); // [NEW] 조각마다 밝기를 조금씩 다르게 해서 자연스럽게
+    const material = new THREE.MeshLambertMaterial({ color });  // [NEW] 조각 재질입니다. (조각이 사라질 때 같이 지웁니다)
+    const mesh = new THREE.Mesh(particleGeometry, material);    // [NEW] 조각 하나입니다.
+    mesh.position.set(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6); // [NEW] 블록 안 아무 곳에서 시작합니다.
+    const velocity = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 + 0.4, Math.random() - 0.5); // [NEW] 사방으로, 주로 위로
+    velocity.multiplyScalar(CONFIG.PARTICLE_SPEED);             // [NEW] 정한 빠르기로 튑니다.
+    scene.add(mesh);                                            // [NEW] 무대에 넣습니다.
+    particles.push({ mesh, velocity, age: 0 });                 // [NEW] 목록에 넣어 매 프레임 움직입니다.
+  }
+}
+
+/**
+ * [NEW] 조각을 움직이고(중력·바닥), 수명이 다하면 무대에서 빼고 메모리를 푼다.
+ * @param {number} dt - 흐른 시간(초)
+ */
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {             // [NEW] 뒤에서부터 돌아야 지우면서 돌아도 순서가 꼬이지 않습니다.
+    const particle = particles[i];                              // [NEW] 조각 하나입니다.
+    particle.age += dt;                                         // [NEW] 나이를 먹습니다.
+    if (particle.age >= CONFIG.PARTICLE_LIFETIME) {             // [NEW] 수명이 다했으면
+      scene.remove(particle.mesh);                              // [NEW] 무대에서 빼고
+      particle.mesh.material.dispose();                         // [NEW] 재질 메모리를 풉니다. (모양은 같이 쓰므로 그대로)
+      particles.splice(i, 1);                                   // [NEW] 목록에서 지웁니다.
+      continue;                                                 // [NEW] 다음 조각으로
+    }
+    particle.velocity.y -= CONFIG.GRAVITY * dt;                 // [NEW] 중력으로 아래로 빨라집니다.
+    particle.mesh.position.addScaledVector(particle.velocity, dt); // [NEW] 속도 × 시간만큼 움직입니다.
+    const { x, y, z } = particle.mesh.position;                 // [NEW] 지금 위치입니다.
+    if (getBlock(Math.floor(x), Math.floor(y - CONFIG.PARTICLE_SIZE / 2), Math.floor(z)) !== BLOCK_ID.air) { // [NEW] 바닥 블록에 닿았으면
+      particle.mesh.position.y = Math.floor(y - CONFIG.PARTICLE_SIZE / 2) + 1 + CONFIG.PARTICLE_SIZE / 2; // [NEW] 바닥 위에 올려놓고
+      particle.velocity.set(particle.velocity.x * 0.5, 0, particle.velocity.z * 0.5); // [NEW] 멈추듯 느려집니다.
+    }
+    particle.mesh.scale.setScalar(1 - particle.age / CONFIG.PARTICLE_LIFETIME); // [NEW] 점점 작아지며 사라집니다.
+  }
 }
 
 /**
@@ -634,38 +785,39 @@ function handleMouseMove(event) {
  * @param {KeyboardEvent} event - 키보드 이벤트
  */
 /**
- * [NEW] 인벤토리 칸을 고르고 화면 표시(빨간 테두리)를 맞춘다.
+ * 인벤토리 칸을 고르고 화면 표시(빨간 테두리)를 맞춘다.
  * @param {number} slotIndex - 고를 칸 번호 (0~3)
  */
 function selectInventorySlot(slotIndex) {
-  const slotCount = CONFIG.INVENTORY_BLOCKS.length;                   // [NEW] 칸 수입니다.
-  state.selectedSlot = (slotIndex + slotCount) % slotCount;           // [NEW] 범위를 넘으면 반대쪽 끝으로 돌아갑니다. (휠로 돌릴 때)
-  state.selectedBlock = CONFIG.INVENTORY_BLOCKS[state.selectedSlot]; // [NEW] 그 칸의 블록 종류를 놓을 블록으로 정합니다.
-  inventorySlots.forEach((slot, index) => {                           // [NEW] 칸마다
-    const isSelected = index === state.selectedSlot;                  // [NEW] 고른 칸인지
-    slot.classList.toggle('is-selected', isSelected);                 // [NEW] 고른 칸에만 빨간 테두리를 붙입니다.
-    slot.setAttribute('aria-current', isSelected ? 'true' : 'false'); // [NEW] 화면 읽기 프로그램에도 알려 줍니다.
+  const slotCount = CONFIG.INVENTORY_BLOCKS.length;                   // 칸 수입니다.
+  state.selectedSlot = (slotIndex + slotCount) % slotCount;           // 범위를 넘으면 반대쪽 끝으로 돌아갑니다. (휠로 돌릴 때)
+  state.selectedBlock = CONFIG.INVENTORY_BLOCKS[state.selectedSlot]; // 그 칸의 블록 종류를 놓을 블록으로 정합니다.
+  inventorySlots.forEach((slot, index) => {                           // 칸마다
+    const isSelected = index === state.selectedSlot;                  // 고른 칸인지
+    slot.classList.toggle('is-selected', isSelected);                 // 고른 칸에만 빨간 테두리를 붙입니다.
+    slot.setAttribute('aria-current', isSelected ? 'true' : 'false'); // 화면 읽기 프로그램에도 알려 줍니다.
   });
-  selectedBlockName.textContent = inventorySlots[state.selectedSlot].dataset.label; // [NEW] 고른 블록 이름을 보여 주고
-  selectedBlockName.classList.remove('is-showing');                   // [NEW] 효과를 처음부터 다시 시작하려고 뺐다가
-  void selectedBlockName.offsetWidth;                                 // [NEW] (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
-  selectedBlockName.classList.add('is-showing');                      // [NEW] 다시 붙입니다. → 잠깐 보였다가 사라짐
+  selectedBlockName.textContent = inventorySlots[state.selectedSlot].dataset.label; // 고른 블록 이름을 보여 주고
+  selectedBlockName.classList.remove('is-showing');                   // 효과를 처음부터 다시 시작하려고 뺐다가
+  void selectedBlockName.offsetWidth;                                 // (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
+  selectedBlockName.classList.add('is-showing');                      // 다시 붙입니다. → 잠깐 보였다가 사라짐
 }
 
 /**
- * [NEW] 마우스 휠로 인벤토리 칸을 하나씩 옮긴다.
+ * 마우스 휠로 인벤토리 칸을 하나씩 옮긴다.
  * @param {WheelEvent} event - 휠 이벤트 (deltaY가 +면 아래로 굴림)
  */
 function handleWheel(event) {
-  if (!state.isPlaying) return;                                       // [NEW] 게임 중일 때만
-  selectInventorySlot(state.selectedSlot + (event.deltaY > 0 ? 1 : -1)); // [NEW] 아래로 굴리면 다음 칸, 위로 굴리면 이전 칸
+  if (!state.isPlaying) return;                                       // 게임 중일 때만
+  selectInventorySlot(state.selectedSlot + (event.deltaY > 0 ? 1 : -1)); // 아래로 굴리면 다음 칸, 위로 굴리면 이전 칸
 }
 
 function handleKeyDown(event) {
   if (event.code === 'Escape' && state.isPointerFallback) setPlaying(false); // 잠금 없이 하는 중이면 Esc로 직접 멈춥니다.
   state.pressedKeys.add(event.code); // event.code는 자판 위치 이름입니다. (한/영 상태와 상관없이 'KeyW')
-  const slotNumber = Number(event.code.replace('Digit', ''));   // [NEW] 'Digit1' → 1 (숫자키가 아니면 NaN)
-  if (slotNumber >= 1 && slotNumber <= CONFIG.INVENTORY_BLOCKS.length) selectInventorySlot(slotNumber - 1); // [NEW] 숫자키 1~4로 칸을 고릅니다.
+  const slotNumber = Number(event.code.replace('Digit', ''));   // 'Digit1' → 1 (숫자키가 아니면 NaN)
+  if (slotNumber >= 1 && slotNumber <= CONFIG.INVENTORY_BLOCKS.length) selectInventorySlot(slotNumber - 1); // 숫자키 1~4로 칸을 고릅니다.
+  if (event.code === 'KeyR' && state.isPlaying && !event.repeat) handleResetKey(); // [NEW] R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
 }
 
 /**
@@ -692,8 +844,9 @@ document.addEventListener('pointerlockchange', handlePointerLockChange);  // 잠
 document.addEventListener('mousemove', handleMouseMove);                  // 마우스 움직임을 받습니다.
 document.addEventListener('keydown', handleKeyDown);                      // 키 누름을 받습니다.
 document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
-document.addEventListener('wheel', handleWheel);                          // [NEW] 마우스 휠로 칸을 바꿉니다.
+document.addEventListener('wheel', handleWheel);                          // 마우스 휠로 칸을 바꿉니다.
 window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
+window.addEventListener('pagehide', () => { if (saveTimer) saveChangedBlocks(); }); // [NEW] 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
 
 // ===== 11. 갱신 (매 프레임 상태를 바꾼다) =====
 /**
@@ -829,13 +982,16 @@ function gameLoop() {
   updateCamera();                                       // 갱신: 카메라를 맞춥니다.
   updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
   updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
+  updateParticles(dt);                                  // [NEW] 갱신: 부서진 조각을 움직이고 정리합니다.
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
 }
 
 // ===== 13. 시작 =====
 loadBlockTextures();                    // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
+const loadedCount = loadChangedBlocks(); // [NEW] 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
 updateChunks(9);                        // 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
+if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // [NEW] 이어서 하는 중이라고 알려 줍니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, changedBlocks, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // 바꾼 블록 목록(changedBlocks)도 열어 둡니다.
+window.game = { state, CONFIG, chunks, changedBlocks, particles, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // [NEW] 조각 목록(particles)도 열어 둡니다.
