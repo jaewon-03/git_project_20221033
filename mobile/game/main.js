@@ -23,10 +23,15 @@ const CONFIG = {
   TERRAIN_SCALE: 0.018,     // 지형 무늬 크기. 작을수록 산이 넓고 완만해진다
   MOUNTAIN_SHARPNESS: 1.6,  // 1보다 크면 계곡은 넓게, 산은 뾰족하게 만든다
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
-  FLY_SPEED: 5,             // 스페이스·Shift로 위아래로 나는 속도 (Part 4에서 중력이 생기기 전까지)
-  REACH_DISTANCE: 5,        // [NEW] 블록을 조준·부수기·놓기 할 수 있는 최대 거리(블록). 팔 길이 느낌
-  PLAYER_WIDTH: 0.6,        // [NEW] 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
-  PLAYER_HEIGHT: 1.8,       // [NEW] 플레이어 키(블록)
+  GRAVITY: 20,              // [NEW] 초당 아래로 빨라지는 정도(블록/초²). 실제 지구보다 조금 강하게 해서 경쾌하게
+  JUMP_POWER: 8,            // [NEW] 점프 시작 속도(블록/초). 높이 = 8² ÷ (2×20) = 1.6칸 → 1칸 벽은 넘고 2칸 벽은 못 넘음
+  MAX_FALL_SPEED: 40,       // [NEW] 떨어지는 최대 속도(블록/초). 너무 빨라지지 않게 막는다
+  MOVE_STEP: 0.25,          // [NEW] 한 번에 검사하며 움직이는 최대 거리(블록). 빨리 떨어져도 블록을 뚫지 않게 잘게 나눈다
+  SPAWN_DROP: 3,            // [NEW] 시작할 때 땅보다 몇 칸 위에서 떨어질지
+  FALL_LIMIT_Y: -20,        // [NEW] 이 높이보다 아래로 떨어지면 시작 위치로 돌려보낸다
+  REACH_DISTANCE: 5,        // 블록을 조준·부수기·놓기 할 수 있는 최대 거리(블록). 팔 길이 느낌
+  PLAYER_WIDTH: 0.6,        // 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
+  PLAYER_HEIGHT: 1.8,       // 플레이어 키(블록)
   MAX_DT: 0.1,              // 한 프레임 최대 시간(초). 탭을 오래 비웠다 돌아와도 순간이동하지 않게 막는다
 };
 
@@ -38,8 +43,10 @@ const state = {
   pitch: 0,                               // 위아래로 숙인 각도(라디안)
   position: new THREE.Vector3(0, 0, 0),   // 플레이어 발 위치 (x 좌우, y 높이, z 앞뒤)
   pressedKeys: new Set(),                 // 지금 눌려 있는 키 목록
-  selectedBlock: 'grass',                 // [NEW] 우클릭으로 놓을 블록 종류 (Part 7에서 숫자키로 고른다)
-  target: null,                           // [NEW] 지금 조준한 블록 { x, y, z, normal } (없으면 null)
+  velocityY: 0,                           // [NEW] 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
+  isOnGround: false,                      // [NEW] 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
+  selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (Part 7에서 숫자키로 고른다)
+  target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
 };
 
 // ===== 4. 화면 준비 =====
@@ -367,23 +374,24 @@ function createWorld() {
  * 시작 위치를 가운데 땅 위로 정한다.
  */
 function placePlayerAtSpawn() {
-  state.position.set(0.5, getTerrainHeight(0, 0) + 1, 0.5); // (0, 0) 블록 가운데, 땅 바로 위입니다.
+  state.position.set(0.5, getTerrainHeight(0, 0) + 1 + CONFIG.SPAWN_DROP, 0.5); // [NEW] (0, 0) 블록 가운데, 땅보다 조금 위에서 떨어지며 시작합니다.
+  state.velocityY = 0;                                                         // [NEW] 떨어지던 속도를 없앱니다.
 }
 
 // ===== 9. 블록 조준·부수기·놓기 =====
-// [NEW] Raycaster: 화면 가운데(조준점)에서 앞으로 보이지 않는 광선을 쏴서 처음 맞는 면을 찾습니다.
-const raycaster = new THREE.Raycaster();                     // [NEW] 광선을 쏘는 도구입니다.
-raycaster.far = CONFIG.REACH_DISTANCE;                       // [NEW] 이 거리보다 먼 블록은 맞지 않습니다.
-const SCREEN_CENTER = new THREE.Vector2(0, 0);               // [NEW] 화면 가운데 (-1~1 좌표에서 0, 0)
-const targetOutline = new THREE.LineSegments(                // [NEW] 조준한 블록에 그리는 검은 테두리입니다.
-  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), // [NEW] 블록보다 아주 조금 크게 해서 면에 묻히지 않게 합니다.
-  new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6 }) // [NEW] 반투명 검은 선입니다.
+// Raycaster: 화면 가운데(조준점)에서 앞으로 보이지 않는 광선을 쏴서 처음 맞는 면을 찾습니다.
+const raycaster = new THREE.Raycaster();                     // 광선을 쏘는 도구입니다.
+raycaster.far = CONFIG.REACH_DISTANCE;                       // 이 거리보다 먼 블록은 맞지 않습니다.
+const SCREEN_CENTER = new THREE.Vector2(0, 0);               // 화면 가운데 (-1~1 좌표에서 0, 0)
+const targetOutline = new THREE.LineSegments(                // 조준한 블록에 그리는 검은 테두리입니다.
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), // 블록보다 아주 조금 크게 해서 면에 묻히지 않게 합니다.
+  new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6 }) // 반투명 검은 선입니다.
 );
-targetOutline.visible = false;                               // [NEW] 처음엔 숨깁니다.
-scene.add(targetOutline);                                    // [NEW] 무대에 넣습니다.
+targetOutline.visible = false;                               // 처음엔 숨깁니다.
+scene.add(targetOutline);                                    // 무대에 넣습니다.
 
 /**
- * [NEW] (x, y, z) 블록을 바꾸고, 그 블록이 닿아 있는 청크 그림을 다시 만든다.
+ * (x, y, z) 블록을 바꾸고, 그 블록이 닿아 있는 청크 그림을 다시 만든다.
  * @param {number} x - 월드 x(정수)
  * @param {number} y - 월드 y(정수)
  * @param {number} z - 월드 z(정수)
@@ -391,91 +399,91 @@ scene.add(targetOutline);                                    // [NEW] 무대에 
  * @returns {boolean} 바꿨으면 true
  */
 function setBlock(x, y, z, blockId) {
-  if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return false;          // [NEW] 세계 높이 밖에는 놓을 수 없습니다.
-  const coords = toChunkCoords(x, z);                           // [NEW] 어느 청크인지 찾습니다.
-  const chunk = chunks.get(coords.key);                         // [NEW] 그 청크입니다.
-  if (!chunk) return false;                                     // [NEW] 만들어지지 않은 곳은 바꾸지 않습니다.
-  chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // [NEW] 블록 번호를 바꿉니다.
-  const touchedKeys = new Set();                                // [NEW] 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
-  for (const dx of [-1, 0, 1]) {                                // [NEW] 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
-    for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // [NEW] 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
+  if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return false;          // 세계 높이 밖에는 놓을 수 없습니다.
+  const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
+  const chunk = chunks.get(coords.key);                         // 그 청크입니다.
+  if (!chunk) return false;                                     // 만들어지지 않은 곳은 바꾸지 않습니다.
+  chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 블록 번호를 바꿉니다.
+  const touchedKeys = new Set();                                // 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
+  for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
+    for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
   }
-  touchedKeys.forEach((key) => {                                // [NEW] 모은 청크마다
-    const touchedChunk = chunks.get(key);                       // [NEW] 청크를 꺼내서
-    if (touchedChunk) buildChunkMesh(touchedChunk);             // [NEW] 있으면 다시 그립니다.
+  touchedKeys.forEach((key) => {                                // 모은 청크마다
+    const touchedChunk = chunks.get(key);                       // 청크를 꺼내서
+    if (touchedChunk) buildChunkMesh(touchedChunk);             // 있으면 다시 그립니다.
   });
-  return true;                                                  // [NEW] 바꿨다고 알려 줍니다.
+  return true;                                                  // 바꿨다고 알려 줍니다.
 }
 
 /**
- * [NEW] 화면 가운데로 광선을 쏴서 조준한 블록과 맞은 면 방향을 찾는다.
+ * 화면 가운데로 광선을 쏴서 조준한 블록과 맞은 면 방향을 찾는다.
  * @returns {{x:number, y:number, z:number, normal:THREE.Vector3}|null} 조준한 블록 (없으면 null)
  */
 function findTargetBlock() {
-  raycaster.setFromCamera(SCREEN_CENTER, camera);               // [NEW] 카메라 위치에서 화면 가운데 방향으로 광선을 맞춥니다.
-  const meshes = [];                                            // [NEW] 광선이 맞을 수 있는 물체 목록입니다.
-  chunks.forEach((chunk) => { if (chunk.mesh) meshes.push(chunk.mesh); }); // [NEW] 청크 그림만 모읍니다.
-  const hit = raycaster.intersectObjects(meshes, false)[0];     // [NEW] 가장 가까이 맞은 것 하나입니다.
-  if (!hit) return null;                                        // [NEW] 아무것도 안 맞으면 없음입니다.
-  const normal = hit.face.normal.clone();                       // [NEW] 맞은 면이 바라보는 방향입니다. (예: 윗면이면 0,1,0)
+  raycaster.setFromCamera(SCREEN_CENTER, camera);               // 카메라 위치에서 화면 가운데 방향으로 광선을 맞춥니다.
+  const meshes = [];                                            // 광선이 맞을 수 있는 물체 목록입니다.
+  chunks.forEach((chunk) => { if (chunk.mesh) meshes.push(chunk.mesh); }); // 청크 그림만 모읍니다.
+  const hit = raycaster.intersectObjects(meshes, false)[0];     // 가장 가까이 맞은 것 하나입니다.
+  if (!hit) return null;                                        // 아무것도 안 맞으면 없음입니다.
+  const normal = hit.face.normal.clone();                       // 맞은 면이 바라보는 방향입니다. (예: 윗면이면 0,1,0)
   // NOTE: 맞은 점은 면 위에 있으므로, 면 방향 반대로 반 칸 들어가면 맞은 블록 안쪽이 됩니다.
-  const inside = hit.point.clone().addScaledVector(normal, -0.5); // [NEW] 맞은 블록 안쪽 점입니다.
-  return { x: Math.floor(inside.x), y: Math.floor(inside.y), z: Math.floor(inside.z), normal }; // [NEW] 블록 좌표(정수)로 바꿉니다.
+  const inside = hit.point.clone().addScaledVector(normal, -0.5); // 맞은 블록 안쪽 점입니다.
+  return { x: Math.floor(inside.x), y: Math.floor(inside.y), z: Math.floor(inside.z), normal }; // 블록 좌표(정수)로 바꿉니다.
 }
 
 /**
- * [NEW] 블록 자리가 플레이어 몸과 겹치는지 확인한다. (내 몸 안에 블록을 놓아 끼이지 않게)
+ * 블록 자리가 플레이어 몸과 겹치는지 확인한다. (내 몸 안에 블록을 놓아 끼이지 않게)
  * @returns {boolean} 겹치면 true
  */
 function isInsidePlayer(x, y, z) {
-  const half = CONFIG.PLAYER_WIDTH / 2;                         // [NEW] 몸 폭의 절반입니다.
-  const position = state.position;                              // [NEW] 플레이어 발 위치입니다.
-  const overlapX = x < position.x + half && x + 1 > position.x - half;             // [NEW] 좌우로 겹치는지
-  const overlapY = y < position.y + CONFIG.PLAYER_HEIGHT && y + 1 > position.y;    // [NEW] 위아래로 겹치는지
-  const overlapZ = z < position.z + half && z + 1 > position.z - half;             // [NEW] 앞뒤로 겹치는지
-  return overlapX && overlapY && overlapZ;                      // [NEW] 세 방향 모두 겹쳐야 겹친 것입니다.
+  const half = CONFIG.PLAYER_WIDTH / 2;                         // 몸 폭의 절반입니다.
+  const position = state.position;                              // 플레이어 발 위치입니다.
+  const overlapX = x < position.x + half && x + 1 > position.x - half;             // 좌우로 겹치는지
+  const overlapY = y < position.y + CONFIG.PLAYER_HEIGHT && y + 1 > position.y;    // 위아래로 겹치는지
+  const overlapZ = z < position.z + half && z + 1 > position.z - half;             // 앞뒤로 겹치는지
+  return overlapX && overlapY && overlapZ;                      // 세 방향 모두 겹쳐야 겹친 것입니다.
 }
 
 /**
- * [NEW] 조준한 블록을 부순다. (좌클릭)
+ * 조준한 블록을 부순다. (좌클릭)
  */
 function breakTargetBlock() {
-  const target = state.target;                                  // [NEW] 지금 조준한 블록입니다.
-  if (!target) return;                                          // [NEW] 조준한 블록이 없으면 아무것도 안 합니다.
-  setBlock(target.x, target.y, target.z, BLOCK_ID.air);         // [NEW] 공기로 바꿔 지웁니다.
+  const target = state.target;                                  // 지금 조준한 블록입니다.
+  if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
+  setBlock(target.x, target.y, target.z, BLOCK_ID.air);         // 공기로 바꿔 지웁니다.
 }
 
 /**
- * [NEW] 조준한 면의 바깥쪽 칸에 블록을 놓는다. (우클릭)
+ * 조준한 면의 바깥쪽 칸에 블록을 놓는다. (우클릭)
  */
 function placeBlockAtTarget() {
-  const target = state.target;                                  // [NEW] 지금 조준한 블록입니다.
-  if (!target) return;                                          // [NEW] 조준한 블록이 없으면 아무것도 안 합니다.
-  const x = target.x + target.normal.x;                         // [NEW] 맞은 면 방향으로 한 칸 바깥입니다.
-  const y = target.y + target.normal.y;                         // [NEW] (윗면이면 한 칸 위)
-  const z = target.z + target.normal.z;                         // [NEW]
-  if (getBlock(x, y, z) !== BLOCK_ID.air) return;               // [NEW] 이미 블록이 있으면 놓지 않습니다.
-  if (isInsidePlayer(x, y, z)) return;                          // [NEW] 내 몸과 겹치면 놓지 않습니다.
-  setBlock(x, y, z, BLOCK_ID[state.selectedBlock]);             // [NEW] 고른 종류의 블록을 놓습니다.
+  const target = state.target;                                  // 지금 조준한 블록입니다.
+  if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
+  const x = target.x + target.normal.x;                         // 맞은 면 방향으로 한 칸 바깥입니다.
+  const y = target.y + target.normal.y;                         // (윗면이면 한 칸 위)
+  const z = target.z + target.normal.z;                         // (옆면이면 그 옆 칸)
+  if (getBlock(x, y, z) !== BLOCK_ID.air) return;               // 이미 블록이 있으면 놓지 않습니다.
+  if (isInsidePlayer(x, y, z)) return;                          // 내 몸과 겹치면 놓지 않습니다.
+  setBlock(x, y, z, BLOCK_ID[state.selectedBlock]);             // 고른 종류의 블록을 놓습니다.
 }
 
 /**
- * [NEW] 마우스 버튼을 누르면 부수기(좌클릭) 또는 놓기(우클릭)를 한다.
+ * 마우스 버튼을 누르면 부수기(좌클릭) 또는 놓기(우클릭)를 한다.
  * @param {MouseEvent} event - 마우스 이벤트 (button 0 = 왼쪽, 2 = 오른쪽)
  */
 function handleMouseDown(event) {
-  if (!state.isPlaying) return;                                 // [NEW] 게임 중이 아니면 무시합니다.
-  if (event.button === 0) breakTargetBlock();                   // [NEW] 왼쪽 버튼: 부수기
-  if (event.button === 2) placeBlockAtTarget();                 // [NEW] 오른쪽 버튼: 놓기
+  if (!state.isPlaying) return;                                 // 게임 중이 아니면 무시합니다.
+  if (event.button === 0) breakTargetBlock();                   // 왼쪽 버튼: 부수기
+  if (event.button === 2) placeBlockAtTarget();                 // 오른쪽 버튼: 놓기
 }
 
 /**
- * [NEW] 조준한 블록을 찾아 테두리를 옮긴다. (매 프레임)
+ * 조준한 블록을 찾아 테두리를 옮긴다. (매 프레임)
  */
 function updateTarget() {
-  state.target = state.isPlaying ? findTargetBlock() : null;    // [NEW] 게임 중일 때만 조준합니다.
-  targetOutline.visible = state.target !== null;                // [NEW] 조준한 블록이 있을 때만 테두리를 보입니다.
-  if (state.target) targetOutline.position.set(state.target.x + 0.5, state.target.y + 0.5, state.target.z + 0.5); // [NEW] 블록 가운데로 옮깁니다.
+  state.target = state.isPlaying ? findTargetBlock() : null;    // 게임 중일 때만 조준합니다.
+  targetOutline.visible = state.target !== null;                // 조준한 블록이 있을 때만 테두리를 보입니다.
+  if (state.target) targetOutline.position.set(state.target.x + 0.5, state.target.y + 0.5, state.target.z + 0.5); // 블록 가운데로 옮깁니다.
 }
 
 // ===== 10. 입력 처리 =====
@@ -559,8 +567,8 @@ function handleResize() {
 }
 
 startScreen.addEventListener('click', handleStartClick);                  // 안내 화면을 누르면 시작합니다.
-document.addEventListener('mousedown', handleMouseDown);                  // [NEW] 마우스 버튼(부수기·놓기)을 받습니다.
-document.addEventListener('contextmenu', (event) => event.preventDefault()); // [NEW] 우클릭해도 브라우저 메뉴가 뜨지 않게 막습니다.
+document.addEventListener('mousedown', handleMouseDown);                  // 마우스 버튼(부수기·놓기)을 받습니다.
+document.addEventListener('contextmenu', (event) => event.preventDefault()); // 우클릭해도 브라우저 메뉴가 뜨지 않게 막습니다.
 document.addEventListener('pointerlockchange', handlePointerLockChange);  // 잠금 상태가 바뀌면 알려 줍니다.
 document.addEventListener('mousemove', handleMouseMove);                  // 마우스 움직임을 받습니다.
 document.addEventListener('keydown', handleKeyDown);                      // 키 누름을 받습니다.
@@ -584,15 +592,101 @@ function getMoveDirection() {
 }
 
 /**
- * 플레이어 위치와 카메라를 갱신한다.
+ * [NEW] 발 위치가 position인 몸(상자)이 블록과 겹치는지 확인한다.
+ * @param {THREE.Vector3} position - 확인할 발 위치
+ * @param {number} width - 몸 폭(블록)
+ * @param {number} height - 키(블록)
+ * @returns {boolean} 블록과 겹치면 true
+ */
+function isBodyBlocked(position, width, height) {
+  const EDGE = 0.001;                                           // [NEW] 딱 맞닿은 면은 겹친 것으로 보지 않게 아주 조금 줄입니다.
+  const half = width / 2;                                       // [NEW] 몸 폭의 절반입니다.
+  const minX = Math.floor(position.x - half + EDGE);            // [NEW] 몸이 걸친 가장 왼쪽 블록 x
+  const maxX = Math.floor(position.x + half - EDGE);            // [NEW] 가장 오른쪽 블록 x
+  const minY = Math.floor(position.y + EDGE);                   // [NEW] 발이 있는 블록 y
+  const maxY = Math.floor(position.y + height - EDGE);          // [NEW] 머리가 있는 블록 y
+  const minZ = Math.floor(position.z - half + EDGE);            // [NEW] 가장 앞쪽 블록 z
+  const maxZ = Math.floor(position.z + half - EDGE);            // [NEW] 가장 뒤쪽 블록 z
+  for (let x = minX; x <= maxX; x++) {                          // [NEW] 몸이 걸친 블록을 모두 봅니다.
+    for (let y = minY; y <= maxY; y++) {                        // [NEW]
+      for (let z = minZ; z <= maxZ; z++) {                      // [NEW]
+        if (getBlock(x, y, z) !== BLOCK_ID.air) return true;    // [NEW] 하나라도 블록이면 막힌 것입니다.
+      }
+    }
+  }
+  return false;                                                 // [NEW] 모두 공기면 지나갈 수 있습니다.
+}
+
+/**
+ * [NEW] 몸을 한 축(x, y, z 중 하나)으로 움직이고, 블록에 막히면 그 축 이동을 멈춘다.
+ * 축을 하나씩 따로 움직여야 벽에 비스듬히 부딪혀도 벽을 따라 미끄러지듯 걸을 수 있다.
+ * @param {object} body - 움직일 몸 { position, velocityY, isOnGround, width, height }
+ * @param {'x'|'y'|'z'} axis - 움직일 축
+ * @param {number} distance - 움직일 거리(블록, 부호 포함)
+ */
+function moveBodyAlongAxis(body, axis, distance) {
+  const steps = Math.max(1, Math.ceil(Math.abs(distance) / CONFIG.MOVE_STEP)); // [NEW] 잘게 나눌 횟수입니다. (빨리 떨어져도 뚫지 않게)
+  const stepDistance = distance / steps;                                       // [NEW] 한 번에 움직일 거리입니다.
+  for (let i = 0; i < steps; i++) {                                            // [NEW] 나눈 만큼 반복합니다.
+    body.position[axis] += stepDistance;                                       // [NEW] 일단 움직여 봅니다.
+    if (!isBodyBlocked(body.position, body.width, body.height)) continue;      // [NEW] 안 막혔으면 계속 갑니다.
+    body.position[axis] -= stepDistance;                                       // [NEW] 막혔으면 되돌립니다.
+    snapBodyToBlockFace(body, axis, stepDistance);                             // [NEW] 막은 블록 면에 몸을 딱 붙입니다. (틈이 남지 않게)
+    if (axis === 'y') {                                                        // [NEW] 위아래로 막혔을 때
+      if (stepDistance < 0) body.isOnGround = true;                            // [NEW] 떨어지다 막혔으면 땅 위에 선 것입니다.
+      body.velocityY = 0;                                                      // [NEW] 천장이나 바닥에 막히면 위아래 속도를 없앱니다.
+    }
+    return;                                                                    // [NEW] 이 축 이동은 여기서 끝입니다.
+  }
+}
+
+/**
+ * [NEW] 막힌 쪽 블록 면에 몸을 딱 붙인다. 잘게 나눈 한 걸음을 통째로 되돌리면 벽·바닥과 최대 한 걸음만큼 틈이 생기기 때문이다.
+ * @param {object} body - 몸 { position, width, height }
+ * @param {'x'|'y'|'z'} axis - 막힌 축
+ * @param {number} stepDistance - 막힌 한 걸음 거리(부호로 방향을 안다)
+ */
+function snapBodyToBlockFace(body, axis, stepDistance) {
+  const EDGE = 0.001;                                                // [NEW] 면에 닿기만 하고 파고들지 않게 남기는 아주 작은 틈입니다.
+  const before = body.position[axis];                                // [NEW] 붙이기 전 위치입니다. (실패하면 되돌리려고)
+  const half = body.width / 2;                                       // [NEW] 몸 폭의 절반입니다.
+  const low = axis === 'y' ? 0 : half;                               // [NEW] 위치에서 몸 아래쪽(뒤쪽) 끝까지 거리입니다. (y는 발이 기준)
+  const high = axis === 'y' ? body.height : half;                    // [NEW] 위치에서 몸 위쪽(앞쪽) 끝까지 거리입니다.
+  if (stepDistance > 0) {                                            // [NEW] +방향으로 막혔으면 (오른쪽·위·뒤)
+    body.position[axis] = Math.floor(before + stepDistance + high) - high - EDGE; // [NEW] 막은 블록의 앞면에 몸 끝을 맞춥니다.
+  } else {                                                           // [NEW] -방향으로 막혔으면 (왼쪽·아래·앞)
+    body.position[axis] = Math.floor(before + stepDistance - low) + 1 + low + EDGE; // [NEW] 막은 블록의 뒷면(윗면)에 몸 끝을 맞춥니다.
+  }
+  if (isBodyBlocked(body.position, body.width, body.height)) body.position[axis] = before; // [NEW] 붙인 자리가 막혀 있으면 원래대로 둡니다.
+}
+
+/**
+ * [NEW] 중력과 충돌을 적용해 몸을 움직인다. (플레이어와 나중에 좀비가 같이 쓴다)
+ * @param {object} body - 움직일 몸 { position, velocityY, isOnGround, width, height }
+ * @param {THREE.Vector3} horizontalMove - 이번 프레임 수평 이동 거리(블록)
+ * @param {number} dt - 흐른 시간(초)
+ */
+function moveBodyWithPhysics(body, horizontalMove, dt) {
+  body.velocityY = Math.max(body.velocityY - CONFIG.GRAVITY * dt, -CONFIG.MAX_FALL_SPEED); // [NEW] 중력만큼 아래로 빨라집니다. (최대 속도까지)
+  body.isOnGround = false;                                     // [NEW] 이번 프레임에 땅에 닿는지 새로 확인합니다.
+  moveBodyAlongAxis(body, 'x', horizontalMove.x);              // [NEW] 좌우로 움직입니다.
+  moveBodyAlongAxis(body, 'z', horizontalMove.z);              // [NEW] 앞뒤로 움직입니다.
+  moveBodyAlongAxis(body, 'y', body.velocityY * dt);           // [NEW] 위아래로 움직입니다. (속도 × 시간)
+}
+
+/**
+ * 플레이어 위치를 갱신한다. (이동·점프·중력·충돌)
  * @param {number} dt - 지난 프레임부터 흐른 시간(초)
  */
 function updatePlayer(dt) {
   if (!state.isPlaying) return;                            // 멈춘 동안에는 움직이지 않습니다.
-  const direction = getMoveDirection();                    // 이번 프레임 이동 방향입니다.
-  state.position.addScaledVector(direction, CONFIG.PLAYER_SPEED * dt); // 속도 × 시간만큼 움직입니다. (dt를 곱해 컴퓨터 성능과 무관)
-  if (state.pressedKeys.has('Space')) state.position.y += CONFIG.FLY_SPEED * dt;     // 스페이스: 위로 날기 (Part 4 전까지)
-  if (state.pressedKeys.has('ShiftLeft')) state.position.y -= CONFIG.FLY_SPEED * dt; // 왼쪽 Shift: 아래로 내려가기
+  if (state.pressedKeys.has('Space') && state.isOnGround) state.velocityY = CONFIG.JUMP_POWER; // [NEW] 땅에 있을 때만 점프합니다. (공중에서는 다시 못 뜀)
+  const move = getMoveDirection().multiplyScalar(CONFIG.PLAYER_SPEED * dt); // [NEW] 속도 × 시간 = 이번 프레임 수평 이동 거리입니다.
+  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // [NEW] 물리 계산용 몸 정보입니다.
+  moveBodyWithPhysics(body, move, dt);                     // [NEW] 중력과 충돌을 적용해 움직입니다.
+  state.velocityY = body.velocityY;                        // [NEW] 계산한 속도를 저장합니다.
+  state.isOnGround = body.isOnGround;                      // [NEW] 땅에 닿았는지 저장합니다.
+  if (state.position.y < CONFIG.FALL_LIMIT_Y) placePlayerAtSpawn(); // [NEW] 세계 밖으로 떨어지면 시작 위치로 돌아갑니다.
 }
 
 /**
@@ -613,7 +707,7 @@ function gameLoop() {
   const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
   updatePlayer(dt);                                     // 갱신: 플레이어를 움직입니다.
   updateCamera();                                       // 갱신: 카메라를 맞춥니다.
-  updateTarget();                                       // [NEW] 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
+  updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
 }
 
@@ -622,4 +716,4 @@ createWorld();                          // 산과 계곡이 있는 블록 세계
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // [NEW] setBlock도 열어 둡니다.
+window.game = { state, CONFIG, chunks, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // setBlock도 열어 둡니다.
