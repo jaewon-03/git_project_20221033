@@ -17,9 +17,10 @@ const CONFIG = {
   SKY_COLOR: 0x8ecbff,      // 하늘색 (맑은 낮 하늘)
   CHUNK_SIZE: 16,           // 한 청크(땅 조각)의 가로·세로 블록 수
   WORLD_HEIGHT: 48,         // 세계의 최대 높이(블록). 산 위에 쌓을 공간까지 생각한 값
-  RENDER_DISTANCE: 3,       // [NEW] 내 주변 몇 청크까지 만들어 보여 줄지(청크 단위). 클수록 멀리 보이지만 느려진다
-  UNLOAD_MARGIN: 1,         // [NEW] 보이는 범위보다 이만큼 더 멀어져야 청크를 정리한다. (경계에서 생겼다 사라졌다 반복하지 않게)
-  CHUNKS_PER_FRAME: 1,      // [NEW] 한 프레임에 새로 만들 청크 수. 한꺼번에 만들면 화면이 멈칫하므로 나눠서 만든다
+  RENDER_DISTANCE: 3,       // 내 주변 몇 청크까지 만들어 보여 줄지(청크 단위). 클수록 멀리 보이지만 느려진다
+  UNLOAD_MARGIN: 1,         // 보이는 범위보다 이만큼 더 멀어져야 청크를 정리한다. (경계에서 생겼다 사라졌다 반복하지 않게)
+  INVENTORY_BLOCKS: ['grass', 'wood', 'stone', 'brick'], // [NEW] 인벤토리 칸 순서(숫자키 1~4). index.html의 칸 순서와 같아야 한다
+  CHUNKS_PER_FRAME: 1,      // 한 프레임에 새로 만들 청크 수. 한꺼번에 만들면 화면이 멈칫하므로 나눠서 만든다
   MIN_TERRAIN_HEIGHT: 4,    // 가장 낮은 계곡 바닥 높이(블록)
   MAX_TERRAIN_HEIGHT: 24,   // 가장 높은 산꼭대기 높이(블록)
   TERRAIN_SCALE: 0.018,     // 지형 무늬 크기. 작을수록 산이 넓고 완만해진다
@@ -47,18 +48,22 @@ const state = {
   pressedKeys: new Set(),                 // 지금 눌려 있는 키 목록
   velocityY: 0,                           // 위아래 속도(블록/초). +면 올라가고 -면 떨어진다
   isOnGround: false,                      // 발이 땅에 닿아 있는지 (닿아 있어야 점프할 수 있다)
-  selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (Part 7에서 숫자키로 고른다)
+  selectedBlock: 'grass',                 // 우클릭으로 놓을 블록 종류 (숫자키 1~4로 고른다)
+  selectedSlot: 0,                        // [NEW] 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
 };
 
 // ===== 4. 화면 준비 =====
 const container = document.getElementById('game-container'); // 3D 화면을 넣을 상자입니다.
 const startScreen = document.getElementById('start-screen');   // 시작 안내 화면입니다.
+const inventoryBar = document.getElementById('inventory-bar'); // [NEW] 아래쪽 인벤토리 줄입니다. (HTML id와 철자를 맞춤)
+const inventorySlots = inventoryBar.querySelectorAll('.inventory-slot'); // [NEW] 인벤토리 칸 4개입니다.
+const selectedBlockName = document.getElementById('selected-block-name'); // [NEW] 고른 블록 이름을 잠깐 보여 주는 글자입니다.
 
 const scene = new THREE.Scene();                         // 3D 물체를 모아 두는 무대입니다.
 scene.background = new THREE.Color(CONFIG.SKY_COLOR);    // 무대 배경을 하늘색으로 칠합니다.
-const FOG_FAR = CONFIG.RENDER_DISTANCE * CONFIG.CHUNK_SIZE; // [NEW] 안개가 완전히 짙어지는 거리 = 보이는 청크 끝입니다.
-scene.fog = new THREE.Fog(CONFIG.SKY_COLOR, FOG_FAR * 0.45, FOG_FAR); // [NEW] 멀리 있는 땅을 하늘색으로 흐리게 해서 청크가 생기는 끝부분을 자연스럽게 숨깁니다.
+const FOG_FAR = CONFIG.RENDER_DISTANCE * CONFIG.CHUNK_SIZE; // 안개가 완전히 짙어지는 거리 = 보이는 청크 끝입니다.
+scene.fog = new THREE.Fog(CONFIG.SKY_COLOR, FOG_FAR * 0.45, FOG_FAR); // 멀리 있는 땅을 하늘색으로 흐리게 해서 청크가 생기는 끝부분을 자연스럽게 숨깁니다.
 
 // 원근 카메라: 시야각 75도, 화면 비율, 가까운/먼 그리기 한계
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -84,6 +89,8 @@ const BLOCK_TYPES = [
   { key: 'grass', color: 0x5fa83a, faces: { top: 'grass-top', side: 'grass-side', bottom: 'dirt' } }, // 1: 잔디
   { key: 'dirt',  color: 0x8b5a2b, faces: { top: 'dirt', side: 'dirt', bottom: 'dirt' } },             // 2: 흙
   { key: 'stone', color: 0x8a8a8a, faces: { top: 'stone', side: 'stone', bottom: 'stone' } },          // 3: 돌
+  { key: 'wood',  color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' } }, // [NEW] 4: 나무 (위아래는 나이테, 옆은 나무껍질)
+  { key: 'brick', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' } },          // [NEW] 5: 벽돌
 ];
 const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -94,6 +101,9 @@ const TEXTURE_TILES = [
   { name: 'grass-side', fallbackColor: '#7d5a36' }, // 잔디 옆면 (흙색)
   { name: 'dirt',       fallbackColor: '#8b5a2b' }, // 흙
   { name: 'stone',      fallbackColor: '#8a8a8a' }, // 돌
+  { name: 'wood-side',  fallbackColor: '#7a5530' }, // [NEW] 나무 옆면
+  { name: 'wood-top',   fallbackColor: '#b08856' }, // [NEW] 나무 윗면(나이테)
+  { name: 'brick',      fallbackColor: '#a84834' }, // [NEW] 벽돌
 ];
 const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.
@@ -202,14 +212,14 @@ function getGeneratedBlock(x, y, z) {
 // ===== 7. 세계(청크) 데이터 =====
 // 블록 수천 개를 하나씩 물체로 만들면 매우 느리므로, 16×16 기둥 묶음(청크)마다 숫자 배열에 담습니다.
 const chunks = new Map(); // 청크 키("cx,cz") → 청크 정보 { cx, cz, blocks, mesh }
-// [NEW] 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
-const changedBlocks = new Map(); // [NEW] 블록 좌표 키("x,y,z") → 블록 번호
+// 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
+const changedBlocks = new Map(); // 블록 좌표 키("x,y,z") → 블록 번호
 
 /**
- * [NEW] 블록 좌표를 "x,y,z" 문자열 키로 만든다.
+ * 블록 좌표를 "x,y,z" 문자열 키로 만든다.
  */
 function toBlockKey(x, y, z) {
-  return `${x},${y},${z}`; // [NEW] 예: "10,5,-3"
+  return `${x},${y},${z}`; // 예: "10,5,-3"
 }
 
 /**
@@ -243,9 +253,9 @@ function getBlock(x, y, z) {
   if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return BLOCK_ID.air;   // 세계 높이 밖은 공기입니다.
   const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
   const chunk = chunks.get(coords.key);                         // 그 청크를 꺼냅니다.
-  if (!chunk) {                                                  // [NEW] 아직 안 만든(또는 정리한) 청크면
-    const changed = changedBlocks.get(toBlockKey(x, y, z));     // [NEW] 사람이 바꾼 블록이 먼저이고
-    return changed !== undefined ? changed : getGeneratedBlock(x, y, z); // [NEW] 없으면 원래 지형으로 답합니다.
+  if (!chunk) {                                                  // 아직 안 만든(또는 정리한) 청크면
+    const changed = changedBlocks.get(toBlockKey(x, y, z));     // 사람이 바꾼 블록이 먼저이고
+    return changed !== undefined ? changed : getGeneratedBlock(x, y, z); // 없으면 원래 지형으로 답합니다.
   }
   return chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 저장된 블록 번호입니다.
 }
@@ -267,7 +277,7 @@ function createChunk(cx, cz) {
       }
     }
   }
-  applyChangedBlocks(cx, cz, blocks);                                        // [NEW] 사람이 바꿔 둔 블록을 덮어씁니다.
+  applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
   const chunk = { cx, cz, blocks, mesh: null };                              // 청크 정보입니다. 그림(mesh)은 아직 없습니다.
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
   return chunk;                                                              // 만든 청크를 돌려줍니다.
@@ -396,53 +406,53 @@ function buildChunkMesh(chunk) {
 }
 
 /**
- * [NEW] 사람이 바꾼 블록 중 이 청크 안에 있는 것을 청크 데이터에 덮어쓴다.
+ * 사람이 바꾼 블록 중 이 청크 안에 있는 것을 청크 데이터에 덮어쓴다.
  * PERF: 바꾼 블록 전체를 한 번 훑는다. 수천 개까지는 충분히 빠르다.
  */
 function applyChangedBlocks(cx, cz, blocks) {
-  changedBlocks.forEach((blockId, key) => {                     // [NEW] 바꾼 블록마다
-    const [x, y, z] = key.split(',').map(Number);              // [NEW] "x,y,z" 키를 숫자 3개로 나눕니다.
-    const coords = toChunkCoords(x, z);                         // [NEW] 어느 청크에 속하는지 봅니다.
-    if (coords.cx !== cx || coords.cz !== cz) return;           // [NEW] 이 청크가 아니면 건너뜁니다.
-    blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // [NEW] 바꾼 블록으로 덮어씁니다.
+  changedBlocks.forEach((blockId, key) => {                     // 바꾼 블록마다
+    const [x, y, z] = key.split(',').map(Number);              // "x,y,z" 키를 숫자 3개로 나눕니다.
+    const coords = toChunkCoords(x, z);                         // 어느 청크에 속하는지 봅니다.
+    if (coords.cx !== cx || coords.cz !== cz) return;           // 이 청크가 아니면 건너뜁니다.
+    blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 바꾼 블록으로 덮어씁니다.
   });
 }
 
 /**
- * [NEW] 청크를 정리한다. 그림을 무대에서 빼고 메모리를 풀어 준다. (데이터도 지운다)
+ * 청크를 정리한다. 그림을 무대에서 빼고 메모리를 풀어 준다. (데이터도 지운다)
  * @param {object} chunk - 정리할 청크
  */
 function removeChunk(chunk) {
-  if (chunk.mesh) {                                             // [NEW] 그림이 있으면
-    scene.remove(chunk.mesh);                                   // [NEW] 무대에서 빼고
-    chunk.mesh.geometry.dispose();                              // [NEW] 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
+  if (chunk.mesh) {                                             // 그림이 있으면
+    scene.remove(chunk.mesh);                                   // 무대에서 빼고
+    chunk.mesh.geometry.dispose();                              // 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
   }
-  chunks.delete(`${chunk.cx},${chunk.cz}`);                     // [NEW] 목록에서 지웁니다.
+  chunks.delete(`${chunk.cx},${chunk.cz}`);                     // 목록에서 지웁니다.
 }
 
 /**
- * [NEW] 플레이어 주변에 필요한 청크는 만들고, 멀어진 청크는 정리한다. (매 프레임)
+ * 플레이어 주변에 필요한 청크는 만들고, 멀어진 청크는 정리한다. (매 프레임)
  * 가까운 청크부터 한 프레임에 CHUNKS_PER_FRAME개씩만 만들어 화면이 멈추지 않게 한다.
  * @param {number} budget - 이번에 새로 만들 수 있는 청크 수
  */
 function updateChunks(budget = CONFIG.CHUNKS_PER_FRAME) {
-  const center = toChunkCoords(Math.floor(state.position.x), Math.floor(state.position.z)); // [NEW] 플레이어가 있는 청크입니다.
-  const distance = CONFIG.RENDER_DISTANCE;                      // [NEW] 보여 줄 범위(청크)입니다.
-  const missing = [];                                           // [NEW] 아직 없는 청크 목록입니다.
-  for (let dz = -distance; dz <= distance; dz++) {              // [NEW] 주변 청크를 모두 봅니다.
-    for (let dx = -distance; dx <= distance; dx++) {            // [NEW]
-      if (dx * dx + dz * dz > distance * distance + 1) continue; // [NEW] 네모 대신 둥글게 만들어 모서리 낭비를 줄입니다.
-      const cx = center.cx + dx;                                // [NEW] 청크 번호입니다.
-      const cz = center.cz + dz;                                // [NEW]
-      if (!chunks.has(`${cx},${cz}`)) missing.push({ cx, cz, order: dx * dx + dz * dz }); // [NEW] 이미 있으면 다시 만들지 않습니다. (중복 방지)
+  const center = toChunkCoords(Math.floor(state.position.x), Math.floor(state.position.z)); // 플레이어가 있는 청크입니다.
+  const distance = CONFIG.RENDER_DISTANCE;                      // 보여 줄 범위(청크)입니다.
+  const missing = [];                                           // 아직 없는 청크 목록입니다.
+  for (let dz = -distance; dz <= distance; dz++) {              // 주변 청크를 모두 봅니다.
+    for (let dx = -distance; dx <= distance; dx++) {            //
+      if (dx * dx + dz * dz > distance * distance + 1) continue; // 네모 대신 둥글게 만들어 모서리 낭비를 줄입니다.
+      const cx = center.cx + dx;                                // 청크 번호입니다.
+      const cz = center.cz + dz;                                //
+      if (!chunks.has(`${cx},${cz}`)) missing.push({ cx, cz, order: dx * dx + dz * dz }); // 이미 있으면 다시 만들지 않습니다. (중복 방지)
     }
   }
-  missing.sort((a, b) => a.order - b.order);                   // [NEW] 가까운 청크부터 만듭니다.
-  missing.slice(0, budget).forEach(({ cx, cz }) => buildChunkMesh(createChunk(cx, cz))); // [NEW] 정해진 개수만 만들고 그립니다.
-  const unloadDistance = distance + CONFIG.UNLOAD_MARGIN;      // [NEW] 이보다 멀면 정리합니다.
-  chunks.forEach((chunk) => {                                   // [NEW] 있는 청크마다
-    const far = Math.max(Math.abs(chunk.cx - center.cx), Math.abs(chunk.cz - center.cz)); // [NEW] 몇 청크 떨어졌는지
-    if (far > unloadDistance) removeChunk(chunk);               // [NEW] 멀어졌으면 정리합니다.
+  missing.sort((a, b) => a.order - b.order);                   // 가까운 청크부터 만듭니다.
+  missing.slice(0, budget).forEach(({ cx, cz }) => buildChunkMesh(createChunk(cx, cz))); // 정해진 개수만 만들고 그립니다.
+  const unloadDistance = distance + CONFIG.UNLOAD_MARGIN;      // 이보다 멀면 정리합니다.
+  chunks.forEach((chunk) => {                                   // 있는 청크마다
+    const far = Math.max(Math.abs(chunk.cx - center.cx), Math.abs(chunk.cz - center.cz)); // 몇 청크 떨어졌는지
+    if (far > unloadDistance) removeChunk(chunk);               // 멀어졌으면 정리합니다.
   });
 }
 
@@ -480,9 +490,9 @@ function setBlock(x, y, z, blockId) {
   const chunk = chunks.get(coords.key);                         // 그 청크입니다.
   if (!chunk) return false;                                     // 만들어지지 않은 곳은 바꾸지 않습니다.
   chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 블록 번호를 바꿉니다.
-  const blockKey = toBlockKey(x, y, z);                         // [NEW] 바꾼 자리의 키입니다.
-  if (blockId === getGeneratedBlock(x, y, z)) changedBlocks.delete(blockKey); // [NEW] 원래 지형과 같아졌으면 기억할 필요가 없습니다.
-  else changedBlocks.set(blockKey, blockId);                    // [NEW] 다르면 바꾼 블록으로 기억합니다.
+  const blockKey = toBlockKey(x, y, z);                         // 바꾼 자리의 키입니다.
+  if (blockId === getGeneratedBlock(x, y, z)) changedBlocks.delete(blockKey); // 원래 지형과 같아졌으면 기억할 필요가 없습니다.
+  else changedBlocks.set(blockKey, blockId);                    // 다르면 바꾼 블록으로 기억합니다.
   const touchedKeys = new Set();                                // 다시 그릴 청크 목록입니다. (같은 청크를 두 번 그리지 않게 Set)
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
     for (const dz of [-1, 0, 1]) touchedKeys.add(toChunkCoords(x + dx, z + dz).key); // 청크 경계면 옆 청크도 면·그늘이 바뀌기 때문입니다.
@@ -623,9 +633,39 @@ function handleMouseMove(event) {
  * 키를 누르면 목록에 넣는다.
  * @param {KeyboardEvent} event - 키보드 이벤트
  */
+/**
+ * [NEW] 인벤토리 칸을 고르고 화면 표시(빨간 테두리)를 맞춘다.
+ * @param {number} slotIndex - 고를 칸 번호 (0~3)
+ */
+function selectInventorySlot(slotIndex) {
+  const slotCount = CONFIG.INVENTORY_BLOCKS.length;                   // [NEW] 칸 수입니다.
+  state.selectedSlot = (slotIndex + slotCount) % slotCount;           // [NEW] 범위를 넘으면 반대쪽 끝으로 돌아갑니다. (휠로 돌릴 때)
+  state.selectedBlock = CONFIG.INVENTORY_BLOCKS[state.selectedSlot]; // [NEW] 그 칸의 블록 종류를 놓을 블록으로 정합니다.
+  inventorySlots.forEach((slot, index) => {                           // [NEW] 칸마다
+    const isSelected = index === state.selectedSlot;                  // [NEW] 고른 칸인지
+    slot.classList.toggle('is-selected', isSelected);                 // [NEW] 고른 칸에만 빨간 테두리를 붙입니다.
+    slot.setAttribute('aria-current', isSelected ? 'true' : 'false'); // [NEW] 화면 읽기 프로그램에도 알려 줍니다.
+  });
+  selectedBlockName.textContent = inventorySlots[state.selectedSlot].dataset.label; // [NEW] 고른 블록 이름을 보여 주고
+  selectedBlockName.classList.remove('is-showing');                   // [NEW] 효과를 처음부터 다시 시작하려고 뺐다가
+  void selectedBlockName.offsetWidth;                                 // [NEW] (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
+  selectedBlockName.classList.add('is-showing');                      // [NEW] 다시 붙입니다. → 잠깐 보였다가 사라짐
+}
+
+/**
+ * [NEW] 마우스 휠로 인벤토리 칸을 하나씩 옮긴다.
+ * @param {WheelEvent} event - 휠 이벤트 (deltaY가 +면 아래로 굴림)
+ */
+function handleWheel(event) {
+  if (!state.isPlaying) return;                                       // [NEW] 게임 중일 때만
+  selectInventorySlot(state.selectedSlot + (event.deltaY > 0 ? 1 : -1)); // [NEW] 아래로 굴리면 다음 칸, 위로 굴리면 이전 칸
+}
+
 function handleKeyDown(event) {
   if (event.code === 'Escape' && state.isPointerFallback) setPlaying(false); // 잠금 없이 하는 중이면 Esc로 직접 멈춥니다.
   state.pressedKeys.add(event.code); // event.code는 자판 위치 이름입니다. (한/영 상태와 상관없이 'KeyW')
+  const slotNumber = Number(event.code.replace('Digit', ''));   // [NEW] 'Digit1' → 1 (숫자키가 아니면 NaN)
+  if (slotNumber >= 1 && slotNumber <= CONFIG.INVENTORY_BLOCKS.length) selectInventorySlot(slotNumber - 1); // [NEW] 숫자키 1~4로 칸을 고릅니다.
 }
 
 /**
@@ -652,6 +692,7 @@ document.addEventListener('pointerlockchange', handlePointerLockChange);  // 잠
 document.addEventListener('mousemove', handleMouseMove);                  // 마우스 움직임을 받습니다.
 document.addEventListener('keydown', handleKeyDown);                      // 키 누름을 받습니다.
 document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
+document.addEventListener('wheel', handleWheel);                          // [NEW] 마우스 휠로 칸을 바꿉니다.
 window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
 
 // ===== 11. 갱신 (매 프레임 상태를 바꾼다) =====
@@ -786,7 +827,7 @@ function gameLoop() {
   const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
   updatePlayer(dt);                                     // 갱신: 플레이어를 움직입니다.
   updateCamera();                                       // 갱신: 카메라를 맞춥니다.
-  updateChunks();                                       // [NEW] 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
+  updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
   updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
 }
@@ -794,7 +835,7 @@ function gameLoop() {
 // ===== 13. 시작 =====
 loadBlockTextures();                    // 블록 텍스처를 불러옵니다. (다 올 때까지는 기본 색)
 placePlayerAtSpawn();                   // 땅 위에서 시작합니다.
-updateChunks(9);                        // [NEW] 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
+updateChunks(9);                        // 시작 위치 바로 주변 청크(약 3×3)는 먼저 만들어 둡니다. 나머지는 게임하며 조금씩 만듭니다.
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, changedBlocks, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // [NEW] 바꾼 블록 목록(changedBlocks)도 열어 둡니다.
+window.game = { state, CONFIG, chunks, changedBlocks, getBlock, setBlock, getTerrainHeight, tick: gameLoop }; // 바꾼 블록 목록(changedBlocks)도 열어 둡니다.
