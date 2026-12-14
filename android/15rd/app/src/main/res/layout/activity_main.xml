@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:layout_margin="20dp" android:fitsSystemWindows="true">
+
+    <!-- 1. 학년 선택 라디오 그룹 -->
+    <RadioGroup android:id="@+id/radioGroupGrade" android:orientation="horizontal"
+        android:layout_width="match_parent" android:layout_height="wrap_content"> <!-- (1) -->
+        <RadioButton android:id="@+id/radio1" android:checked="true" android:text="1학년" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <RadioButton android:id="@+id/radio2" android:text="2학년" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <RadioButton android:id="@+id/radio3" android:text="3학년" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </RadioGroup>
+
+    <!-- 2. 관심 과목 체크박스 (5개 과목 다중 선택) -->
+    <LinearLayout android:orientation="horizontal" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"> <!-- (2) -->
+        <CheckBox android:id="@+id/chkAndroid" android:text="안드로이드앱" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <CheckBox android:id="@+id/chkWebApp" android:text="웹앱" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <CheckBox android:id="@+id/chkJs" android:text="자바스크립트" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <CheckBox android:id="@+id/chkPython" android:text="파이썬" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <CheckBox android:id="@+id/chkAi" android:text="인공지능" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <!-- 3. 제출 버튼 및 결과 출력 텍스트 뷰 -->
+    <Button android:id="@+id/btnSubmit" android:text="설문 제출하기" android:layout_width="wrap_content" android:layout_height="wrap_content" /> <!-- (3) -->
+    <TextView android:id="@+id/textResult" android:text="제출 결과가 표시됩니다." android:layout_width="wrap_content" android:layout_height="wrap_content" />
+</LinearLayout>
