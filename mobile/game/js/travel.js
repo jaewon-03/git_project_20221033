@@ -7,7 +7,7 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID, isOpaque, isReplaceable, isLiquid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, BLOCK_ID, isOpaque, isReplaceable, isLiquid, isLava } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { worldChanges, switchWorld, updateChunks, getBlock, setBlock, setBlocks, findSurfaceY } from './world.js'; // 월드(world.js)에서 가져옵니다.
 import { getDimension, getAltar, ALTAR_FRAMES } from './dimensions.js'; // 세계 정보(dimensions.js)에서 가져옵니다.
 import { getPortalAt } from './physics.js'; // 문 안에 있는지(physics.js)에서 가져옵니다.
@@ -127,8 +127,20 @@ function findExistingPortal(name, x, z, reach) {
   return best;                                                  // 결과
 }
 
-/** 새 문을 세울 자리를 찾는다: 바닥이 단단하고 위가 빈 4×3 자리 */
+/** 문 자리 (4칸 너비) 둘레 몇 칸 안에 용암이 있는지 */
+function hasLavaNear(bx, by, bz) {
+  const reach = CONFIG.PORTAL_LAVA_GAP;                         // 살펴볼 거리
+  for (let dx = -reach; dx < 4 + reach; dx++) {                 // 가로 (문 너비 + 양옆)
+    for (let dz = -reach; dz <= reach; dz++) {                  // 앞뒤
+      for (let dy = -3; dy <= 5; dy++) if (isLava(getBlock(bx + dx, by + dy, bz + dz))) return true; // 발밑부터 머리 위까지
+    }
+  }
+  return false;                                                 // 용암이 없음
+}
+
+/** 새 문을 세울 자리를 찾는다: 바닥이 단단하고 위가 빈 4×3 자리. 지옥에서는 용암에서 떨어진 곳을 먼저 고른다 */
 function findPortalSpot(x, z) {
+  let risky = null;                                             // 용암 옆이지만 쓸 수는 있는 자리 (안전한 곳이 없을 때만)
   const fits = (bx, by, bz) => {                                // 이 자리에 맞는지
     for (let dx = 0; dx < 4; dx++) {                            // 가로 4칸
       for (let dz = -1; dz <= 1; dz++) {                        // 앞뒤 3칸
@@ -138,16 +150,20 @@ function findPortalSpot(x, z) {
     }
     return true;                                                // 맞음
   };
-  for (let radius = 0; radius <= 14; radius++) {                // 가까운 곳부터 둘레를 넓혀 가며
+  for (let radius = 0; radius <= CONFIG.PORTAL_BUILD_REACH; radius++) { // 가까운 곳부터 둘레를 넓혀 가며
     for (let dx = -radius; dx <= radius; dx++) {                // 네모 둘레
       for (let dz = -radius; dz <= radius; dz++) {              // 앞뒤로
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue; // 둘레만
         if (state.dimension === 'over') { const y = findSurfaceY(x + dx, z + dz); if (y < CONFIG.WORLD_HEIGHT - 6 && fits(x + dx, y, z + dz)) return [x + dx, y, z + dz]; continue; } // 지상은 땅 위
-        for (let y = CONFIG.HELL_LAVA_Y + 2; y < CONFIG.HELL_ROOF_Y - 6; y++) if (fits(x + dx, y, z + dz)) return [x + dx, y, z + dz]; // 지옥은 동굴 바닥
+        for (let y = CONFIG.HELL_LAVA_Y + 2; y < CONFIG.HELL_ROOF_Y - 6; y++) { // 지옥은 동굴 바닥
+          if (!fits(x + dx, y, z + dz)) continue;               // 못 세우는 자리
+          if (!hasLavaNear(x + dx, y, z + dz)) return [x + dx, y, z + dz]; // 용암이 멀면 여기로 정함
+          risky = risky || [x + dx, y, z + dz];                 // 용암 옆이면 기억만 해 둠
+        }
       }
     }
   }
-  return null;                                                  // 자리가 없음
+  return risky;                                                 // 안전한 곳이 없으면 용암 옆이라도, 그것도 없으면 null
 }
 
 /** 도착한 자리에 흑요석 틀과 지옥문을 만든다. 들어설 칸을 돌려준다 */

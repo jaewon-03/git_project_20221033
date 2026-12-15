@@ -255,6 +255,8 @@ export const CONFIG = {
   PLAYER_STORAGE_KEY: 'voxelWorld:player:v1', // [NEW] 내 위치·세계·체력·모드를 저장할 이름
   AUTO_SAVE_SECONDS: 10,    // [NEW] 위치를 이 시간(초)마다 저장한다
   HELL_SCALE: 8,            // [NEW] 지옥 1칸 = 지상 8칸 (지옥으로 다니면 멀리 빨리 갈 수 있음)
+  PORTAL_LAVA_GAP: 4,       // [NEW] 새 지옥문을 세울 때 용암과 떨어질 칸 수
+  PORTAL_BUILD_REACH: 20,   // [NEW] 새 문을 세울 자리를 찾는 거리
   HELL_LAVA_Y: 7,           // [NEW] 지옥 용암 바다 높이
   HELL_ROOF_Y: 47,          // [NEW] 지옥 천장(기반암) 높이
   HELL_DENSITY: 0.1,        // [NEW] 클수록 지옥이 더 넓게 비어 있음

@@ -461,6 +461,6 @@ export function craftOnce(recipe) {
   const [key, count] = recipe.result;                              // 결과
   const id = getIdByKey(key);                                      // 결과 물건 번호
   const left = addItem(id, count, undefined, keptEnchants);     // [NEW] 가방에 넣습니다.
-  if (left > 0) { dropNearPlayer(id, left); showMessage('가방이 꽉 차서 발밑에 떨어뜨렸어요'); } // 자리가 없으면 발밑에
+  if (left > 0) { dropNearPlayer(id, left, undefined, keptEnchants); showMessage('가방이 꽉 차서 발밑에 떨어뜨렸어요'); } // 자리가 없으면 발밑에
   scheduleSave();                                                  // 저장 예약
 }
