@@ -17,7 +17,7 @@ export const chunks = new Map(); // 청크 키("cx,cz") → 청크 정보 { cx, 
 // 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
 export const changedBlocks = new Map(); // 블록 좌표 키("x,y,z") → 블록 번호
 export const lightBlocks = new Set();   // 빛을 내는 블록(횃불) 좌표 키 목록. 횃불은 사람이 놓은 것뿐이라 바꾼 블록에서만 생깁니다.
-export const growingBlocks = new Set(); // [NEW] 자라는 블록(묘목·밀) 좌표 키 목록. 심은 것뿐이라 바꾼 블록에서만 생깁니다. (plants.js가 씀)
+export const growingBlocks = new Set(); // 자라는 블록(묘목·밀) 좌표 키 목록. 심은 것뿐이라 바꾼 블록에서만 생깁니다. (plants.js가 씀)
 const flowerNoise = createNoise2D(CONFIG.WORLD_SEED + 7); // 꽃밭이 모여 피는 곳을 정하는 노이즈
 
 /**
@@ -160,7 +160,7 @@ export function applyChangedBlocks(cx, cz, blocks) {
     if (coords.cx !== cx || coords.cz !== cz) return;           // 이 청크가 아니면 건너뜁니다.
     blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 바꾼 블록으로 덮어씁니다.
     if (BLOCK_TYPES[blockId].light) lightBlocks.add(key);       // 저장된 횃불도 빛 목록에 넣습니다.
-    if (BLOCK_TYPES[blockId].grows) growingBlocks.add(key);     // [NEW] 심어 둔 묘목·밀도 자라는 목록에 넣습니다.
+    if (BLOCK_TYPES[blockId].grows) growingBlocks.add(key);     // 심어 둔 묘목·밀도 자라는 목록에 넣습니다.
   });
 }
 
@@ -218,8 +218,8 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
   chunk.blocks[index] = blockId;                                // 블록 번호를 바꿉니다.
   if (BLOCK_TYPES[oldId].light) lightBlocks.delete(toBlockKey(x, y, z)); // 횃불을 치웠으면 빛 목록에서 빼고
   if (BLOCK_TYPES[blockId].light) lightBlocks.add(toBlockKey(x, y, z)); // 횃불을 놓았으면 넣습니다.
-  if (BLOCK_TYPES[oldId].grows) growingBlocks.delete(toBlockKey(x, y, z)); // [NEW] 묘목·밀을 치웠으면 자라는 목록에서 빼고
-  if (BLOCK_TYPES[blockId].grows) growingBlocks.add(toBlockKey(x, y, z)); // [NEW] 심었으면 넣습니다.
+  if (BLOCK_TYPES[oldId].grows) growingBlocks.delete(toBlockKey(x, y, z)); // 묘목·밀을 치웠으면 자라는 목록에서 빼고
+  if (BLOCK_TYPES[blockId].grows) growingBlocks.add(toBlockKey(x, y, z)); // 심었으면 넣습니다.
   // NOTE: 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
   changedBlocks.set(toBlockKey(x, y, z), blockId);              // 바꾼 블록으로 기억합니다.
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
@@ -255,16 +255,16 @@ export function setBlock(x, y, z, blockId) {
 }
 
 /**
- * [NEW] 여러 블록을 한꺼번에 바꾸고 청크는 한 번씩만 다시 그린다. (묘목이 나무로 자랄 때)
+ * 여러 블록을 한꺼번에 바꾸고 청크는 한 번씩만 다시 그린다. (묘목이 나무로 자랄 때)
  * @param {Array<[number, number, number, number]>} list - [x, y, z, 블록번호] 목록
  * @returns {boolean} 하나라도 바꿨으면 true
  */
 export function setBlocks(list) {
-  const touchedKeys = new Set();                                // [NEW] 다시 그릴 청크 목록
-  let changed = false;                                          // [NEW] 바꿨는지
-  list.forEach(([x, y, z, blockId]) => { if (writeBlock(x, y, z, blockId, touchedKeys)) changed = true; }); // [NEW] 데이터만 먼저 모두 바꾸고
-  rebuildTouchedChunks(touchedKeys);                            // [NEW] 그림은 청크마다 한 번만
-  return changed;                                               // [NEW] 결과
+  const touchedKeys = new Set();                                // 다시 그릴 청크 목록
+  let changed = false;                                          // 바꿨는지
+  list.forEach(([x, y, z, blockId]) => { if (writeBlock(x, y, z, blockId, touchedKeys)) changed = true; }); // 데이터만 먼저 모두 바꾸고
+  rebuildTouchedChunks(touchedKeys);                            // 그림은 청크마다 한 번만
+  return changed;                                               // 결과
 }
 
 /**

@@ -9,11 +9,19 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid, getBlockShape, getBlockHeight, getBlockBox } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlockIndex, getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
+import { useVertexLight, useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
+import { computeChunkLight, readRegionLight, lightToBrightness } from './lighting.js'; // [NEW] 칸마다 빛(lighting.js)에서 가져옵니다.
 
 // 모든 블록이 같이 쓰는 재질입니다. (꼭짓점 색 = 그늘) alphaTest: 나뭇잎·유리 그림의 투명한 픽셀은 아예 그리지 않아 구멍처럼 보입니다.
 export const blockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, alphaTest: 0.5 });
 // 물 재질: 반투명. 물속에서 올려다봐도 수면이 보이게 양면으로 그리고, 뒤의 물체를 가리지 않게 깊이를 쓰지 않습니다.
 export const waterMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+useVertexLight(blockMaterial);                                              // [NEW] 땅은 꼭짓점마다 하늘빛·횃불빛을 받습니다. (동굴 안쪽만 어두움)
+useVertexLight(waterMaterial);                                              // [NEW] 물도 같은 방식
+// [NEW] 손에 든 블록·떨어진 블록 재질: 땅과 같은 그림이지만 플레이어 자리의 빛 하나로 밝기를 정합니다.
+export const itemBlockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, alphaTest: 0.5 });
+useEntityLight(itemBlockMaterial, playerLight);                             // [NEW] 플레이어가 동굴에 들어가면 같이 어두워짐
+const DEFAULT_LIGHT = [1, 0];                                               // [NEW] 빛 값을 따로 주지 않으면 밝은 바깥 (하늘빛 1, 횃불빛 0)
 
 // 정육면체 6면: 바깥 방향(dir)과 꼭짓점 4개(위치 x,y,z + 텍스처 u,v). 바깥에서 볼 때 반시계 순서라 앞면으로 보입니다.
 export const CUBE_FACES = [
@@ -83,7 +91,7 @@ const CROSS_PLANES = [[0.12, 0.12, 0.88, 0.88], [0.12, 0.88, 0.88, 0.12]];  // �
  * @param {number} blockId - 블록 번호
  * @param {number} brightness - 밝기
  */
-export function pushCrossFaces(target, x, y, z, blockId, brightness) {
+export function pushCrossFaces(target, x, y, z, blockId, brightness, light = DEFAULT_LIGHT) {
   const uv = getTileUV(BLOCK_TYPES[blockId].faces.side);                     // 그림 칸 범위
   CROSS_PLANES.forEach(([x0, z0, x1, z1]) => {                               // 대각선 판마다
     [false, true].forEach((isBack) => {                                      // 앞면과 뒷면 (한쪽만 그리는 재질이라 두 번)
@@ -94,6 +102,7 @@ export function pushCrossFaces(target, x, y, z, blockId, brightness) {
         target.normals.push(0, 1, 0);                                        // 위를 보는 방향으로 해서 햇빛을 고르게 받게
         target.uvs.push(uv.left + u * (uv.right - uv.left), uv.bottom + v * (uv.top - uv.bottom)); // 텍스처 좌표
         target.colors.push(brightness, brightness, brightness);              // 밝기
+        target.lights.push(light[0], light[1]);                              // [NEW] 그 칸의 하늘빛·횃불빛
       });
       if (isBack) target.indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3); // 뒷면은 감는 순서를 반대로
       else target.indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3); // 앞면
@@ -101,43 +110,114 @@ export function pushCrossFaces(target, x, y, z, blockId, brightness) {
   });
 }
 
-// [NEW] 면마다 텍스처 가로(u)·세로(v)가 어느 축을 따라가는지 (0 x, 1 y, 2 z). CUBE_FACES 순서와 같음
+// 면마다 텍스처 가로(u)·세로(v)가 어느 축을 따라가는지 (0 x, 1 y, 2 z). CUBE_FACES 순서와 같음
 const FACE_UV_AXES = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
 
 /**
- * [NEW] 칸 안 작은 상자 모양(상자·문·사다리)의 6면을 꼭짓점 목록에 넣는다. 그림은 상자 크기만큼 잘라 써서 픽셀이 늘어나지 않는다.
+ * 칸 안 작은 상자 모양(상자·문·사다리)의 6면을 꼭짓점 목록에 넣는다. 그림은 상자 크기만큼 잘라 써서 픽셀이 늘어나지 않는다.
  * @param {object} target - 꼭짓점 목록
  * @param {number} x - 놓을 위치 x (청크 안 좌표 또는 원점 기준)
  * @param {number} y - 위치 y
  * @param {number} z - 위치 z
  * @param {number} blockId - 블록 번호
- * @param {number} [vStart=0] - 그림 세로 시작 (문 위 칸은 그림 위쪽 절반)
- * @param {number} [vSize=1] - 그림 세로로 쓰는 비율 (문은 칸마다 절반)
+ * @param {object} [options] - [NEW] vStart 그림 세로 시작(문 위 칸은 위쪽 절반) / vSize 세로로 쓰는 비율 / light 빛 / box 상자 범위(울타리 막대)
  */
-export function pushBoxFaces(target, x, y, z, blockId, vStart = 0, vSize = 1) {
-  const box = getBlockBox(blockId);                                          // [NEW] [x0, y0, z0, x1, y1, z1]
-  CUBE_FACES.forEach((face, faceIndex) => {                                  // [NEW] 6면마다
-    const uv = getTileUV(getFaceTile(blockId, face));                        // [NEW] 그림 칸 범위
-    const [uAxis, vAxis] = FACE_UV_AXES[faceIndex];                          // [NEW] 이 면의 그림 방향
-    const first = target.positions.length / 3;                               // [NEW] 첫 꼭짓점 번호
-    face.corners.forEach((corner) => {                                       // [NEW] 꼭짓점 4개
-      const point = [0, 1, 2].map((axis) => box[axis + (corner[axis] ? 3 : 0)]); // [NEW] 0이면 상자 시작, 1이면 끝
-      const u = corner[uAxis] === corner[3] ? point[uAxis] : 1 - point[uAxis]; // [NEW] 그림 가로 위치 (면마다 방향이 달라서 뒤집힘도 따라감)
-      const v = vStart + (corner[vAxis] === corner[4] ? point[vAxis] : 1 - point[vAxis]) * vSize; // [NEW] 그림 세로 위치 (문은 절반씩)
-      target.positions.push(x + point[0], y + point[1], z + point[2]);       // [NEW] 위치
-      target.normals.push(face.dir[0], face.dir[1], face.dir[2]);            // [NEW] 면 방향
-      target.uvs.push(uv.left + u * (uv.right - uv.left), uv.bottom + v * (uv.top - uv.bottom)); // [NEW] 텍스처 좌표
-      target.colors.push(face.shade, face.shade, face.shade);                // [NEW] 면마다 밝기를 달리해 입체감
+export function pushBoxFaces(target, x, y, z, blockId, { vStart = 0, vSize = 1, light = DEFAULT_LIGHT, box = getBlockBox(blockId) } = {}) { // [NEW] 여러 값을 묶음으로 받음
+  CUBE_FACES.forEach((face, faceIndex) => {                                  // 6면마다
+    const uv = getTileUV(getFaceTile(blockId, face));                        // 그림 칸 범위
+    const [uAxis, vAxis] = FACE_UV_AXES[faceIndex];                          // 이 면의 그림 방향
+    const first = target.positions.length / 3;                               // 첫 꼭짓점 번호
+    face.corners.forEach((corner) => {                                       // 꼭짓점 4개
+      const point = [0, 1, 2].map((axis) => box[axis + (corner[axis] ? 3 : 0)]); // 0이면 상자 시작, 1이면 끝
+      const u = corner[uAxis] === corner[3] ? point[uAxis] : 1 - point[uAxis]; // 그림 가로 위치 (면마다 방향이 달라서 뒤집힘도 따라감)
+      const v = vStart + (corner[vAxis] === corner[4] ? point[vAxis] : 1 - point[vAxis]) * vSize; // 그림 세로 위치 (문은 절반씩)
+      target.positions.push(x + point[0], y + point[1], z + point[2]);       // 위치
+      target.normals.push(face.dir[0], face.dir[1], face.dir[2]);            // 면 방향
+      target.uvs.push(uv.left + u * (uv.right - uv.left), uv.bottom + v * (uv.top - uv.bottom)); // 텍스처 좌표
+      target.colors.push(face.shade, face.shade, face.shade);                // 면마다 밝기를 달리해 입체감
+      target.lights.push(light[0], light[1]);                                // [NEW] 그 칸의 하늘빛·횃불빛
     });
-    target.indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3); // [NEW] 삼각형 2개
+    target.indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3); // 삼각형 2개
   });
 }
 
-/** [NEW] 문 칸이면 그림의 어느 절반을 쓸지 (위 칸은 창이 있는 위쪽 절반) */
+// [NEW] 울타리 기둥과 가로대 범위 (0~1). 가로대는 이웃 쪽으로만 뻗습니다.
+const FENCE_POST = [0.375, 0, 0.375, 0.625, 1, 0.625];                       // [NEW] 가운데 기둥
+const FENCE_RAILS = {                                                        // [NEW] 방향별 가로대 두 줄 (아래·위)
+  west: [[0, 0.375, 0.4375, 0.375, 0.5625, 0.5625], [0, 0.75, 0.4375, 0.375, 0.9375, 0.5625]],   // [NEW] 왼쪽(x-)
+  east: [[0.625, 0.375, 0.4375, 1, 0.5625, 0.5625], [0.625, 0.75, 0.4375, 1, 0.9375, 0.5625]],   // [NEW] 오른쪽(x+)
+  north: [[0.4375, 0.375, 0, 0.5625, 0.5625, 0.375], [0.4375, 0.75, 0, 0.5625, 0.9375, 0.375]],  // [NEW] 뒤(z-)
+  south: [[0.4375, 0.375, 0.625, 0.5625, 0.5625, 1], [0.4375, 0.75, 0.625, 0.5625, 0.9375, 1]],  // [NEW] 앞(z+)
+};
+// [NEW] 울타리 문: x축으로 놓인 문(좌우로 막음) 기준. z축 문은 x와 z를 바꿔 씁니다.
+const GATE_CLOSED = [[0, 0.3125, 0.4375, 0.125, 1, 0.5625], [0.875, 0.3125, 0.4375, 1, 1, 0.5625], // [NEW] 양쪽 기둥
+  [0.125, 0.375, 0.4375, 0.875, 0.5625, 0.5625], [0.125, 0.75, 0.4375, 0.875, 0.9375, 0.5625],     // [NEW] 가로대 두 줄
+  [0.4375, 0.5625, 0.4375, 0.5625, 0.75, 0.5625]];                                                   // [NEW] 가운데 세로대
+const GATE_OPEN = [[0, 0.3125, 0.4375, 0.125, 1, 0.5625], [0.875, 0.3125, 0.4375, 1, 1, 0.5625],   // [NEW] 양쪽 기둥
+  [0, 0.375, 0.5625, 0.125, 0.5625, 0.9375], [0, 0.75, 0.5625, 0.125, 0.9375, 0.9375],               // [NEW] 왼쪽 문짝 (안쪽으로 젖힘)
+  [0.875, 0.375, 0.5625, 1, 0.5625, 0.9375], [0.875, 0.75, 0.5625, 1, 0.9375, 0.9375]];               // [NEW] 오른쪽 문짝
+
+/** [NEW] 울타리가 그 이웃 블록 쪽으로 이어지는지 (울타리·울타리 문·꽉 찬 블록) */
+function connectsFence(neighborId) {
+  const type = BLOCK_TYPES[neighborId];                                      // [NEW] 이웃 블록 종류
+  return type.shape === 'fence' || type.shape === 'gate' || (type.solid && type.opaque); // [NEW] 이어 붙는 블록
+}
+
+/**
+ * [NEW] 울타리·울타리 문의 상자 범위 목록을 만든다. 울타리는 이웃에 따라 가로대가 달라진다.
+ * @returns {number[][]} 상자 범위 목록
+ */
+export function getFenceBoxes(worldX, y, worldZ, blockId) {
+  const type = BLOCK_TYPES[blockId];                                         // [NEW] 블록 종류
+  if (type.shape === 'gate') {                                               // [NEW] 울타리 문이면
+    const boxes = type.open ? GATE_OPEN : GATE_CLOSED;                       // [NEW] 열림·닫힘 모양
+    return type.gateAxis === 'z' ? boxes.map(([x0, y0, z0, x1, y1, z1]) => [z0, y0, x0, z1, y1, x1]) : boxes; // [NEW] z축 문은 x·z를 바꿈
+  }
+  const boxes = [FENCE_POST];                                                // [NEW] 기둥은 항상
+  if (connectsFence(getBlock(worldX - 1, y, worldZ))) boxes.push(...FENCE_RAILS.west);  // [NEW] 왼쪽 이웃과 이음
+  if (connectsFence(getBlock(worldX + 1, y, worldZ))) boxes.push(...FENCE_RAILS.east);  // [NEW] 오른쪽
+  if (connectsFence(getBlock(worldX, y, worldZ - 1))) boxes.push(...FENCE_RAILS.north); // [NEW] 뒤
+  if (connectsFence(getBlock(worldX, y, worldZ + 1))) boxes.push(...FENCE_RAILS.south); // [NEW] 앞
+  return boxes;                                                              // [NEW] 결과를 돌려줍니다.
+}
+
+/** 문 칸이면 그림의 어느 절반을 쓸지 (위 칸은 창이 있는 위쪽 절반) [NEW] { vStart, vSize } 묶음으로 돌려줌 */
 function getDoorHalf(worldX, y, worldZ, blockId) {
-  if (!BLOCK_TYPES[blockId].door) return [0, 1];                             // [NEW] 문이 아니면 그림 전체
-  const isUpper = Boolean(BLOCK_TYPES[getBlock(worldX, y - 1, worldZ)].door); // [NEW] 아래 칸도 문이면 위 칸
-  return isUpper ? [0.5, 0.5] : [0, 0.5];                                    // [NEW] 위 칸은 위쪽 절반, 아래 칸은 아래쪽 절반
+  if (!BLOCK_TYPES[blockId].door) return { vStart: 0, vSize: 1 };            // [NEW] 문이 아니면 그림 전체
+  const isUpper = Boolean(BLOCK_TYPES[getBlock(worldX, y - 1, worldZ)].door); // 아래 칸도 문이면 위 칸
+  return isUpper ? { vStart: 0.5, vSize: 0.5 } : { vStart: 0, vSize: 0.5 };  // [NEW] 위 칸은 위쪽 절반, 아래 칸은 아래쪽 절반
+}
+
+/**
+ * [NEW] 블록 면의 한 꼭짓점 빛을 구한다. 면 바깥 칸과 꼭짓점 옆 두 칸·대각선 칸의 빛을 평균해서 부드러운 빛 번짐을 만든다.
+ * @returns {number[]} [하늘빛 밝기, 횃불빛 밝기] (0~1)
+ */
+function getVertexLight(region, x, y, z, face, corner) {
+  const ox = corner[0] * 2 - 1; const oy = corner[1] * 2 - 1; const oz = corner[2] * 2 - 1; // [NEW] 꼭짓점이 있는 쪽 (-1 또는 +1)
+  const bx = x + face.dir[0]; const by = y + face.dir[1]; const bz = z + face.dir[2]; // [NEW] 면 바로 바깥 칸
+  const ax = face.dir[0] === 0 ? 0 : 1;                                      // [NEW] 면과 나란한 첫 축 (x가 수직이면 y)
+  const stepA = ax === 0 ? [ox, 0, 0] : [0, oy, 0];                          // [NEW] 첫 번째 옆 칸 방향
+  const stepB = face.dir[2] === 0 ? [0, 0, oz] : [0, oy, 0];                 // [NEW] 두 번째 옆 칸 방향 (z가 수직이면 y)
+  if (face.dir[1] !== 0) { stepA[0] = ox; stepA[1] = 0; stepB[0] = 0; stepB[1] = 0; stepB[2] = oz; } // [NEW] 윗면·아랫면은 x와 z
+  const base = readRegionLight(region, bx, by, bz);                          // [NEW] 바깥 칸 빛
+  const sideA = readRegionLight(region, bx + stepA[0], by + stepA[1], bz + stepA[2]); // [NEW] 옆 칸 A
+  const sideB = readRegionLight(region, bx + stepB[0], by + stepB[1], bz + stepB[2]); // [NEW] 옆 칸 B
+  const corn = sideA < 0 && sideB < 0 ? -1 : readRegionLight(region, bx + stepA[0] + stepB[0], by + stepA[1] + stepB[1], bz + stepA[2] + stepB[2]); // [NEW] 대각선 (양옆이 막혔으면 빛이 못 옴)
+  let sky = 0; let block = 0; let count = 0;                                 // [NEW] 밝기 합과 센 칸 수
+  [base, sideA, sideB, corn].forEach((levels) => {                           // [NEW] 네 칸마다
+    if (levels < 0) return;                                                  // [NEW] 막힌 칸은 빼고
+    sky += lightToBrightness(levels >> 4);                                   // [NEW] 하늘빛 밝기
+    block += (levels & 15) > 0 ? lightToBrightness(levels & 15) : 0;         // [NEW] 횃불빛 밝기 (0단계는 0)
+    count += 1;                                                              // [NEW] 센 칸
+  });
+  return count > 0 ? [sky / count, block / count] : [0, 0];                  // [NEW] 평균 (모두 막혔으면 깜깜)
+}
+
+/** [NEW] 칸 자기 자리의 빛 (풀·횃불·상자·울타리처럼 칸 안에 있는 블록) */
+function getCellLight(region, x, y, z) {
+  const levels = readRegionLight(region, x, y, z);                           // [NEW] 그 칸 빛
+  if (levels < 0) return [0, 0];                                             // [NEW] 막혔으면 깜깜
+  return [lightToBrightness(levels >> 4), (levels & 15) > 0 ? lightToBrightness(levels & 15) : 0]; // [NEW] 하늘·횃불 밝기
 }
 
 /** 꼭짓점 목록으로 BufferGeometry를 만든다. */
@@ -147,13 +227,14 @@ function createGeometry(data) {
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(data.normals, 3));     // 방향을 넣습니다.
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uvs, 2));             // 텍스처 좌표를 넣습니다.
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(data.colors, 3));       // 밝기를 넣습니다.
+  if (data.lights.length > 0) geometry.setAttribute('light', new THREE.Float32BufferAttribute(data.lights, 2)); // [NEW] 칸마다 빛 (땅·물만)
   geometry.setIndex(data.indices);                                                        // 삼각형 순서를 넣습니다.
   return geometry;                                                                        // 만든 모양을 돌려줍니다.
 }
 
 /** 빈 꼭짓점 목록 묶음을 만든다. */
 function createMeshData() {
-  return { positions: [], normals: [], uvs: [], colors: [], indices: [] }; // 위치·방향·텍스처 좌표·밝기·삼각형 순서
+  return { positions: [], normals: [], uvs: [], colors: [], lights: [], indices: [] }; // 위치·방향·텍스처 좌표·밝기·[NEW] 빛·삼각형 순서
 }
 
 /**
@@ -187,6 +268,7 @@ export function buildChunkMesh(chunk) {
   const size = CONFIG.CHUNK_SIZE;                     // 청크 크기입니다.
   const solid = createMeshData();                     // 땅 블록 꼭짓점 목록입니다.
   const water = createMeshData();                     // 물 꼭짓점 목록입니다.
+  const region = computeChunkLight(chunk);            // [NEW] 이 청크와 둘레의 칸마다 빛을 먼저 계산합니다.
   for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) {                         // 아래층부터
     for (let localZ = 0; localZ < size; localZ++) {                       // 앞뒤로
       for (let localX = 0; localX < size; localX++) {                     // 좌우로
@@ -196,8 +278,14 @@ export function buildChunkMesh(chunk) {
         const worldZ = chunk.cz * size + localZ;                          // 월드 z입니다.
         const liquid = isLiquid(blockId);                                 // 물인지
         const target = liquid ? water : solid;                            // 물이면 물 목록에, 아니면 땅 목록에 넣습니다.
-        if (getBlockShape(blockId) === 'cross') { pushCrossFaces(solid, localX, y, localZ, blockId, 0.92); continue; } // X자 그림 블록은 따로 그립니다.
-        if (getBlockShape(blockId) === 'box') { pushBoxFaces(solid, localX, y, localZ, blockId, ...getDoorHalf(worldX, y, worldZ, blockId)); continue; } // [NEW] 상자·문·사다리는 작은 상자 모양으로
+        const shape = getBlockShape(blockId);                             // [NEW] 블록 모양
+        if (shape === 'cross') { pushCrossFaces(solid, localX, y, localZ, blockId, 0.92, getCellLight(region, worldX, y, worldZ)); continue; } // X자 그림 블록은 따로 그립니다. [NEW] 그 칸의 빛으로
+        if (shape === 'box') { pushBoxFaces(solid, localX, y, localZ, blockId, { ...getDoorHalf(worldX, y, worldZ, blockId), light: getCellLight(region, worldX, y, worldZ) }); continue; } // 상자·문·사다리는 작은 상자 모양으로 [NEW] 그 칸의 빛
+        if (shape === 'fence' || shape === 'gate') {                      // [NEW] 울타리·울타리 문은 막대 여러 개로
+          const light = getCellLight(region, worldX, y, worldZ);          // [NEW] 그 칸의 빛
+          getFenceBoxes(worldX, y, worldZ, blockId).forEach((box) => pushBoxFaces(solid, localX, y, localZ, blockId, { light, box })); // [NEW] 막대마다
+          continue;                                                       // [NEW] 다음 칸으로
+        }
         const blockHeight = getBlockHeight(blockId);                      // 블록 높이 (침대는 1보다 낮음)
         const lowerTop = liquid && !isLiquid(getBlock(worldX, y + 1, worldZ)); // 위가 물이 아니면 수면이라 윗면을 조금 낮춥니다.
         for (const face of CUBE_FACES) {                                  // 6면을 하나씩 봅니다.
@@ -213,6 +301,8 @@ export function buildChunkMesh(chunk) {
             target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + cornerV * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
             const brightness = liquid ? 1 : AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다. 물은 그늘 없음
             target.colors.push(brightness, brightness, brightness);       // 밝기를 색으로 넣습니다.
+            const light = getVertexLight(region, worldX, y, worldZ, face, corner); // [NEW] 이 꼭짓점의 하늘빛·횃불빛 (둘레 칸 평균)
+            target.lights.push(light[0], light[1]);                       // [NEW] 빛을 넣습니다.
           }
           target.indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // 삼각형 2개입니다.
         }
@@ -235,8 +325,13 @@ export function buildBlockGeometry(blockId) {
     pushCrossFaces(data, -0.5, -0.5, -0.5, blockId, 1);                  // 가운데가 원점이 되게
     return createGeometry(data);                                         // 결과를 돌려줍니다.
   }
-  if (getBlockShape(blockId) === 'box') {                                // [NEW] 상자·문·사다리는 칸 안 작은 상자로
-    pushBoxFaces(data, -0.5, -0.5, -0.5, blockId);                       // [NEW] 가운데가 원점이 되게
+  if (getBlockShape(blockId) === 'box') {                                // 상자·문·사다리는 칸 안 작은 상자로
+    pushBoxFaces(data, -0.5, -0.5, -0.5, blockId);                       // 가운데가 원점이 되게
+    return createGeometry(data);                                         // 결과를 돌려줍니다.
+  }
+  if (getBlockShape(blockId) === 'fence' || getBlockShape(blockId) === 'gate') { // [NEW] 울타리·울타리 문 (손에 들 때는 이웃 없이)
+    const boxes = getBlockShape(blockId) === 'gate' ? getFenceBoxes(0, -1, 0, blockId) : [FENCE_POST, ...FENCE_RAILS.west, ...FENCE_RAILS.east]; // [NEW] 울타리는 양옆으로 이어진 모양
+    boxes.forEach((box) => pushBoxFaces(data, -0.5, -0.5, -0.5, blockId, { box })); // [NEW] 막대마다
     return createGeometry(data);                                         // [NEW] 결과를 돌려줍니다.
   }
   for (const face of CUBE_FACES) {                                       // 6면 모두

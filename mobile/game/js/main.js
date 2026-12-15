@@ -28,9 +28,9 @@ import { setWeather, updateWeather } from './weather.js'; // 날씨(weather.js)�
 import { updateTorchLights } from './lights.js'; // 횃불 빛(lights.js)에서 가져옵니다.
 import { updateMusic } from './music.js'; // 배경 음악(music.js)에서 가져옵니다.
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (확인용)
-import { chestContents, loadChests } from './chests.js'; // [NEW] 상자(chests.js)에서 가져옵니다.
-import { updatePlants } from './plants.js'; // [NEW] 자라는 것(plants.js)에서 가져옵니다.
-import { updateSurvival, spawnXpOrbs, addXp } from './survival.js'; // [NEW] 숨·갑옷·경험치(survival.js)에서 가져옵니다.
+import { chestContents, loadChests } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
+import { updatePlants } from './plants.js'; // 자라는 것(plants.js)에서 가져옵니다.
+import { updateSurvival, spawnXpOrbs, addXp } from './survival.js'; // 숨·갑옷·경험치(survival.js)에서 가져옵니다.
 import { getIdByKey } from './items.js'; // 물건 번호(items.js)에서 가져옵니다. (확인용)
 import { createHotbar, renderHotbar } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { updateSky } from './sky.js'; // 낮과 밤(sky.js)에서 가져옵니다.
@@ -53,8 +53,8 @@ function gameLoop() {
   updateMobs(dt);                                       // 갱신: 몬스터·동물이 움직이고 새로 나타납니다.
   updateDrops(dt);                                      // 갱신: 떨어진 물건이 돌고, 가까우면 주워집니다.
   updateHealth(dt);                                     // 갱신: 체력이 천천히 찹니다. 배고픔도
-  updateSurvival(dt);                                   // [NEW] 갱신: 물속 숨, 경험치 구슬, 갑옷·숨·경험치 표시
-  updatePlants(dt);                                     // [NEW] 갱신: 심은 묘목·밀이 자랍니다.
+  updateSurvival(dt);                                   // 갱신: 물속 숨, 경험치 구슬, 갑옷·숨·경험치 표시
+  updatePlants(dt);                                     // 갱신: 심은 묘목·밀이 자랍니다.
   updateWeather(dt);                                    // 갱신: 날씨가 바뀌고 비·눈이 내립니다. (하늘보다 먼저)
   updateSky(dt);                                        // 갱신: 시간이 흐르고 하늘·빛이 바뀝니다. (카메라를 옮긴 뒤: 해·구름이 따라옴)
   updateTorchLights(dt);                                // 갱신: 가까운 횃불에 빛을 켭니다.
@@ -74,7 +74,7 @@ registerInputEvents();                  // 키보드·마우스 이벤트를 연
 const loadedCount = loadChangedBlocks(); // 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
 loadSettings();                         // 저장해 둔 소리·음악 설정을 불러옵니다.
 loadInventory();                        // 저장해 둔 인벤토리를 불러옵니다. (없으면 처음 블록)
-loadChests();                           // [NEW] 상자 안에 넣어 둔 물건을 불러옵니다.
+loadChests();                           // 상자 안에 넣어 둔 물건을 불러옵니다.
 createHotbar();                         // 아래쪽 9칸을 만듭니다.
 createInventoryScreen();                // E 키 가방·만들기 화면 칸을 만듭니다.
 updateHungerBar();                      // 배고픔 막대를 맞춥니다.
@@ -86,4 +86,4 @@ updateCamera();                         // 시작 화면 뒤로 보이는 풍경
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
 if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // 이어서 하는 중이라고 알려 줍니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, changedBlocks, particles, mobs, arrows, drops, getBlock, setBlock, fillWaterAround, getTerrainHeight, spawnMob, spawnDrop, setWeather, openInventory, RECIPES, craftOnce, addItem, getIdByKey, tick: gameLoop, chestContents, spawnXpOrbs, addXp }; // [NEW] 상자·경험치도 확인용으로 // 물 채우기도 확인용으로 화살 목록도 몹·물건·날씨·만들기도 확인용으로
+window.game = { state, CONFIG, chunks, changedBlocks, particles, mobs, arrows, drops, getBlock, setBlock, fillWaterAround, getTerrainHeight, spawnMob, spawnDrop, setWeather, openInventory, RECIPES, craftOnce, addItem, getIdByKey, tick: gameLoop, chestContents, spawnXpOrbs, addXp }; // 상자·경험치도 확인용으로 // 물 채우기도 확인용으로 화살 목록도 몹·물건·날씨·만들기도 확인용으로

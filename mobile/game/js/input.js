@@ -19,7 +19,7 @@ import { openInventory, closeInventory, handleInventoryKey } from './crafting.js
 import { toggleDebug } from './debug.js'; // 정보 화면(debug.js)에서 가져옵니다.
 import { selectInventorySlot, handleWheel } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { restartGame } from './health.js'; // 체력(health.js)에서 가져옵니다.
-import { dropSelectedItem } from './survival.js'; // [NEW] Q로 버리기(survival.js)에서 가져옵니다.
+import { dropSelectedItem } from './survival.js'; // Q로 버리기(survival.js)에서 가져옵니다.
 
 /**
  * 마우스 버튼을 누르면 캐기·때리기(좌클릭) 또는 놓기(우클릭)를 시작한다. 꾹 누르고 있는 동안 계속된다.
@@ -134,7 +134,7 @@ export function handleKeyDown(event) {
   if (event.code === 'KeyM' && !event.repeat) { showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); saveSettings(); } // M: 소리 끄기·켜기 설정 저장
   if (event.code === 'KeyB' && !event.repeat) showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // B: 배경 음악 끄기·켜기
   if (event.code === 'KeyE' && !event.repeat) openInventory();  // E: 가방·만들기 화면
-  if (event.code === 'KeyQ') dropSelectedItem();                // [NEW] Q: 든 물건 하나 버리기 (꾹 누르면 계속)
+  if (event.code === 'KeyQ') dropSelectedItem();                // Q: 든 물건 하나 버리기 (꾹 누르면 계속)
 }
 
 /**

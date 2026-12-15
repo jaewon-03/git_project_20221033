@@ -12,7 +12,7 @@ import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가
 import { isValidItemId, getStackLimit, isTool, getMaxDurability, isArmor, ITEM_TYPES } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
 import { chunks, changedBlocks, lightBlocks, growingBlocks, toBlockKey, removeChunk, updateChunks } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다. chunks가 빠져 있던 것을 고침 횃불 목록
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { chestContents, saveChests } from './chests.js'; // [NEW] 상자(chests.js)에서 가져옵니다.
+import { chestContents, saveChests } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
 import { fillStartItems, renderHotbar, addStartTools, addStartExtras, makeStack } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 
 // 세계 전체가 아니라 "사람이 바꾼 블록"만 저장합니다. 나머지는 시드로 언제든 똑같이 다시 만들 수 있기 때문입니다.
@@ -39,28 +39,28 @@ export function saveChangedBlocks() {
   }
 }
 
-/** [NEW] 칸 하나를 저장용 [번호, 개수, 내구도]로 바꾼다. (빈 칸은 null) */
+/** 칸 하나를 저장용 [번호, 개수, 내구도]로 바꾼다. (빈 칸은 null) */
 export function stackToSave(item) {
-  return item ? [item.id, item.count, item.durability ?? 0] : null; // [NEW] 내구도가 없으면 0
+  return item ? [item.id, item.count, item.durability ?? 0] : null; // 내구도가 없으면 0
 }
 
-/** [NEW] 저장된 [번호, 개수, 내구도]를 확인해 칸으로 되돌린다. 이상한 값이면 null (빈 칸) */
+/** 저장된 [번호, 개수, 내구도]를 확인해 칸으로 되돌린다. 이상한 값이면 null (빈 칸) */
 export function stackFromSave(item) {
-  if (!Array.isArray(item) || !item.every(Number.isInteger)) return null; // [NEW] 정수가 아니면 빈 칸
-  const [id, count, durability] = item;                         // [NEW] 번호와 개수 내구도
-  const isValid = isValidItemId(id) && count > 0 && count <= getStackLimit(id, CONFIG.STACK_SIZE); // [NEW] 범위 확인
-  if (!isValid) return null;                                    // [NEW] 틀리면 빈 칸
-  const isWorn = isTool(id) && durability > 0 && durability <= getMaxDurability(id); // [NEW] 올바른 내구도인지
-  return makeStack(id, count, isWorn ? durability : undefined); // [NEW] 맞으면 칸으로 (내구도가 이상하면 새 것)
+  if (!Array.isArray(item) || !item.every(Number.isInteger)) return null; // 정수가 아니면 빈 칸
+  const [id, count, durability] = item;                         // 번호와 개수 내구도
+  const isValid = isValidItemId(id) && count > 0 && count <= getStackLimit(id, CONFIG.STACK_SIZE); // 범위 확인
+  if (!isValid) return null;                                    // 틀리면 빈 칸
+  const isWorn = isTool(id) && durability > 0 && durability <= getMaxDurability(id); // 올바른 내구도인지
+  return makeStack(id, count, isWorn ? durability : undefined); // 맞으면 칸으로 (내구도가 이상하면 새 것)
 }
 
 /**
- * 인벤토리를 저장한다. 모양: { slots: [[번호, 개수, 내구도] 또는 null, ...], fuel, [NEW] armor: 갑옷 4칸, xp: 경험치 }
+ * 인벤토리를 저장한다. 모양: { slots: [[번호, 개수, 내구도] 또는 null, ...], fuel, armor: 갑옷 4칸, xp: 경험치 }
  */
 export function saveInventory() {
-  const list = state.slots.map(stackToSave);                    // 칸마다 [번호, 개수] 내구도도 [NEW] 함수로
+  const list = state.slots.map(stackToSave);                    // 칸마다 [번호, 개수] 내구도도 함수로
   try {                                                         // 저장이 막혀도 게임은 계속
-    localStorage.setItem(CONFIG.INVENTORY_STORAGE_KEY, JSON.stringify({ slots: list, fuel: state.furnaceFuel, armor: state.armor.map(stackToSave), xp: state.xp })); // 글자로 바꿔 저장 화로 연료도 함께 [NEW] 갑옷·경험치도
+    localStorage.setItem(CONFIG.INVENTORY_STORAGE_KEY, JSON.stringify({ slots: list, fuel: state.furnaceFuel, armor: state.armor.map(stackToSave), xp: state.xp })); // 글자로 바꿔 저장 화로 연료도 함께 갑옷·경험치도
   } catch (error) {                                             // 실패하면
     console.warn('인벤토리를 저장하지 못했어요:', error);         // 이유만 남깁니다.
   }
@@ -77,14 +77,14 @@ export function loadInventory() {
     const isOldSave = Array.isArray(saved);                     // 예전 저장(9칸 목록)인지
     const list = isOldSave ? saved : saved && saved.slots;      // 칸 목록 (새 저장은 { slots, fuel })
     if (!Array.isArray(list) || list.length > CONFIG.INVENTORY_SIZE) return false; // 모양이 다르면 처음 블록 그대로 9칸·36칸 모두 받음
-    state.slots = Array.from({ length: CONFIG.INVENTORY_SIZE }, (_, index) => stackFromSave(list[index])); // 36칸을 만들며 칸마다 확인합니다. [NEW] 함수로 (예전 저장이면 9번째부터 빈 칸)
+    state.slots = Array.from({ length: CONFIG.INVENTORY_SIZE }, (_, index) => stackFromSave(list[index])); // 36칸을 만들며 칸마다 확인합니다. 함수로 (예전 저장이면 9번째부터 빈 칸)
     state.furnaceFuel = !isOldSave && Number.isInteger(saved.fuel) && saved.fuel >= 0 ? saved.fuel : 0; // 화로 연료
-    const armorList = !isOldSave && Array.isArray(saved.armor) ? saved.armor : []; // [NEW] 저장된 갑옷 (없으면 빈 목록)
-    state.armor = [0, 1, 2, 3].map((slot) => {                  // [NEW] 갑옷 4칸
-      const item = stackFromSave(armorList[slot]);              // [NEW] 확인해서 되돌리고
-      return item && isArmor(item.id) && ITEM_TYPES[item.id].armorSlot === slot ? item : null; // [NEW] 그 칸에 맞는 갑옷만
+    const armorList = !isOldSave && Array.isArray(saved.armor) ? saved.armor : []; // 저장된 갑옷 (없으면 빈 목록)
+    state.armor = [0, 1, 2, 3].map((slot) => {                  // 갑옷 4칸
+      const item = stackFromSave(armorList[slot]);              // 확인해서 되돌리고
+      return item && isArmor(item.id) && ITEM_TYPES[item.id].armorSlot === slot ? item : null; // 그 칸에 맞는 갑옷만
     });
-    state.xp = !isOldSave && Number.isInteger(saved.xp) && saved.xp >= 0 ? saved.xp : 0; // [NEW] 경험치
+    state.xp = !isOldSave && Number.isInteger(saved.xp) && saved.xp >= 0 ? saved.xp : 0; // 경험치
     addStartTools();                                            // 무기가 생기기 전 저장이면 빈 칸에 무기·도구를 넣어 줍니다.
     if (isOldSave) addStartExtras();                            // 예전 저장이면 화살·횃불·사과도 넣어 줍니다. (활을 쓸 수 있게)
     return true;                                                // 불러왔습니다.
@@ -116,12 +116,12 @@ export function loadSettings() {
 }
 
 /**
- * 블록과 인벤토리를 함께 저장한다. [NEW] 상자 안 물건도
+ * 블록과 인벤토리를 함께 저장한다. 상자 안 물건도
  */
 export function saveGame() {
   saveChangedBlocks();                                          // 바꾼 블록
   saveInventory();                                              // 인벤토리
-  saveChests();                                                 // [NEW] 상자 안 물건
+  saveChests();                                                 // 상자 안 물건
 }
 
 /**
@@ -159,10 +159,10 @@ export function loadChangedBlocks() {
 export function resetWorld() {
   clearTimeout(saveTimer);                                      // 남은 저장 예약을 취소합니다.
   changedBlocks.clear();                                        // 바꾼 블록을 모두 잊고
-  chestContents.clear();                                        // [NEW] 상자 안 물건도 잊고
-  growingBlocks.clear();                                        // [NEW] 자라는 묘목·밀도 잊고
-  state.armor = [null, null, null, null];                       // [NEW] 갑옷도 벗고
-  state.xp = 0;                                                 // [NEW] 경험치도 처음으로
+  chestContents.clear();                                        // 상자 안 물건도 잊고
+  growingBlocks.clear();                                        // 자라는 묘목·밀도 잊고
+  state.armor = [null, null, null, null];                       // 갑옷도 벗고
+  state.xp = 0;                                                 // 경험치도 처음으로
   lightBlocks.clear();                                          // 놓아 둔 횃불 빛도 잊고
   state.spawnPoint = null;                                      // 침대로 정한 다시 태어날 곳도 처음으로
   fillStartItems();                                             // 인벤토리도 처음 블록으로 되돌리고

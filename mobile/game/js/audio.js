@@ -120,7 +120,7 @@ export function playBlockSound(material, action, volumeScale = 1) {
 
 /**
  * 그 밖의 효과음을 낸다.
- * @param {string} name - [NEW] 'xp' 'levelUp' 'chestOpen' 'chestClose' 'doorOpen' 'doorClose' 'armorEquip' 'cowMoo' 'till' 'bubble' 도 있음 / 'hurt'(내가 맞음) | 'zombieHurt'(좀비가 맞음) | 'zombieDeath' | 'zombieGroan' | 'splash' | 'pickup' | 'swing' | 'bowShoot' | 'arrowHit' | 'bowDraw'
+ * @param {string} name - 'xp' 'levelUp' 'chestOpen' 'chestClose' 'doorOpen' 'doorClose' 'armorEquip' 'cowMoo' 'till' 'bubble' 도 있음 / 'hurt'(내가 맞음) | 'zombieHurt'(좀비가 맞음) | 'zombieDeath' | 'zombieGroan' | 'splash' | 'pickup' | 'swing' | 'bowShoot' | 'arrowHit' | 'bowDraw'
  * @param {number} [volumeScale=1] - 크기 배수
  */
 export function playEffect(name, volumeScale = 1) {
@@ -189,27 +189,27 @@ export function playEffect(name, volumeScale = 1) {
   } else if (name === 'thunder') {                                // 천둥: 우르릉 (낮은 잡음 길게)
     playNoise({ type: 'lowpass', frequency: 180, duration: 2.8, volume: 0.9 * volumeScale }); // 낮게 길게
     playNoise({ type: 'lowpass', frequency: 420, duration: 0.6, volume: 0.6 * volumeScale }); // 처음 '쾅'
-  } else if (name === 'xp') {                                     // [NEW] 경험치 구슬: 맑게 띵 (높이를 조금씩 바꿔 반짝이게)
-    const pitch = 900 + Math.random() * 500;                      // [NEW] 매번 조금 다른 높이
-    playTone({ wave: 'sine', from: pitch, to: pitch * 1.5, duration: 0.09, volume: 0.09 * volumeScale }); // [NEW] 짧게 올라가는 음
-  } else if (name === 'levelUp') {                                // [NEW] 레벨 업: 세 음이 차례로 올라감
-    [523, 659, 784].forEach((note, i) => playTone({ wave: 'triangle', from: note, to: note, duration: 0.18, volume: 0.14 * volumeScale, delay: i * 0.09 })); // [NEW] 도·미·솔
-  } else if (name === 'chestOpen' || name === 'chestClose') {     // [NEW] 상자: 나무 뚜껑이 끼익·탁
-    playTone({ wave: 'sawtooth', from: name === 'chestOpen' ? 160 : 240, to: name === 'chestOpen' ? 240 : 140, duration: 0.22, volume: 0.07 * volumeScale }); // [NEW] 경첩 끼익
-    playNoise({ type: 'bandpass', frequency: 500, q: 1.5, duration: 0.08, volume: 0.25 * volumeScale, delay: name === 'chestOpen' ? 0 : 0.15 }); // [NEW] 나무 탁
-  } else if (name === 'doorOpen' || name === 'doorClose') {       // [NEW] 문: 끼익 + 탁
-    playTone({ wave: 'sawtooth', from: 300, to: name === 'doorOpen' ? 420 : 220, duration: 0.18, volume: 0.05 * volumeScale }); // [NEW] 경첩 소리
-    playNoise({ type: 'bandpass', frequency: 650, q: 2, duration: 0.07, volume: 0.28 * volumeScale, delay: 0.12 }); // [NEW] 닫히는 탁
-  } else if (name === 'armorEquip') {                             // [NEW] 갑옷 입기: 철컥
-    playNoise({ type: 'bandpass', frequency: 2600, q: 3, duration: 0.06, volume: 0.22 * volumeScale }); // [NEW] 금속 부딪힘
-    playNoise({ type: 'bandpass', frequency: 1800, q: 3, duration: 0.06, volume: 0.18 * volumeScale, delay: 0.07 }); // [NEW] 한 번 더 철컥
-  } else if (name === 'cowMoo') {                                 // [NEW] 소: 음머 (낮게 길게)
-    playTone({ wave: 'sawtooth', from: 150, to: 120, duration: 0.8, volume: 0.12 * volumeScale }); // [NEW] 낮은 울음
-    playTone({ wave: 'triangle', from: 154, to: 116, duration: 0.8, volume: 0.08 * volumeScale }); // [NEW] 겹쳐서 굵게
-  } else if (name === 'till') {                                   // [NEW] 괭이질: 흙을 사각
-    playNoise({ type: 'lowpass', frequency: 900, duration: 0.14, volume: 0.3 * volumeScale }); // [NEW] 흙 긁는 소리
-  } else if (name === 'bubble') {                                 // [NEW] 숨 방울이 줄어듦: 뽀글
-    playTone({ wave: 'sine', from: 500, to: 900, duration: 0.06, volume: 0.06 * volumeScale }); // [NEW] 짧게 올라가는 음
+  } else if (name === 'xp') {                                     // 경험치 구슬: 맑게 띵 (높이를 조금씩 바꿔 반짝이게)
+    const pitch = 900 + Math.random() * 500;                      // 매번 조금 다른 높이
+    playTone({ wave: 'sine', from: pitch, to: pitch * 1.5, duration: 0.09, volume: 0.09 * volumeScale }); // 짧게 올라가는 음
+  } else if (name === 'levelUp') {                                // 레벨 업: 세 음이 차례로 올라감
+    [523, 659, 784].forEach((note, i) => playTone({ wave: 'triangle', from: note, to: note, duration: 0.18, volume: 0.14 * volumeScale, delay: i * 0.09 })); // 도·미·솔
+  } else if (name === 'chestOpen' || name === 'chestClose') {     // 상자: 나무 뚜껑이 끼익·탁
+    playTone({ wave: 'sawtooth', from: name === 'chestOpen' ? 160 : 240, to: name === 'chestOpen' ? 240 : 140, duration: 0.22, volume: 0.07 * volumeScale }); // 경첩 끼익
+    playNoise({ type: 'bandpass', frequency: 500, q: 1.5, duration: 0.08, volume: 0.25 * volumeScale, delay: name === 'chestOpen' ? 0 : 0.15 }); // 나무 탁
+  } else if (name === 'doorOpen' || name === 'doorClose') {       // 문: 끼익 + 탁
+    playTone({ wave: 'sawtooth', from: 300, to: name === 'doorOpen' ? 420 : 220, duration: 0.18, volume: 0.05 * volumeScale }); // 경첩 소리
+    playNoise({ type: 'bandpass', frequency: 650, q: 2, duration: 0.07, volume: 0.28 * volumeScale, delay: 0.12 }); // 닫히는 탁
+  } else if (name === 'armorEquip') {                             // 갑옷 입기: 철컥
+    playNoise({ type: 'bandpass', frequency: 2600, q: 3, duration: 0.06, volume: 0.22 * volumeScale }); // 금속 부딪힘
+    playNoise({ type: 'bandpass', frequency: 1800, q: 3, duration: 0.06, volume: 0.18 * volumeScale, delay: 0.07 }); // 한 번 더 철컥
+  } else if (name === 'cowMoo') {                                 // 소: 음머 (낮게 길게)
+    playTone({ wave: 'sawtooth', from: 150, to: 120, duration: 0.8, volume: 0.12 * volumeScale }); // 낮은 울음
+    playTone({ wave: 'triangle', from: 154, to: 116, duration: 0.8, volume: 0.08 * volumeScale }); // 겹쳐서 굵게
+  } else if (name === 'till') {                                   // 괭이질: 흙을 사각
+    playNoise({ type: 'lowpass', frequency: 900, duration: 0.14, volume: 0.3 * volumeScale }); // 흙 긁는 소리
+  } else if (name === 'bubble') {                                 // 숨 방울이 줄어듦: 뽀글
+    playTone({ wave: 'sine', from: 500, to: 900, duration: 0.06, volume: 0.06 * volumeScale }); // 짧게 올라가는 음
   }
 }
 

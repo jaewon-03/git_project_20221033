@@ -72,16 +72,16 @@
 @keyframes lightning { 0% { opacity: 0.75; } 15% { opacity: 0.1; } 25% { opacity: 0.6; } 100% { opacity: 0; } } /* 두 번 번쩍이고 사라짐 */
 @media (prefers-reduced-motion: reduce) { #lightning-flash.is-flashing { animation: none; } #sleep-fade { transition: none; } } /* 움직임 줄이기 설정이면 번쩍임 없음 */
 
-/* ===== [NEW] 갑옷·숨 표시, 경험치 막대 ===== */
-#status-row { position: fixed; left: 16px; top: 92px; display: flex; gap: 6px; z-index: 5; pointer-events: none; } /* [NEW] 배고픔 막대 아래 한 줄 */
-.status-chip { padding: 3px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); font-size: 0.85rem; font-weight: 700; } /* [NEW] 작은 표시 하나 */
-.status-chip.is-hidden { display: none; } /* [NEW] 필요 없을 때는 숨김 */
-#air-bubbles { letter-spacing: 1px; color: #9fdcff; } /* [NEW] 숨 방울 (하늘색) */
-#debug-info { top: 130px; } /* [NEW] 정보 화면은 갑옷·숨 표시 아래로 */
-#xp-bar { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, 92vw); height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); z-index: 5; pointer-events: none; } /* [NEW] 아래 9칸 바로 위 가는 막대 */
-#xp-fill { width: 0%; height: 100%; border-radius: 4px; background: linear-gradient(#b8ff6a, #5ec42a); transition: width 0.3s ease-out; } /* [NEW] 연두색으로 참 */
-#xp-level { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); color: #b8ff6a; font-weight: 800; font-size: 0.95rem; text-shadow: 1px 1px 0 #000, 0 0 3px #000; } /* [NEW] 가운데 위 레벨 숫자 */
-#selected-block-name { bottom: 120px; } /* [NEW] 고른 물건 이름은 경험치 숫자 위로 */
-@media (max-width: 640px) { #xp-bar { bottom: 70px; height: 5px; } #selected-block-name { bottom: 96px; } } /* [NEW] 칸이 작아지면 막대도 내림 */
-@media (max-width: 400px) { #xp-bar { bottom: 58px; } #selected-block-name { bottom: 84px; } } /* [NEW] 아주 좁은 화면 */
-@media (max-width: 480px) { #status-row { top: 80px; } .status-chip { padding: 2px 8px; font-size: 0.75rem; } #time-indicator { top: 110px; } #debug-info { top: 144px; } } /* [NEW] 좁은 화면: 체력 → 배고픔 → 갑옷·숨 → 시계 → 정보 */
+/* ===== 갑옷·숨 표시, 경험치 막대 ===== */
+#status-row { position: fixed; left: 16px; top: 92px; display: flex; gap: 6px; z-index: 5; pointer-events: none; } /* 배고픔 막대 아래 한 줄 */
+.status-chip { padding: 3px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); font-size: 0.85rem; font-weight: 700; } /* 작은 표시 하나 */
+.status-chip.is-hidden { display: none; } /* 필요 없을 때는 숨김 */
+#air-bubbles { letter-spacing: 1px; color: #9fdcff; } /* 숨 방울 (하늘색) */
+#debug-info { top: 130px; } /* 정보 화면은 갑옷·숨 표시 아래로 */
+#xp-bar { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, 92vw); height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); z-index: 5; pointer-events: none; } /* 아래 9칸 바로 위 가는 막대 */
+#xp-fill { width: 0%; height: 100%; border-radius: 4px; background: linear-gradient(#b8ff6a, #5ec42a); transition: width 0.3s ease-out; } /* 연두색으로 참 */
+#xp-level { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); color: #b8ff6a; font-weight: 800; font-size: 0.95rem; text-shadow: 1px 1px 0 #000, 0 0 3px #000; } /* 가운데 위 레벨 숫자 */
+#selected-block-name { bottom: 120px; } /* 고른 물건 이름은 경험치 숫자 위로 */
+@media (max-width: 640px) { #xp-bar { bottom: 70px; height: 5px; } #selected-block-name { bottom: 96px; } } /* 칸이 작아지면 막대도 내림 */
+@media (max-width: 400px) { #xp-bar { bottom: 58px; } #selected-block-name { bottom: 84px; } } /* 아주 좁은 화면 */
+@media (max-width: 480px) { #status-row { top: 80px; } .status-chip { padding: 2px 8px; font-size: 0.75rem; } #time-indicator { top: 110px; } #debug-info { top: 144px; } } /* 좁은 화면: 체력 → 배고픔 → 갑옷·숨 → 시계 → 정보 */

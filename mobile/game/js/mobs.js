@@ -1,6 +1,6 @@
 /**
  * mobs.js  새 파일 (예전 zombies.js를 넓힘)
- * 역할: 몬스터(좀비·해골 궁수·동굴 거미)와 동물(돼지·닭·양·[NEW] 소)을 만들고, 움직이고, 맞으면 쓰러뜨린다.
+ * 역할: 몬스터(좀비·해골 궁수·동굴 거미)와 동물(돼지·닭·양·소)을 만들고, 움직이고, 맞으면 쓰러뜨린다.
  *       밤에는 몬스터가 나타나고, 낮에는 동물이 풀밭에 나타난다. 좀비·해골은 햇빛을 받으면 탄다.
  *       쓰러뜨리면 물건(고기·깃털·양털·실·화살)을 떨어뜨린다.
  * 사용처: main.js(매 프레임), interaction.js(조준·때리기), arrows.js(화살 맞음), health.js(다시 시작), debug.js(수)
@@ -23,7 +23,7 @@ import { isRaining } from './weather.js'; // 날씨(weather.js)에서 가져옵�
 import { shootArrow } from './arrows.js'; // 화살(arrows.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { getIdByKey, buildItemGeometry, toolMaterial, ITEM_ID } from './items.js';
-import { spawnXpOrbs } from './survival.js'; // [NEW] 경험치 구슬(survival.js)에서 가져옵니다. // 물건(items.js)에서 가져옵니다.
+import { spawnXpOrbs } from './survival.js'; // 경험치 구슬(survival.js)에서 가져옵니다. // 물건(items.js)에서 가져옵니다.
 
 // 종류별 성질. hostile: 몬스터인지 / neutralByDay: 낮에는 먼저 때리지 않음 / burns: 햇빛에 탐 / drops: [이름, 최소, 최대, 확률]
 const MOB_TYPES = {
@@ -32,11 +32,11 @@ const MOB_TYPES = {
   spider: { name: '동굴 거미', hostile: true, neutralByDay: true, attack: 'melee', climbs: true, health: 16, speed: 2.6, damage: 8, reach: 1.25, stop: 1, width: 0.95, height: 0.8, color: 0x3a2f2a, sounds: { idle: 'spiderHiss', hurt: 'spiderHurt', death: 'mobDeath' }, drops: [['string', 0, 2, 1]], build: buildSpider }, // 빠르고 벽을 탐, 덮쳐 뛰어듦
   pig: { name: '돼지', hostile: false, health: 10, speed: 1.1, fleeSpeed: 2.8, width: 0.8, height: 0.9, color: 0xf0a3ab, sounds: { idle: 'pigOink', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['rawMeat', 1, 3, 1]], build: buildPig }, // 날고기
   chicken: { name: '닭', hostile: false, slowFall: true, health: 4, speed: 1, fleeSpeed: 2.6, width: 0.45, height: 0.7, color: 0xf4f4f0, sounds: { idle: 'chickenCluck', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['feather', 0, 2, 1], ['rawMeat', 1, 1, 1]], build: buildChicken }, // 깃털·날고기
-  cow: { name: '소', hostile: false, health: 10, speed: 0.95, fleeSpeed: 2.4, width: 0.9, height: 1.4, color: 0x4a3426, sounds: { idle: 'cowMoo', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['leather', 0, 2, 1], ['rawMeat', 1, 3, 1]], build: buildCow }, // [NEW] 가죽·날고기
+  cow: { name: '소', hostile: false, health: 10, speed: 0.95, fleeSpeed: 2.4, width: 0.9, height: 1.4, color: 0x4a3426, sounds: { idle: 'cowMoo', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['leather', 0, 2, 1], ['rawMeat', 1, 3, 1]], build: buildCow }, // 가죽·날고기
   sheep: { name: '양', hostile: false, health: 8, speed: 1, fleeSpeed: 2.5, width: 0.9, height: 1.25, color: 0xecece6, sounds: { idle: 'sheepBaa', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['wool', 1, 2, 1], ['rawMeat', 0, 1, 1]], build: buildSheep }, // 양털
 };
 const NIGHT_SPAWN_TABLE = [['zombie', 0.45], ['skeleton', 0.3], ['spider', 0.25]]; // 밤에 나타나는 몬스터 비율
-const ANIMAL_TABLE = [['pig', 0.27], ['cow', 0.25], ['sheep', 0.25], ['chicken', 0.23]]; // 동물 비율 [NEW] 소 추가
+const ANIMAL_TABLE = [['pig', 0.27], ['cow', 0.25], ['sheep', 0.25], ['chicken', 0.23]]; // 동물 비율 소 추가
 
 export const mobs = [];                     // 지금 세계에 있는 몬스터·동물 목록
 let spawnTimer = 0;                         // 다음 등장까지 남은 시간(초)
@@ -83,12 +83,12 @@ function buildZombie() {
   const pants = material(0x3b3f4a);                                       // 바지
   const legs = [-0.13, 0.13].map((x) => { const leg = pivot(group, x, 0.7, 0); box(leg, [0.22, 0.7, 0.22], pants, 0, -0.35, 0); return leg; }); // 다리 둘
   box(group, [0.5, 0.7, 0.28], 0x6b4f3a, 0, 1.05, 0);                     // 몸통 (웃옷)
-  const head = pivot(group, 0, 1.4, 0);                                   // [NEW] 목 관절 (머리가 따로 돌아 플레이어를 봄)
-  box(head, [0.5, 0.5, 0.5], skin, 0, 0.25, 0);                           // 머리 [NEW] 목 관절에 붙임
+  const head = pivot(group, 0, 1.4, 0);                                   // 목 관절 (머리가 따로 돌아 플레이어를 봄)
+  box(head, [0.5, 0.5, 0.5], skin, 0, 0.25, 0);                           // 머리 목 관절에 붙임
   const eye = material(0xffd23a, true);                                   // 빛나는 노란 눈
-  [-0.11, 0.11].forEach((x) => box(head, [0.1, 0.07, 0.02], eye, x, 0.3, 0.26)); // 눈 둘 [NEW] 머리와 같이 움직임
+  [-0.11, 0.11].forEach((x) => box(head, [0.1, 0.07, 0.02], eye, x, 0.3, 0.26)); // 눈 둘 머리와 같이 움직임
   const arms = [-0.36, 0.36].map((x) => { const arm = pivot(group, x, 1.35, 0); box(arm, [0.22, 0.7, 0.22], skin, 0, -0.35, 0); return arm; }); // 팔 둘
-  return { group, materials, legs, arms, head };                          // 결과를 돌려줍니다. [NEW] 머리도
+  return { group, materials, legs, arms, head };                          // 결과를 돌려줍니다. 머리도
 }
 
 /** 해골 궁수: 가는 뼈, 남색 낡은 두건, 푸른 눈빛, 활을 듦 */
@@ -98,8 +98,8 @@ function buildSkeleton() {
   const legs = [-0.1, 0.1].map((x) => { const leg = pivot(group, x, 0.7, 0); box(leg, [0.12, 0.7, 0.12], bone, 0, -0.35, 0); return leg; }); // 가는 다리
   box(group, [0.42, 0.7, 0.2], bone, 0, 1.05, 0);                         // 갈비뼈 몸통
   box(group, [0.46, 0.36, 0.24], 0x2c3550, 0, 1.25, -0.01);               // 남색 망토 (어깨)
-  const head = pivot(group, 0, 1.42, 0);                                  // [NEW] 목 관절
-  box(head, [0.46, 0.46, 0.46], bone, 0, 0.23, 0);                        // 머리뼈 [NEW] 목 관절에 붙임
+  const head = pivot(group, 0, 1.42, 0);                                  // 목 관절
+  box(head, [0.46, 0.46, 0.46], bone, 0, 0.23, 0);                        // 머리뼈 목 관절에 붙임
   box(head, [0.52, 0.2, 0.52], 0x2c3550, 0, 0.46, -0.02);                 // 두건 윗부분
   const eye = material(0x7fd4ff, true);                                   // 푸른 눈빛
   [-0.1, 0.1].forEach((x) => box(head, [0.1, 0.08, 0.02], eye, x, 0.26, 0.24)); // 눈 둘
@@ -110,7 +110,7 @@ function buildSkeleton() {
   bow.rotation.set(0, -Math.PI / 2, Math.PI / 4);                         // 세워서 듦
   bow.scale.setScalar(0.8);                                               // 조금 작게
   arms[0].add(bow);                                                       // 왼팔에 붙입니다.
-  return { group, materials, legs, arms, head };                          // 결과를 돌려줍니다. [NEW] 머리도
+  return { group, materials, legs, arms, head };                          // 결과를 돌려줍니다. 머리도
 }
 
 /** 동굴 거미: 납작한 몸, 다리 8개, 빨간 눈 4개 */
@@ -119,10 +119,10 @@ function buildSpider() {
   const shell = material(0x3a2f2a);                                       // 짙은 갈색 몸
   box(group, [0.9, 0.55, 0.85], shell, 0, 0.5, -0.45);                    // 뒤쪽 큰 배
   box(group, [0.5, 0.06, 0.7], 0x6a4a2a, 0, 0.78, -0.45);                 // 배 위 무늬 (밝은 줄)
-  const head = pivot(group, 0, 0.45, 0);                                  // [NEW] 머리가슴 관절
-  box(head, [0.55, 0.42, 0.5], shell, 0, 0, 0.2);                         // 앞쪽 머리가슴 [NEW] 관절에 붙임
+  const head = pivot(group, 0, 0.45, 0);                                  // 머리가슴 관절
+  box(head, [0.55, 0.42, 0.5], shell, 0, 0, 0.2);                         // 앞쪽 머리가슴 관절에 붙임
   const eye = material(0xff3030, true);                                   // 빛나는 빨간 눈
-  [[-0.14, 0.1], [0.14, 0.1], [-0.08, 0.02], [0.08, 0.02]].forEach(([x, y]) => box(head, [0.07, 0.07, 0.02], eye, x, y, 0.46)); // 눈 넷 [NEW] 머리와 같이
+  [[-0.14, 0.1], [0.14, 0.1], [-0.08, 0.02], [0.08, 0.02]].forEach(([x, y]) => box(head, [0.07, 0.07, 0.02], eye, x, y, 0.46)); // 눈 넷 머리와 같이
   const legs = [];                                                        // 다리 8개
   [-1, 1].forEach((side) => {                                             // 왼쪽·오른쪽
     [0.35, 0.18, 0.01, -0.16].forEach((z, i) => {                         // 앞에서 뒤로 4쌍
@@ -134,7 +134,7 @@ function buildSpider() {
       legs.push(leg);                                                     // 목록에 넣습니다.
     });
   });
-  return { group, materials, legs, arms: [], head, headLimit: 0.35 };     // 결과를 돌려줍니다. [NEW] 거미 머리는 조금만 돎
+  return { group, materials, legs, arms: [], head, headLimit: 0.35 };     // 결과를 돌려줍니다. 거미 머리는 조금만 돎
 }
 
 /** 네 발 동물 몸통·다리 공통 (돼지·양) */
@@ -154,12 +154,12 @@ function buildPig() {
   const builder = createBuilder();                                        // 상자 만들기 도구
   const { group, materials, box } = builder;                              // 만들기 도구에서 꺼냅니다.
   const legs = buildQuadruped(builder, [0.62, 0.5, 0.95], 0xf0a3ab, 0xe0909a, 0.32); // 몸·다리
-  const head = builder.pivot(group, 0, 0.72, 0.42);                       // [NEW] 목 관절 (머리 뒤쪽)
-  box(head, [0.5, 0.46, 0.42], 0xf0a3ab, 0, 0, 0.18);                     // 머리 [NEW] 목 관절에 붙임
+  const head = builder.pivot(group, 0, 0.72, 0.42);                       // 목 관절 (머리 뒤쪽)
+  box(head, [0.5, 0.46, 0.42], 0xf0a3ab, 0, 0, 0.18);                     // 머리 목 관절에 붙임
   box(head, [0.26, 0.17, 0.06], 0xd97b88, 0, -0.06, 0.41);                // 코
   box(head, [0.08, 0.06, 0.02], 0x2a2a2a, -0.13, 0.1, 0.395);             // 왼눈
   box(head, [0.08, 0.06, 0.02], 0x2a2a2a, 0.13, 0.1, 0.395);              // 오른눈
-  return { group, materials, legs, arms: [], head };                      // 결과를 돌려줍니다. [NEW] 머리도
+  return { group, materials, legs, arms: [], head };                      // 결과를 돌려줍니다. 머리도
 }
 
 /** 양: 두툼한 흰 털, 회갈색 얼굴 */
@@ -167,28 +167,28 @@ function buildSheep() {
   const builder = createBuilder();                                        // 상자 만들기 도구
   const { group, materials, box } = builder;                              // 만들기 도구에서 꺼냅니다.
   const legs = buildQuadruped(builder, [0.78, 0.66, 1.05], 0xecece6, 0x8a7d70, 0.42); // 털 몸통·다리
-  const head = builder.pivot(group, 0, 0.98, 0.46);                       // [NEW] 목 관절
-  box(head, [0.36, 0.38, 0.4], 0x8a7d70, 0, 0, 0.18);                     // 얼굴 [NEW] 목 관절에 붙임
+  const head = builder.pivot(group, 0, 0.98, 0.46);                       // 목 관절
+  box(head, [0.36, 0.38, 0.4], 0x8a7d70, 0, 0, 0.18);                     // 얼굴 목 관절에 붙임
   box(head, [0.46, 0.2, 0.3], 0xecece6, 0, 0.2, 0.12);                    // 머리 위 털
   box(head, [0.07, 0.06, 0.02], 0x1e1e1e, -0.1, 0.04, 0.385);             // 왼눈
   box(head, [0.07, 0.06, 0.02], 0x1e1e1e, 0.1, 0.04, 0.385);              // 오른눈
-  return { group, materials, legs, arms: [], head, grazes: true };        // 결과를 돌려줍니다. [NEW] 머리도, 가끔 풀을 뜯음
+  return { group, materials, legs, arms: [], head, grazes: true };        // 결과를 돌려줍니다. 머리도, 가끔 풀을 뜯음
 }
 
-/** [NEW] 소: 갈색 몸에 흰 얼룩, 짧은 뿔, 연한 주둥이 (직접 정한 모양·색) */
+/** 소: 갈색 몸에 흰 얼룩, 짧은 뿔, 연한 주둥이 (직접 정한 모양·색) */
 function buildCow() {
-  const builder = createBuilder();                                        // [NEW] 상자 만들기 도구
-  const { group, materials, box } = builder;                              // [NEW] 만들기 도구에서 꺼냅니다.
-  const legs = buildQuadruped(builder, [0.8, 0.7, 1.15], 0x4a3426, 0x3a2a1e, 0.5); // [NEW] 몸·다리 (몸통은 높이 0.5~1.2)
-  box(group, [0.82, 0.3, 0.36], 0xf0ece4, 0, 0.95, 0.12);                 // [NEW] 흰 얼룩 (앞)
-  box(group, [0.82, 0.24, 0.28], 0xf0ece4, 0, 0.78, -0.32);               // [NEW] 흰 얼룩 (뒤)
-  box(group, [0.26, 0.12, 0.2], 0xe8a8a8, 0, 0.46, -0.25);                // [NEW] 배 아래 분홍 부분
-  const head = builder.pivot(group, 0, 1.05, 0.55);                       // [NEW] 목 관절
-  box(head, [0.5, 0.45, 0.36], 0x4a3426, 0, 0, 0.18);                     // [NEW] 머리
-  box(head, [0.36, 0.2, 0.06], 0xd9b7a0, 0, -0.12, 0.38);                 // [NEW] 연한 주둥이
-  [-1, 1].forEach((side) => box(head, [0.08, 0.14, 0.06], 0xe8e2d0, side * 0.21, 0.27, 0.1)); // [NEW] 짧은 뿔 둘
-  [-1, 1].forEach((side) => box(head, [0.07, 0.06, 0.02], 0x141414, side * 0.14, 0.07, 0.365)); // [NEW] 눈 둘
-  return { group, materials, legs, arms: [], head, grazes: true };        // [NEW] 결과를 돌려줍니다. (가끔 풀을 뜯음)
+  const builder = createBuilder();                                        // 상자 만들기 도구
+  const { group, materials, box } = builder;                              // 만들기 도구에서 꺼냅니다.
+  const legs = buildQuadruped(builder, [0.8, 0.7, 1.15], 0x4a3426, 0x3a2a1e, 0.5); // 몸·다리 (몸통은 높이 0.5~1.2)
+  box(group, [0.82, 0.3, 0.36], 0xf0ece4, 0, 0.95, 0.12);                 // 흰 얼룩 (앞)
+  box(group, [0.82, 0.24, 0.28], 0xf0ece4, 0, 0.78, -0.32);               // 흰 얼룩 (뒤)
+  box(group, [0.26, 0.12, 0.2], 0xe8a8a8, 0, 0.46, -0.25);                // 배 아래 분홍 부분
+  const head = builder.pivot(group, 0, 1.05, 0.55);                       // 목 관절
+  box(head, [0.5, 0.45, 0.36], 0x4a3426, 0, 0, 0.18);                     // 머리
+  box(head, [0.36, 0.2, 0.06], 0xd9b7a0, 0, -0.12, 0.38);                 // 연한 주둥이
+  [-1, 1].forEach((side) => box(head, [0.08, 0.14, 0.06], 0xe8e2d0, side * 0.21, 0.27, 0.1)); // 짧은 뿔 둘
+  [-1, 1].forEach((side) => box(head, [0.07, 0.06, 0.02], 0x141414, side * 0.14, 0.07, 0.365)); // 눈 둘
+  return { group, materials, legs, arms: [], head, grazes: true };        // 결과를 돌려줍니다. (가끔 풀을 뜯음)
 }
 
 /** 닭: 작은 흰 몸, 주황 부리, 빨간 볏, 날개 */
@@ -196,20 +196,20 @@ function buildChicken() {
   const { group, materials, box, pivot } = createBuilder();               // 상자 만들기 도구
   const legs = [-0.08, 0.08].map((x) => { const leg = pivot(group, x, 0.28, 0); box(leg, [0.05, 0.28, 0.05], 0xe8b030, 0, -0.14, 0); return leg; }); // 가는 노란 다리
   box(group, [0.34, 0.3, 0.44], 0xf4f4f0, 0, 0.43, 0);                    // 몸통
-  const head = pivot(group, 0, 0.6, 0.15);                                // [NEW] 목 관절
-  box(head, [0.22, 0.3, 0.2], 0xf4f4f0, 0, 0.06, 0.05);                   // 머리 [NEW] 목 관절에 붙임
+  const head = pivot(group, 0, 0.6, 0.15);                                // 목 관절
+  box(head, [0.22, 0.3, 0.2], 0xf4f4f0, 0, 0.06, 0.05);                   // 머리 목 관절에 붙임
   box(head, [0.12, 0.07, 0.1], 0xf09a20, 0, 0.06, 0.19);                  // 부리
   box(head, [0.06, 0.1, 0.05], 0xd02a2a, 0, -0.02, 0.16);                 // 턱 아래 빨간 살
   box(head, [0.05, 0.08, 0.12], 0xd02a2a, 0, 0.24, 0.05);                 // 볏
   const arms = [-1, 1].map((side) => { const wing = pivot(group, side * 0.18, 0.55, 0); box(wing, [0.05, 0.24, 0.34], 0xe6e6e0, 0, -0.1, 0); return wing; }); // 날개 둘 (팔 자리)
-  return { group, materials, legs, arms, head, pecks: true };             // 결과를 돌려줍니다. [NEW] 머리도, 가끔 땅을 쪼음
+  return { group, materials, legs, arms, head, pecks: true };             // 결과를 돌려줍니다. 머리도, 가끔 땅을 쪼음
 }
 
 // ----- 만들기·없애기 -----
 
 /**
  * 몹 하나를 만들어 (x, y, z)에 세운다.
- * @param {string} kind - 'zombie' | 'skeleton' | 'spider' | 'pig' | 'chicken' | 'sheep' | [NEW] 'cow'
+ * @param {string} kind - 'zombie' | 'skeleton' | 'spider' | 'pig' | 'chicken' | 'sheep' | 'cow'
  */
 export function spawnMob(kind, x, y, z) {
   const type = MOB_TYPES[kind];                                           // 종류 성질
@@ -227,9 +227,9 @@ export function spawnMob(kind, x, y, z) {
     fleeUntil: 0, isAngry: false, attackCooldown: 0,                      // 도망·화남·공격 쉬는 시간
     shootTimer: CONFIG.SKELETON_SHOOT_SECONDS, strafeSign: 1, strafeTimer: 0, // 해골: 쏘기·옆걸음
     leapCooldown: 0, burnTimer: 0, isBurning: false, dyingTime: -1,       // 거미 덮치기·타는 중·쓰러지는 중
-    yaw: look.group.rotation.y, walkPhase: 0, walkAmount: 0,              // [NEW] 몸 방향(부드럽게 돎)·걸음 진행·걸음 세기(부드럽게 커지고 작아짐)
-    headYaw: 0, headPitch: 0, grazeTimer: 3 + Math.random() * 6, grazeAmount: 0, // [NEW] 머리 좌우·위아래(부드럽게), 풀 뜯기
-    lastHitByPlayer: false, idleTime: Math.random() * 10,                 // [NEW] 플레이어가 쓰러뜨렸는지(경험치), 숨 쉬는 동작 시간
+    yaw: look.group.rotation.y, walkPhase: 0, walkAmount: 0,              // 몸 방향(부드럽게 돎)·걸음 진행·걸음 세기(부드럽게 커지고 작아짐)
+    headYaw: 0, headPitch: 0, grazeTimer: 3 + Math.random() * 6, grazeAmount: 0, // 머리 좌우·위아래(부드럽게), 풀 뜯기
+    lastHitByPlayer: false, idleTime: Math.random() * 10,                 // 플레이어가 쓰러뜨렸는지(경험치), 숨 쉬는 동작 시간
   };
   mobs.push(mob);                                                         // 목록에 넣고
   return mob;                                                             // 돌려줍니다.
@@ -310,7 +310,7 @@ export function spawnStartingAnimals() {
 export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.position) {
   if (mob.dyingTime >= 0) return;                                         // 이미 쓰러지는 중이면 무시
   mob.health -= damage;                                                   // 체력을 줄이고
-  if (from) mob.lastHitByPlayer = true;                                   // [NEW] 플레이어(또는 플레이어 화살)가 때렸으면 경험치를 줌
+  if (from) mob.lastHitByPlayer = true;                                   // 플레이어(또는 플레이어 화살)가 때렸으면 경험치를 줌
   mob.hurtTime = 0.3;                                                     // 0.3초 동안 빨갛게
   if (from) {                                                             // 때린 곳이 있으면
     const away = new THREE.Vector3(mob.position.x - from.x, 0, mob.position.z - from.z); // 반대쪽으로
@@ -337,7 +337,7 @@ function finishDeath(mob) {
     const id = getIdByKey(key);                                           // 이름 → 번호
     if (count > 0 && id !== null) spawnDrop(id, count, x, y + 0.5, z);    // 땅에 떨어뜨립니다.
   });
-  if (mob.lastHitByPlayer) spawnXpOrbs(mob.type.hostile ? 5 : 1 + Math.floor(Math.random() * 3), x, y + 0.5, z); // [NEW] 경험치 구슬 (몬스터 5, 동물 1~3)
+  if (mob.lastHitByPlayer) spawnXpOrbs(mob.type.hostile ? 5 : 1 + Math.floor(Math.random() * 3), x, y + 0.5, z); // 경험치 구슬 (몬스터 5, 동물 1~3)
   removeMob(mob);                                                         // 사라집니다.
 }
 
@@ -421,53 +421,53 @@ function decideMove(mob, toPlayer, distance, dt) {
   return { dir: mob.wanderDir, speed: type.speed * 0.6, face: mob.wanderDir.lengthSq() > 0 ? mob.wanderDir : null }; // 천천히
 }
 
-/** [NEW] 두 각도 사이 가장 짧게 도는 차이 (-π~π). 350°→10°는 -340°가 아니라 +20° */
+/** 두 각도 사이 가장 짧게 도는 차이 (-π~π). 350°→10°는 -340°가 아니라 +20° */
 function angleDifference(from, to) {
-  return Math.atan2(Math.sin(to - from), Math.cos(to - from));            // [NEW] 사인·코사인으로 감싸서 짧은 쪽
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));            // 사인·코사인으로 감싸서 짧은 쪽
 }
 
-/** [NEW] 값을 목표 쪽으로 부드럽게 (지수 감쇠, 프레임 수와 관계없이 같은 빠르기) */
+/** 값을 목표 쪽으로 부드럽게 (지수 감쇠, 프레임 수와 관계없이 같은 빠르기) */
 function smoothTo(value, target, speed, dt) {
-  return value + (target - value) * (1 - Math.exp(-speed * dt));          // [NEW] speed가 클수록 빨리 따라감
+  return value + (target - value) * (1 - Math.exp(-speed * dt));          // speed가 클수록 빨리 따라감
 }
 
 /**
- * [NEW] 머리를 움직인다. 가까운 플레이어를 바라보고, 동물은 가끔 풀을 뜯거나(소·양) 땅을 쪼음(닭).
+ * 머리를 움직인다. 가까운 플레이어를 바라보고, 동물은 가끔 풀을 뜯거나(소·양) 땅을 쪼음(닭).
  * @param {number} distance - 플레이어까지 수평 거리
  */
 function animateHead(mob, distance, dt) {
-  if (!mob.head) return;                                                  // [NEW] 머리 관절이 없으면 끝
-  const limit = mob.headLimit ?? 0.9;                                     // [NEW] 머리가 돌 수 있는 최대 각도 (약 50도)
-  let targetYaw = 0;                                                      // [NEW] 머리 좌우 목표 (몸 기준)
-  let targetPitch = 0;                                                    // [NEW] 머리 위아래 목표
-  const isFleeing = clock.elapsedTime < mob.fleeUntil;                    // [NEW] 도망치는 중인지
-  if (distance < (mob.type.hostile ? 16 : 6) && !isFleeing) {             // [NEW] 가까우면 플레이어를 봄 (동물은 아주 가까울 때만)
-    const toYaw = Math.atan2(state.position.x - mob.position.x, state.position.z - mob.position.z); // [NEW] 플레이어 쪽 방향
-    targetYaw = Math.max(-limit, Math.min(limit, angleDifference(mob.yaw, toYaw))); // [NEW] 몸 기준으로 바꾸고 범위 안으로
-    const eyeGap = state.position.y + CONFIG.EYE_HEIGHT - (mob.position.y + mob.height * 0.85); // [NEW] 눈높이 차이
-    targetPitch = -Math.max(-0.6, Math.min(0.6, Math.atan2(eyeGap, Math.max(0.5, distance)))); // [NEW] 위를 보면 고개를 들고 아래면 숙임
+  if (!mob.head) return;                                                  // 머리 관절이 없으면 끝
+  const limit = mob.headLimit ?? 0.9;                                     // 머리가 돌 수 있는 최대 각도 (약 50도)
+  let targetYaw = 0;                                                      // 머리 좌우 목표 (몸 기준)
+  let targetPitch = 0;                                                    // 머리 위아래 목표
+  const isFleeing = clock.elapsedTime < mob.fleeUntil;                    // 도망치는 중인지
+  if (distance < (mob.type.hostile ? 16 : 6) && !isFleeing) {             // 가까우면 플레이어를 봄 (동물은 아주 가까울 때만)
+    const toYaw = Math.atan2(state.position.x - mob.position.x, state.position.z - mob.position.z); // 플레이어 쪽 방향
+    targetYaw = Math.max(-limit, Math.min(limit, angleDifference(mob.yaw, toYaw))); // 몸 기준으로 바꾸고 범위 안으로
+    const eyeGap = state.position.y + CONFIG.EYE_HEIGHT - (mob.position.y + mob.height * 0.85); // 눈높이 차이
+    targetPitch = -Math.max(-0.6, Math.min(0.6, Math.atan2(eyeGap, Math.max(0.5, distance)))); // 위를 보면 고개를 들고 아래면 숙임
   }
-  mob.grazeTimer -= dt;                                                   // [NEW] 풀 뜯기 간격
-  if (mob.grazeTimer <= 0) mob.grazeTimer = (mob.grazes || mob.pecks) ? 5 + Math.random() * 8 : 999; // [NEW] 동물만 가끔
-  const isGrazing = (mob.grazes || mob.pecks) && mob.grazeTimer < (mob.pecks ? 0.6 : 2) && mob.walkAmount < 0.2 && !isFleeing; // [NEW] 서 있을 때만 잠깐
-  mob.grazeAmount = smoothTo(mob.grazeAmount, isGrazing ? 1 : 0, 6, dt);  // [NEW] 고개를 천천히 숙였다 듦
-  if (mob.grazeAmount > 0.01) {                                           // [NEW] 숙이는 중이면
-    targetYaw *= 1 - mob.grazeAmount;                                     // [NEW] 정면으로 돌리고
-    targetPitch = targetPitch * (1 - mob.grazeAmount) + mob.grazeAmount * (0.9 + Math.sin(mob.idleTime * (mob.pecks ? 22 : 9)) * 0.12); // [NEW] 아래로 숙여 오물오물·콕콕
+  mob.grazeTimer -= dt;                                                   // 풀 뜯기 간격
+  if (mob.grazeTimer <= 0) mob.grazeTimer = (mob.grazes || mob.pecks) ? 5 + Math.random() * 8 : 999; // 동물만 가끔
+  const isGrazing = (mob.grazes || mob.pecks) && mob.grazeTimer < (mob.pecks ? 0.6 : 2) && mob.walkAmount < 0.2 && !isFleeing; // 서 있을 때만 잠깐
+  mob.grazeAmount = smoothTo(mob.grazeAmount, isGrazing ? 1 : 0, 6, dt);  // 고개를 천천히 숙였다 듦
+  if (mob.grazeAmount > 0.01) {                                           // 숙이는 중이면
+    targetYaw *= 1 - mob.grazeAmount;                                     // 정면으로 돌리고
+    targetPitch = targetPitch * (1 - mob.grazeAmount) + mob.grazeAmount * (0.9 + Math.sin(mob.idleTime * (mob.pecks ? 22 : 9)) * 0.12); // 아래로 숙여 오물오물·콕콕
   }
-  mob.headYaw = smoothTo(mob.headYaw, targetYaw, 7, dt);                  // [NEW] 머리 좌우를 부드럽게
-  mob.headPitch = smoothTo(mob.headPitch, targetPitch, 7, dt);            // [NEW] 머리 위아래를 부드럽게
-  mob.head.rotation.set(mob.headPitch, mob.headYaw, 0, 'YXZ');            // [NEW] 머리에 적용 (좌우 먼저, 그다음 위아래)
+  mob.headYaw = smoothTo(mob.headYaw, targetYaw, 7, dt);                  // 머리 좌우를 부드럽게
+  mob.headPitch = smoothTo(mob.headPitch, targetPitch, 7, dt);            // 머리 위아래를 부드럽게
+  mob.head.rotation.set(mob.headPitch, mob.headYaw, 0, 'YXZ');            // 머리에 적용 (좌우 먼저, 그다음 위아래)
 }
 
-/** 다리·팔을 움직인다. (걸을 때만 흔들림) [NEW] 걸은 거리만큼 걸음이 진행되고, 세기는 부드럽게 커지고 작아짐 */
+/** 다리·팔을 움직인다. (걸을 때만 흔들림) 걸은 거리만큼 걸음이 진행되고, 세기는 부드럽게 커지고 작아짐 */
 function animateMob(mob, isMoving, distance, dt, moved) {
-  mob.idleTime += dt;                                                     // [NEW] 숨 쉬는 동작 시간
-  mob.walkAmount = smoothTo(mob.walkAmount, isMoving ? 1 : 0, 8, dt);     // [NEW] 걸음 세기 (멈출 때 다리가 툭 서지 않고 천천히 모임)
-  mob.walkPhase += moved * (mob.legs.length === 4 ? 5 : 4.2);             // [NEW] 실제로 걸은 거리만큼 걸음이 진행 (빨리 걸으면 다리도 빨리)
+  mob.idleTime += dt;                                                     // 숨 쉬는 동작 시간
+  mob.walkAmount = smoothTo(mob.walkAmount, isMoving ? 1 : 0, 8, dt);     // 걸음 세기 (멈출 때 다리가 툭 서지 않고 천천히 모임)
+  mob.walkPhase += moved * (mob.legs.length === 4 ? 5 : 4.2);             // 실제로 걸은 거리만큼 걸음이 진행 (빨리 걸으면 다리도 빨리)
   mob.walkTime += isMoving ? dt : 0;                                      // 걷는 동안만 시간이 흐름
-  const swing = Math.sin(mob.walkPhase) * 0.6 * mob.walkAmount;          // 흔드는 각도 [NEW] 걸음 세기를 곱해 부드럽게
-  animateHead(mob, distance, dt);                                         // [NEW] 머리 (플레이어 바라보기·풀 뜯기)
+  const swing = Math.sin(mob.walkPhase) * 0.6 * mob.walkAmount;          // 흔드는 각도 걸음 세기를 곱해 부드럽게
+  animateHead(mob, distance, dt);                                         // 머리 (플레이어 바라보기·풀 뜯기)
   if (mob.kind === 'spider') {                                            // 거미: 다리가 번갈아 앞뒤로
     mob.legs.forEach((leg, i) => { leg.rotation.y = leg.userData.baseY + (i % 2 ? swing : -swing) * 0.4; }); // 하나씩 돌며
     return;                                                               // 여기서 끝냅니다.
@@ -478,21 +478,21 @@ function animateMob(mob, isMoving, distance, dt, moved) {
     mob.legs[0].rotation.x = swing;                                       // 왼다리
     mob.legs[1].rotation.x = -swing;                                      // 오른다리
   }
-  const breathe = Math.sin(mob.idleTime * 1.8) * 0.04;                    // [NEW] 서 있을 때 팔이 살짝 흔들리는 숨쉬기
+  const breathe = Math.sin(mob.idleTime * 1.8) * 0.04;                    // 서 있을 때 팔이 살짝 흔들리는 숨쉬기
   if (mob.kind === 'zombie') {                                            // 좀비: 팔을 앞으로 내밀고 흔듦
-    mob.arms[0].rotation.x = -Math.PI / 2.3 + swing * 0.15 + breathe;     // 왼팔을 앞으로 뻗고 흔들림 [NEW] 숨쉬기
-    mob.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15 - breathe;     // 오른팔도 [NEW] 반대로
-    mob.arms[0].rotation.z = Math.sin(mob.idleTime * 1.3) * 0.05;         // [NEW] 팔이 좌우로도 살짝 흐느적
-    mob.arms[1].rotation.z = -Math.sin(mob.idleTime * 1.3 + 1) * 0.05;    // [NEW] 오른팔은 조금 늦게
+    mob.arms[0].rotation.x = -Math.PI / 2.3 + swing * 0.15 + breathe;     // 왼팔을 앞으로 뻗고 흔들림 숨쉬기
+    mob.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15 - breathe;     // 오른팔도 반대로
+    mob.arms[0].rotation.z = Math.sin(mob.idleTime * 1.3) * 0.05;         // 팔이 좌우로도 살짝 흐느적
+    mob.arms[1].rotation.z = -Math.sin(mob.idleTime * 1.3 + 1) * 0.05;    // 오른팔은 조금 늦게
   } else if (mob.kind === 'skeleton') {                                   // 해골: 가까우면 활을 겨눔
     const aiming = distance < 16 && mob.type.hostile;                     // 가까우면 활을 겨눕니다.
-    mob.aimAmount = smoothTo(mob.aimAmount ?? 0, aiming ? 1 : 0, 6, dt);  // [NEW] 활을 천천히 들어 올리고 내림
-    mob.arms[0].rotation.x = -Math.PI / 2 * mob.aimAmount + (-swing * 0.5 + breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 활 든 팔 [NEW] 부드럽게 들고, 머리 각도를 따라 위아래 조준
-    mob.arms[1].rotation.x = -Math.PI / 2.2 * mob.aimAmount + (swing * 0.5 - breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 시위 당기는 팔 [NEW] 같이
+    mob.aimAmount = smoothTo(mob.aimAmount ?? 0, aiming ? 1 : 0, 6, dt);  // 활을 천천히 들어 올리고 내림
+    mob.arms[0].rotation.x = -Math.PI / 2 * mob.aimAmount + (-swing * 0.5 + breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 활 든 팔 부드럽게 들고, 머리 각도를 따라 위아래 조준
+    mob.arms[1].rotation.x = -Math.PI / 2.2 * mob.aimAmount + (swing * 0.5 - breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 시위 당기는 팔 같이
   } else if (mob.kind === 'chicken') {                                    // 닭: 떨어지거나 도망칠 때 날개를 파닥
-    const flapping = !mob.isOnGround || clock.elapsedTime < mob.fleeUntil; // [NEW] 공중이거나 도망치는 중인지
-    mob.flapAmount = smoothTo(mob.flapAmount ?? 0, flapping ? 1 : 0, 10, dt); // [NEW] 날개를 펴는 정도 (부드럽게)
-    const flap = (Math.sin(clock.elapsedTime * 30) * 0.6 + 0.6) * mob.flapAmount; // 공중이거나 도망칠 때 날개를 파닥임 [NEW] 펴는 정도를 곱함
+    const flapping = !mob.isOnGround || clock.elapsedTime < mob.fleeUntil; // 공중이거나 도망치는 중인지
+    mob.flapAmount = smoothTo(mob.flapAmount ?? 0, flapping ? 1 : 0, 10, dt); // 날개를 펴는 정도 (부드럽게)
+    const flap = (Math.sin(clock.elapsedTime * 30) * 0.6 + 0.6) * mob.flapAmount; // 공중이거나 도망칠 때 날개를 파닥임 펴는 정도를 곱함
     mob.arms[0].rotation.z = flap;                                        // 왼날개
     mob.arms[1].rotation.z = -flap;                                       // 오른날개
   }
@@ -503,8 +503,8 @@ function updateMob(mob, dt) {
   const type = mob.type;                                                  // 종류
   if (mob.dyingTime >= 0) {                                               // 쓰러지는 중이면
     mob.dyingTime += dt;                                                  // 쓰러진 뒤 지난 시간
-    const fall = Math.min(1, mob.dyingTime / 0.4);                        // [NEW] 넘어지는 진행 (0.4초)
-    mob.group.rotation.z = Math.PI / 2 * (1 - (1 - fall) ** 3);           // 옆으로 넘어지고 [NEW] 처음엔 빠르고 끝에 천천히 (툭 멈추지 않게)
+    const fall = Math.min(1, mob.dyingTime / 0.4);                        // 넘어지는 진행 (0.4초)
+    mob.group.rotation.z = Math.PI / 2 * (1 - (1 - fall) ** 3);           // 옆으로 넘어지고 처음엔 빠르고 끝에 천천히 (툭 멈추지 않게)
     mob.materials.forEach((material) => material.emissive?.setRGB(0.6, 0, 0)); // 빨갛게
     if (mob.dyingTime > 0.7) finishDeath(mob);                            // 잠시 뒤 사라짐
     return;                                                               // 여기서 끝냅니다.
@@ -529,10 +529,10 @@ function updateMob(mob, dt) {
   if (type.slowFall) mob.velocityY = Math.max(mob.velocityY, -2.5);       // 닭은 날개로 천천히 내려옴
   if (plan.face && plan.face.lengthSq() > 0) {                            // 가는(보는) 쪽이 있으면
     const targetYaw = Math.atan2(plan.face.x, plan.face.z);               // 그쪽 각도 (모델 앞이 +z)
-    const turnSpeed = type.hostile ? 9 : 5;                               // [NEW] 몬스터는 빨리, 동물은 느긋하게 돎
-    mob.yaw += angleDifference(mob.yaw, targetYaw) * (1 - Math.exp(-turnSpeed * dt)); // [NEW] 짧은 쪽으로 부드럽게 돎 (툭 돌지 않게)
+    const turnSpeed = type.hostile ? 9 : 5;                               // 몬스터는 빨리, 동물은 느긋하게 돎
+    mob.yaw += angleDifference(mob.yaw, targetYaw) * (1 - Math.exp(-turnSpeed * dt)); // 짧은 쪽으로 부드럽게 돎 (툭 돌지 않게)
   }
-  mob.group.rotation.y = mob.yaw;                                         // [NEW] 몸 방향 적용
+  mob.group.rotation.y = mob.yaw;                                         // 몸 방향 적용
   const heightGap = Math.abs(state.position.y - mob.position.y);          // 높이 차이
   const isAggressive = type.hostile && (!type.neutralByDay || isNight() || mob.isAngry); // 공격할 마음
   mob.attackCooldown = Math.max(0, mob.attackCooldown - dt);              // 공격 쉬는 시간
@@ -563,7 +563,7 @@ function updateMob(mob, dt) {
     const volume = soundVolumeFor(mob);                                   // 가까울수록 크게
     if (volume > 0) playEffect(type.sounds.idle, volume);                 // 들리는 거리면 소리
   }
-  animateMob(mob, moved > dt * 0.2, distance, dt, moved);                 // 다리·팔 움직임 [NEW] 걸은 거리도 넘김
+  animateMob(mob, moved > dt * 0.2, distance, dt, moved);                 // 다리·팔 움직임 걸은 거리도 넘김
 }
 
 /** 좀비·해골이 낮에 하늘 아래 있으면 1초마다 탄다. (비가 오면 안 탐) */

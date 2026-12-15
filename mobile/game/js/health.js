@@ -14,7 +14,7 @@ import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에�
 import { removeHostileMobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
 import { handleStartClick, setPlaying } from './input.js'; // 입력(input.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { applyArmor, dropEverythingOnDeath, clearInventoryAfterDeath } from './survival.js'; // [NEW] 갑옷·죽음(survival.js)에서 가져옵니다.
+import { applyArmor, dropEverythingOnDeath, clearInventoryAfterDeath } from './survival.js'; // 갑옷·죽음(survival.js)에서 가져옵니다.
 
 /**
  * 체력바 길이·숫자·경고 표시를 지금 체력에 맞춘다.
@@ -35,7 +35,7 @@ export function updateHealthBar() {
  */
 export function damagePlayer(amount, from, reason) {
   if (clock.elapsedTime < state.invincibleUntil) return;                       // 무적 시간이면 무시합니다.
-  hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 [NEW] 갑옷만큼 줄여서
+  hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
 
@@ -52,7 +52,7 @@ export function hurtPlayer(amount, from, reason) {
   state.regenAmount = 0;                                                       // 모으던 회복량을 버립니다.
   updateHealthBar();                                                           // 체력바를 맞춥니다.
   playEffect('hurt');                                                          // 아픈 소리
-  state.hurtTilt = from ? Math.sign((state.position.x - from.x) * Math.cos(state.yaw) - (state.position.z - from.z) * Math.sin(state.yaw)) || 1 : (Math.random() < 0.5 ? -1 : 1); // [NEW] 맞은 쪽으로 화면이 살짝 기욺 (view.js가 부드럽게 되돌림)
+  state.hurtTilt = from ? Math.sign((state.position.x - from.x) * Math.cos(state.yaw) - (state.position.z - from.z) * Math.sin(state.yaw)) || 1 : (Math.random() < 0.5 ? -1 : 1); // 맞은 쪽으로 화면이 살짝 기욺 (view.js가 부드럽게 되돌림)
   damageFlash.classList.remove('is-hit');                                      // 붉은 번쩍임을 처음부터 다시 하려고 뺐다가
   void damageFlash.offsetWidth;                                                // (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
   damageFlash.classList.add('is-hit');                                         // 다시 붙입니다.
@@ -140,16 +140,16 @@ export function formatSurviveTime(seconds) {
  */
 export function showGameOver(reason = '좀비에게 쓰러졌어요') {
   state.isGameOver = true;                                                     // 끝났다고 기억합니다. (setPlaying보다 먼저: 시작 화면 대신 게임 오버 화면)
-  dropEverythingOnDeath();                                                     // [NEW] 가진 물건과 경험치 일부를 쓰러진 자리에 떨어뜨립니다.
+  dropEverythingOnDeath();                                                     // 가진 물건과 경험치 일부를 쓰러진 자리에 떨어뜨립니다.
   gameOverReason.textContent = reason;                                         // 끝난 이유를 보여 줍니다.
-  gameOverDetail.textContent = `버틴 시간 ${formatSurviveTime(state.surviveTime)} · 가진 물건은 쓰러진 자리에 떨어졌어요`; // 이번 판 기록을 보여 줍니다. [NEW] 물건 안내
+  gameOverDetail.textContent = `버틴 시간 ${formatSurviveTime(state.surviveTime)} · 가진 물건은 쓰러진 자리에 떨어졌어요`; // 이번 판 기록을 보여 줍니다. 물건 안내
   gameOverScreen.classList.remove('is-hidden');                                // 게임 오버 화면을 보입니다.
   setPlaying(false);                                                           // 게임을 멈춥니다.
   if (document.pointerLockElement) document.exitPointerLock();                 // 마우스 잠금을 풀어 화면을 누를 수 있게 합니다.
 }
 
 /**
- * 다시 시작: 체력을 채우고 시작 위치로 돌아가 좀비도 새로 풀어 놓는다. (쌓은 블록은 그대로) [NEW] 가방은 빈 채로 (마크처럼 물건은 쓰러진 자리에)
+ * 다시 시작: 체력을 채우고 시작 위치로 돌아가 좀비도 새로 풀어 놓는다. (쌓은 블록은 그대로) 가방은 빈 채로 (마크처럼 물건은 쓰러진 자리에)
  */
 export function restartGame() {
   state.isGameOver = false;                                                    // 게임 오버를 풉니다.
@@ -159,7 +159,7 @@ export function restartGame() {
   state.regenAmount = 0;                                                       // 모으던 회복량도 비웁니다.
   state.hunger = CONFIG.MAX_HUNGER;                                            // 배고픔도 가득 채웁니다.
   state.hungerTimer = 0;                                                       // 배고픔 타이머도 처음으로
-  clearInventoryAfterDeath();                                                  // [NEW] 가방·갑옷·경험치를 비웁니다. (물건은 쓰러진 자리에)
+  clearInventoryAfterDeath();                                                  // 가방·갑옷·경험치를 비웁니다. (물건은 쓰러진 자리에)
   updateHealthBar();                                                           // 체력바를 맞춥니다.
   updateHungerBar();                                                           // 배고픔 막대도
   gameOverScreen.classList.add('is-hidden');                                   // 게임 오버 화면을 숨깁니다.

@@ -25,8 +25,8 @@ import { mobs, hitMob, findMobByObject } from './mobs.js'; // 몬스터·동물(
 import { swingHand } from './hand.js'; // 손(hand.js)에서 가져옵니다.
 import { playBlockSound, playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { showMessage, sleepFade } from './ui.js';
-import { spawnXpOrbs, equipSelectedArmor } from './survival.js'; // [NEW] 경험치·갑옷(survival.js)에서 가져옵니다.
-import { takeAllFromChest } from './chests.js'; // [NEW] 상자(chests.js)에서 가져옵니다. // 화면 요소(ui.js)에서 가져옵니다. 잘 때 어두워지는 판
+import { spawnXpOrbs, equipSelectedArmor } from './survival.js'; // 경험치·갑옷(survival.js)에서 가져옵니다.
+import { takeAllFromChest } from './chests.js'; // 상자(chests.js)에서 가져옵니다. // 화면 요소(ui.js)에서 가져옵니다. 잘 때 어두워지는 판
 
 // Raycaster: 눈에서 바라보는 방향으로 보이지 않는 광선을 쏴서 처음 맞는 면을 찾습니다. 3인칭에서도 캐릭터 눈 기준 (카메라 기준이면 카메라와 캐릭터 사이 블록을 고르게 됨)
 export const raycaster = new THREE.Raycaster();                     // 광선을 쏘는 도구입니다.
@@ -140,43 +140,43 @@ function getToolInfo(blockId) {
  */
 function breakBlockAt(x, y, z, canHarvest) {
   const brokenId = getBlock(x, y, z);                           // 부수기 전 블록
-  if (BLOCK_TYPES[brokenId].unbreakable) return false;          // [NEW] 기반암은 부서지지 않습니다.
+  if (BLOCK_TYPES[brokenId].unbreakable) return false;          // 기반암은 부서지지 않습니다.
   if (!setBlock(x, y, z, BLOCK_ID.air)) return false;           // 공기로 바꿔 지웁니다.
-  if (BLOCK_TYPES[brokenId].door) breakOtherDoorHalf(x, y, z);  // [NEW] 문이면 위·아래 다른 반쪽도 함께 치웁니다. (문은 하나만 떨어짐)
-  if (BLOCK_TYPES[brokenId].container) {                        // [NEW] 상자면
-    takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item.id, item.count, x + 0.5, y + 0.5, z + 0.5, item.durability)); // [NEW] 안의 물건을 모두 쏟습니다.
+  if (BLOCK_TYPES[brokenId].door) breakOtherDoorHalf(x, y, z);  // 문이면 위·아래 다른 반쪽도 함께 치웁니다. (문은 하나만 떨어짐)
+  if (BLOCK_TYPES[brokenId].container) {                        // 상자면
+    takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item.id, item.count, x + 0.5, y + 0.5, z + 0.5, item.durability)); // 안의 물건을 모두 쏟습니다.
   }
-  if (canHarvest && BLOCK_TYPES[brokenId].xp) spawnXpOrbs(BLOCK_TYPES[brokenId].xp, x + 0.5, y + 0.5, z + 0.5); // [NEW] 광석은 경험치 구슬도
+  if (canHarvest && BLOCK_TYPES[brokenId].xp) spawnXpOrbs(BLOCK_TYPES[brokenId].xp, x + 0.5, y + 0.5, z + 0.5); // 광석은 경험치 구슬도
   spawnBreakParticles(x, y, z, brokenId);                       // 조각을 튀게 하고
   playBlockSound(BLOCK_TYPES[brokenId].sound, 'break');         // 부서지는 소리
   const dropKey = canHarvest ? getDropKey(brokenId) : null;     // 얻는 것 (잔디 → 흙, 석탄 광석 → 석탄, 나뭇잎·유리 → 없음)
   if (dropKey) spawnDrop(getIdByKey(dropKey), 1, x + 0.5, y + 0.3, z + 0.5); // 그 자리에 떨어뜨립니다.
-  (BLOCK_TYPES[brokenId].bonusDrops || []).forEach(([key, chance]) => { // 가끔 나오는 것 (나뭇잎 → 사과) [NEW] 여러 가지 (나뭇잎 → 사과·묘목, 풀 → 씨앗)
+  (BLOCK_TYPES[brokenId].bonusDrops || []).forEach(([key, chance]) => { // 가끔 나오는 것 (나뭇잎 → 사과) 여러 가지 (나뭇잎 → 사과·묘목, 풀 → 씨앗)
     if (Math.random() < chance) spawnDrop(getIdByKey(key), 1, x + 0.5, y + 0.3, z + 0.5); // 정한 확률로 덤을 떨어뜨립니다.
   });
   const aboveId = getBlock(x, y + 1, z);                        // 바로 위 블록
   if (BLOCK_TYPES[aboveId].support) breakBlockAt(x, y + 1, z, true); // 풀·꽃·횃불이 얹혀 있었으면 함께 떨어집니다.
-  breakDetachedLadders(x, y, z);                                // [NEW] 이 블록에 붙어 있던 사다리도 떨어집니다.
+  breakDetachedLadders(x, y, z);                                // 이 블록에 붙어 있던 사다리도 떨어집니다.
   fillWaterAround(x, y, z);                                     // 옆에 물이 있으면 흘러듭니다.
   return true;                                                  // 됐다고 알려 줍니다.
 }
 
-/** [NEW] 문 한쪽을 부수면 위나 아래의 다른 반쪽도 물건 없이 치운다. */
+/** 문 한쪽을 부수면 위나 아래의 다른 반쪽도 물건 없이 치운다. */
 function breakOtherDoorHalf(x, y, z) {
-  [y + 1, y - 1].forEach((otherY) => {                          // [NEW] 위·아래 칸
-    if (BLOCK_TYPES[getBlock(x, otherY, z)].door) setBlock(x, otherY, z, BLOCK_ID.air); // [NEW] 문이면 치움
+  [y + 1, y - 1].forEach((otherY) => {                          // 위·아래 칸
+    if (BLOCK_TYPES[getBlock(x, otherY, z)].door) setBlock(x, otherY, z, BLOCK_ID.air); // 문이면 치움
   });
 }
 
-// [NEW] 사다리 방향별로 붙어 있는 벽 쪽 (사다리 칸 + 이만큼 = 벽 칸)
+// 사다리 방향별로 붙어 있는 벽 쪽 (사다리 칸 + 이만큼 = 벽 칸)
 const LADDER_WALL = { ladderW: [-1, 0], ladderE: [1, 0], ladderN: [0, -1], ladderS: [0, 1] };
 
-/** [NEW] (x, y, z) 블록이 없어져서 옆 칸 사다리가 붙을 벽이 사라졌으면 그 사다리를 떨어뜨린다. */
+/** (x, y, z) 블록이 없어져서 옆 칸 사다리가 붙을 벽이 사라졌으면 그 사다리를 떨어뜨린다. */
 function breakDetachedLadders(x, y, z) {
-  Object.entries(LADDER_WALL).forEach(([key, [dx, dz]]) => {    // [NEW] 방향마다
-    const lx = x - dx;                                          // [NEW] 이 블록을 벽으로 쓰는 사다리 자리
-    const lz = z - dz;                                          // [NEW] (앞뒤)
-    if (getBlock(lx, y, lz) === BLOCK_ID[key]) breakBlockAt(lx, y, lz, true); // [NEW] 그 방향 사다리면 떨어짐
+  Object.entries(LADDER_WALL).forEach(([key, [dx, dz]]) => {    // 방향마다
+    const lx = x - dx;                                          // 이 블록을 벽으로 쓰는 사다리 자리
+    const lz = z - dz;                                          // (앞뒤)
+    if (getBlock(lx, y, lz) === BLOCK_ID[key]) breakBlockAt(lx, y, lz, true); // 그 방향 사다리면 떨어짐
   });
 }
 
@@ -185,7 +185,7 @@ export function breakTargetBlock() {
   if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
   const blockId = getBlock(target.x, target.y, target.z);       // 부수는 블록
   const { held, canHarvest } = getToolInfo(blockId);            // 든 도구
-  if (BLOCK_TYPES[blockId].unbreakable) { showMessage('기반암은 부술 수 없어요'); return; } // [NEW] 기반암
+  if (BLOCK_TYPES[blockId].unbreakable) { showMessage('기반암은 부술 수 없어요'); return; } // 기반암
   if (!breakBlockAt(target.x, target.y, target.z, canHarvest)) return; // 부수고 떨어뜨립니다.
   if (held && BLOCK_TYPES[blockId].hardness > 0) wearSelectedTool(1); // 도구로 캤으면 조금 닳습니다. (풀·꽃은 안 닳음)
   if (!canHarvest) showMessage('알맞은 곡괭이가 있어야 얻을 수 있어요');  // 아무것도 안 나온 이유
@@ -200,8 +200,8 @@ function canSupport(blockId, x, y, z) {
   if (!BLOCK_TYPES[blockId].support) return true;               // 받침이 필요 없는 블록이면 됨
   if (isLiquid(getBlock(x, y, z))) return false;                // 물속에는 못 놓음
   const belowId = getBlock(x, y - 1, z);                        // 아래 블록
-  const soil = BLOCK_TYPES[blockId].soil;                       // [NEW] 놓을 수 있는 바닥 이름들 (묘목: 잔디·흙, 밀: 농지)
-  if (soil) return soil.includes(BLOCK_TYPES[belowId].key);     // [NEW] 정해 둔 바닥 위에만 (농지는 높이가 1보다 낮아도 됨)
+  const soil = BLOCK_TYPES[blockId].soil;                       // 놓을 수 있는 바닥 이름들 (묘목: 잔디·흙, 밀: 농지)
+  if (soil) return soil.includes(BLOCK_TYPES[belowId].key);     // 정해 둔 바닥 위에만 (농지는 높이가 1보다 낮아도 됨)
   if (!isSolid(belowId) || getBlockHeight(belowId) < 1) return false; // 단단한 보통 블록이어야
   const needsSoil = [BLOCK_ID.tallGrass, BLOCK_ID.flowerRed, BLOCK_ID.flowerYellow].includes(blockId); // 풀·꽃인지
   return !needsSoil || belowId === BLOCK_ID.grass || belowId === BLOCK_ID.dirt; // 풀·꽃은 잔디·흙 위에만
@@ -232,77 +232,77 @@ export function placeBlockAtTarget() {
 }
 
 /**
- * [NEW] 조준한 면 바깥쪽에 물건을 놓을 칸을 찾는다. 풀을 조준했으면 그 칸 자체.
+ * 조준한 면 바깥쪽에 물건을 놓을 칸을 찾는다. 풀을 조준했으면 그 칸 자체.
  * @returns {{x:number, y:number, z:number}|null}
  */
 function getPlaceCell(target) {
-  const targetId = getBlock(target.x, target.y, target.z);      // [NEW] 조준한 블록
-  if (isReplaceable(targetId)) return { x: target.x, y: target.y, z: target.z }; // [NEW] 풀이면 그 칸에
-  const cell = { x: target.x + target.normal.x, y: target.y + target.normal.y, z: target.z + target.normal.z }; // [NEW] 맞은 면 바깥 칸
-  return isReplaceable(getBlock(cell.x, cell.y, cell.z)) ? cell : null; // [NEW] 비어 있어야 놓을 수 있음
+  const targetId = getBlock(target.x, target.y, target.z);      // 조준한 블록
+  if (isReplaceable(targetId)) return { x: target.x, y: target.y, z: target.z }; // 풀이면 그 칸에
+  const cell = { x: target.x + target.normal.x, y: target.y + target.normal.y, z: target.z + target.normal.z }; // 맞은 면 바깥 칸
+  return isReplaceable(getBlock(cell.x, cell.y, cell.z)) ? cell : null; // 비어 있어야 놓을 수 있음
 }
 
 /**
- * [NEW] 씨앗·문·사다리처럼 '물건'으로 들고 있다가 블록으로 놓는 것을 놓는다.
+ * 씨앗·문·사다리처럼 '물건'으로 들고 있다가 블록으로 놓는 것을 놓는다.
  * @param {string} kind - 'wheat0' 씨앗 / 'door' 문 / 'ladder' 사다리
  */
 function placeItemBlock(kind) {
-  const target = state.target;                                  // [NEW] 조준한 블록
-  if (!target) return false;                                    // [NEW] 조준한 게 없으면 끝
-  const cell = getPlaceCell(target);                            // [NEW] 놓을 칸
-  if (!cell) return false;                                      // [NEW] 자리가 없으면 끝
-  let placed = null;                                            // [NEW] 실제로 놓은 블록 번호
-  if (kind === 'ladder') {                                      // [NEW] 사다리: 옆면에만, 붙는 벽 방향으로
-    if (target.normal.y !== 0 || !isSolid(getBlock(target.x, target.y, target.z)) || getBlockShape(getBlock(target.x, target.y, target.z)) !== 'cube') { showMessage('사다리는 블록 옆면에 붙여요'); return false; } // [NEW] 벽 옆면이 아니면 안 됨
-    const key = target.normal.x === 1 ? 'ladderW' : target.normal.x === -1 ? 'ladderE' : target.normal.z === 1 ? 'ladderN' : 'ladderS'; // [NEW] 벽이 있는 쪽 (벽에서 나온 방향의 반대)
-    placed = BLOCK_ID[key];                                     // [NEW] 그 방향 사다리
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // [NEW] 놓음
-  } else if (kind === 'door') {                                 // [NEW] 문: 두 칸 높이, 바라보는 방향에 맞게
-    const below = getBlock(cell.x, cell.y - 1, cell.z);         // [NEW] 문 아래 블록
-    const upperFree = isReplaceable(getBlock(cell.x, cell.y + 1, cell.z)); // [NEW] 위 칸도 비었는지
-    if (!isSolid(below) || getBlockHeight(below) < 1 || !upperFree) { showMessage('문은 땅 위 두 칸 빈 곳에 놓아요'); return false; } // [NEW] 자리 확인
-    if (isInsidePlayer(cell.x, cell.y, cell.z) || isInsidePlayer(cell.x, cell.y + 1, cell.z)) return false; // [NEW] 내 몸과 겹치면 안 됨
-    const look = getLookDirection(rayDirection);                // [NEW] 바라보는 방향
-    placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // [NEW] 앞뒤를 보면 좌우로 막는 문, 옆을 보면 앞뒤로 막는 문
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // [NEW] 아래 칸
-    setBlock(cell.x, cell.y + 1, cell.z, placed);               // [NEW] 위 칸
-  } else {                                                      // [NEW] 씨앗 (밀 싹): 농지 위에만
-    placed = BLOCK_ID[kind];                                    // [NEW] 놓을 블록
-    if (!canSupport(placed, cell.x, cell.y, cell.z)) { showMessage('씨앗은 괭이로 간 농지에 심어요'); return false; } // [NEW] 바닥 확인
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // [NEW] 심음
+  const target = state.target;                                  // 조준한 블록
+  if (!target) return false;                                    // 조준한 게 없으면 끝
+  const cell = getPlaceCell(target);                            // 놓을 칸
+  if (!cell) return false;                                      // 자리가 없으면 끝
+  let placed = null;                                            // 실제로 놓은 블록 번호
+  if (kind === 'ladder') {                                      // 사다리: 옆면에만, 붙는 벽 방향으로
+    if (target.normal.y !== 0 || !isSolid(getBlock(target.x, target.y, target.z)) || getBlockShape(getBlock(target.x, target.y, target.z)) !== 'cube') { showMessage('사다리는 블록 옆면에 붙여요'); return false; } // 벽 옆면이 아니면 안 됨
+    const key = target.normal.x === 1 ? 'ladderW' : target.normal.x === -1 ? 'ladderE' : target.normal.z === 1 ? 'ladderN' : 'ladderS'; // 벽이 있는 쪽 (벽에서 나온 방향의 반대)
+    placed = BLOCK_ID[key];                                     // 그 방향 사다리
+    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 놓음
+  } else if (kind === 'door') {                                 // 문: 두 칸 높이, 바라보는 방향에 맞게
+    const below = getBlock(cell.x, cell.y - 1, cell.z);         // 문 아래 블록
+    const upperFree = isReplaceable(getBlock(cell.x, cell.y + 1, cell.z)); // 위 칸도 비었는지
+    if (!isSolid(below) || getBlockHeight(below) < 1 || !upperFree) { showMessage('문은 땅 위 두 칸 빈 곳에 놓아요'); return false; } // 자리 확인
+    if (isInsidePlayer(cell.x, cell.y, cell.z) || isInsidePlayer(cell.x, cell.y + 1, cell.z)) return false; // 내 몸과 겹치면 안 됨
+    const look = getLookDirection(rayDirection);                // 바라보는 방향
+    placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 앞뒤를 보면 좌우로 막는 문, 옆을 보면 앞뒤로 막는 문
+    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 아래 칸
+    setBlock(cell.x, cell.y + 1, cell.z, placed);               // 위 칸
+  } else {                                                      // 씨앗 (밀 싹): 농지 위에만
+    placed = BLOCK_ID[kind];                                    // 놓을 블록
+    if (!canSupport(placed, cell.x, cell.y, cell.z)) { showMessage('씨앗은 괭이로 간 농지에 심어요'); return false; } // 바닥 확인
+    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 심음
   }
-  useSelectedItem();                                            // [NEW] 하나 씀
-  playBlockSound(BLOCK_TYPES[placed].sound, 'place');           // [NEW] 놓는 소리
-  swingHand();                                                  // [NEW] 손을 휘두름
-  return true;                                                  // [NEW] 놓았음
+  useSelectedItem();                                            // 하나 씀
+  playBlockSound(BLOCK_TYPES[placed].sound, 'place');           // 놓는 소리
+  swingHand();                                                  // 손을 휘두름
+  return true;                                                  // 놓았음
 }
 
-/** [NEW] 괭이로 잔디·흙을 갈아 농지로 만든다. (위가 비어 있어야) */
+/** 괭이로 잔디·흙을 갈아 농지로 만든다. (위가 비어 있어야) */
 function tillTarget() {
-  const target = state.target;                                  // [NEW] 조준한 블록
-  swingHand();                                                  // [NEW] 손을 휘두름
-  if (!target) return false;                                    // [NEW] 없으면 끝
-  const blockId = getBlock(target.x, target.y, target.z);       // [NEW] 조준한 블록
-  if (blockId !== BLOCK_ID.grass && blockId !== BLOCK_ID.dirt) return false; // [NEW] 잔디·흙만 갈 수 있음
-  const aboveId = getBlock(target.x, target.y + 1, target.z);   // [NEW] 위 칸
-  if (aboveId !== BLOCK_ID.air && !isReplaceable(aboveId)) return false; // [NEW] 위가 막혀 있으면 안 됨
-  if (aboveId !== BLOCK_ID.air) breakBlockAt(target.x, target.y + 1, target.z, true); // [NEW] 풀이 있으면 베고 (가끔 씨앗)
-  setBlock(target.x, target.y, target.z, BLOCK_ID.farmland);    // [NEW] 농지로
-  wearSelectedTool(1);                                          // [NEW] 괭이가 조금 닳음
-  playEffect('till');                                           // [NEW] 사각
-  return true;                                                  // [NEW] 갈았음
+  const target = state.target;                                  // 조준한 블록
+  swingHand();                                                  // 손을 휘두름
+  if (!target) return false;                                    // 없으면 끝
+  const blockId = getBlock(target.x, target.y, target.z);       // 조준한 블록
+  if (blockId !== BLOCK_ID.grass && blockId !== BLOCK_ID.dirt) return false; // 잔디·흙만 갈 수 있음
+  const aboveId = getBlock(target.x, target.y + 1, target.z);   // 위 칸
+  if (aboveId !== BLOCK_ID.air && !isReplaceable(aboveId)) return false; // 위가 막혀 있으면 안 됨
+  if (aboveId !== BLOCK_ID.air) breakBlockAt(target.x, target.y + 1, target.z, true); // 풀이 있으면 베고 (가끔 씨앗)
+  setBlock(target.x, target.y, target.z, BLOCK_ID.farmland);    // 농지로
+  wearSelectedTool(1);                                          // 괭이가 조금 닳음
+  playEffect('till');                                           // 사각
+  return true;                                                  // 갈았음
 }
 
-/** [NEW] 문을 열거나 닫는다. 위·아래 두 칸을 함께 바꾼다. */
+/** 문을 열거나 닫는다. 위·아래 두 칸을 함께 바꾼다. */
 function toggleDoor(x, y, z) {
-  const bottomY = BLOCK_TYPES[getBlock(x, y - 1, z)].door ? y - 1 : y; // [NEW] 아래쪽 반 높이
-  const nextId = BLOCK_ID[BLOCK_TYPES[getBlock(x, bottomY, z)].door]; // [NEW] 바뀔 문 (열림 ↔ 닫힘)
-  const isClosing = isSolid(nextId);                            // [NEW] 닫는 중인지
-  if (isClosing && (isInsidePlayer(x, bottomY, z) || isInsidePlayer(x, bottomY + 1, z))) { showMessage('문 자리에서 비켜야 닫을 수 있어요'); return; } // [NEW] 끼이지 않게
-  setBlock(x, bottomY, z, nextId);                              // [NEW] 아래 칸
-  if (BLOCK_TYPES[getBlock(x, bottomY + 1, z)].door) setBlock(x, bottomY + 1, z, nextId); // [NEW] 위 칸
-  playEffect(isClosing ? 'doorClose' : 'doorOpen');             // [NEW] 끼익·탁
-  swingHand();                                                  // [NEW] 손을 뻗음
+  const bottomY = BLOCK_TYPES[getBlock(x, y - 1, z)].door ? y - 1 : y; // 아래쪽 반 높이
+  const nextId = BLOCK_ID[BLOCK_TYPES[getBlock(x, bottomY, z)].door]; // 바뀔 문 (열림 ↔ 닫힘)
+  const isClosing = isSolid(nextId);                            // 닫는 중인지
+  if (isClosing && (isInsidePlayer(x, bottomY, z) || isInsidePlayer(x, bottomY + 1, z))) { showMessage('문 자리에서 비켜야 닫을 수 있어요'); return; } // 끼이지 않게
+  setBlock(x, bottomY, z, nextId);                              // 아래 칸
+  if (BLOCK_TYPES[getBlock(x, bottomY + 1, z)].door) setBlock(x, bottomY + 1, z, nextId); // 위 칸
+  playEffect(isClosing ? 'doorClose' : 'doorOpen');             // 끼익·탁
+  swingHand();                                                  // 손을 뻗음
 }
 
 /**
@@ -339,13 +339,13 @@ export function handleSecondaryPress() {
   const targetId = target ? getBlock(target.x, target.y, target.z) : BLOCK_ID.air; // 조준한 블록 번호
   if (!state.targetMob && !isSneaking && BLOCK_TYPES[targetId].station) { openInventory(); return; } // 작업대·화로를 누르면 만들기 화면
   if (!state.targetMob && !isSneaking && targetId === BLOCK_ID.bed) { sleepInBed(target.x, target.y, target.z); return; } // 침대를 누르면 잠자기
-  if (!state.targetMob && !isSneaking && BLOCK_TYPES[targetId].container) { openInventory(toBlockKey(target.x, target.y, target.z)); return; } // [NEW] 상자를 누르면 상자 화면
-  if (!state.targetMob && !isSneaking && BLOCK_TYPES[targetId].door) { toggleDoor(target.x, target.y, target.z); return; } // [NEW] 문을 누르면 여닫기
+  if (!state.targetMob && !isSneaking && BLOCK_TYPES[targetId].container) { openInventory(toBlockKey(target.x, target.y, target.z)); return; } // 상자를 누르면 상자 화면
+  if (!state.targetMob && !isSneaking && BLOCK_TYPES[targetId].door) { toggleDoor(target.x, target.y, target.z); return; } // 문을 누르면 여닫기
   if (itemId !== null && isItem(itemId)) {                      // 무기·도구를 들었으면 블록을 놓지 않고 재료·음식도
     const kind = ITEM_TYPES[itemId].kind;                       // 종류
-    if (kind === 'armor') { equipSelectedArmor(); return; }     // [NEW] 갑옷이면 입기
-    if (kind === 'hoe') { tillTarget(); return; }               // [NEW] 괭이면 밭 갈기
-    if (ITEM_TYPES[itemId].places) { placeItemBlock(ITEM_TYPES[itemId].places); return; } // [NEW] 씨앗·문·사다리면 놓기
+    if (kind === 'armor') { equipSelectedArmor(); return; }     // 갑옷이면 입기
+    if (kind === 'hoe') { tillTarget(); return; }               // 괭이면 밭 갈기
+    if (ITEM_TYPES[itemId].places) { placeItemBlock(ITEM_TYPES[itemId].places); return; } // 씨앗·문·사다리면 놓기
     if (kind === 'bow') {                                       // 활이면
       if (countItem(ITEM_ID.arrow) <= 0) { showMessage('화살이 없어요 (작업대에서 막대기·깃털·돌로 만들어요)'); return; } // 화살이 있어야
       state.isDrawingBow = true; state.bowCharge = 0; playEffect('bowDraw'); // 활이면 당기기 시작
@@ -385,7 +385,7 @@ export function updateActions(dt) {
     const toolBonus = isRightTool ? held.mineSpeed : 1;         // 맞는 도구(돌에는 곡괭이)면 빨리 캡니다.
     const penalty = canHarvest ? 1 : 1 / 3.3;                   // 알맞은 곡괭이가 없으면 아주 느립니다.
     const speed = (state.isInWater ? 0.5 : 1) * (state.isOnGround || state.isInWater ? 1 : 0.4) * toolBonus * penalty; // 물속에서는 캐는 속도가 절반입니다. 도구 배수 공중에서는 느림
-    if (type.unbreakable) state.breaking.progress = 0;           // [NEW] 기반암은 금이 가지 않습니다.
+    if (type.unbreakable) state.breaking.progress = 0;           // 기반암은 금이 가지 않습니다.
     else state.breaking.progress += type.hardness > 0 ? (dt * speed) / type.hardness : 1; // 단단할수록 천천히 찹니다. 풀·꽃(0)은 바로
     state.breaking.soundTimer -= dt;                            // 톡톡 소리 간격
     if (state.breaking.soundTimer <= 0) {                       // 때가 되면
@@ -442,9 +442,9 @@ export function updateTarget() {
   if (!state.target) return;                                    // 블록이 없으면 끝
   const blockId = getBlock(state.target.x, state.target.y, state.target.z); // 조준한 블록
   const isCross = getBlockShape(blockId) === 'cross';           // 풀·꽃·횃불인지
-  const box = isCross ? [0.12, 0, 0.12, 0.88, 0.8, 0.88] : getBlockBox(blockId); // [NEW] 테두리 범위 (풀은 가운데 작게, 문·사다리·상자는 그 모양대로)
-  targetOutline.scale.set(box[3] - box[0], box[4] - box[1], box[5] - box[2]); // 모양에 맞게 테두리 크기를 바꿉니다. [NEW] 상자 범위로
-  targetOutline.position.set(state.target.x + (box[0] + box[3]) / 2, state.target.y + (box[1] + box[4]) / 2, state.target.z + (box[2] + box[5]) / 2); // 블록 가운데로 옮깁니다. [NEW] 범위 가운데로
+  const box = isCross ? [0.12, 0, 0.12, 0.88, 0.8, 0.88] : getBlockBox(blockId); // 테두리 범위 (풀은 가운데 작게, 문·사다리·상자는 그 모양대로)
+  targetOutline.scale.set(box[3] - box[0], box[4] - box[1], box[5] - box[2]); // 모양에 맞게 테두리 크기를 바꿉니다. 상자 범위로
+  targetOutline.position.set(state.target.x + (box[0] + box[3]) / 2, state.target.y + (box[1] + box[4]) / 2, state.target.z + (box[2] + box[5]) / 2); // 블록 가운데로 옮깁니다. 범위 가운데로
 }
 
 /**

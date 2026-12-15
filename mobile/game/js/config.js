@@ -67,10 +67,10 @@ export const CONFIG = {
   COAL_CHANCE: 0.014,       // 땅속 돌 한 칸이 석탄 광석일 확률
   IRON_CHANCE: 0.007,       // 땅속 돌 한 칸이 철 광석일 확률 (깊은 곳에만)
   IRON_MAX_Y: 9,            // 철 광석이 나오는 가장 높은 y
-  DIAMOND_CHANCE: 0.004,    // [NEW] 아주 깊은 땅속 돌 한 칸이 다이아몬드 광석일 확률
-  DIAMOND_MAX_Y: 5,         // [NEW] 다이아몬드 광석이 나오는 가장 높은 y
-  CAVE_SCALE: 0.075,        // [NEW] 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
-  CAVE_WIDTH: 0.11,         // [NEW] 동굴 굵기 (클수록 굴이 넓고 많음)
+  DIAMOND_CHANCE: 0.004,    // 아주 깊은 땅속 돌 한 칸이 다이아몬드 광석일 확률
+  DIAMOND_MAX_Y: 5,         // 다이아몬드 광석이 나오는 가장 높은 y
+  CAVE_SCALE: 0.075,        // 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
+  CAVE_WIDTH: 0.11,         // 동굴 굵기 (클수록 굴이 넓고 많음)
   WATER_SPREAD_LIMIT: 32,   // 물가 블록을 부수면 물이 흘러드는 최대 칸 수
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
 
@@ -172,10 +172,13 @@ export const CONFIG = {
   SLEEP_SAFE_DISTANCE: 8,   // 이 거리 안에 몬스터가 있으면 잠들 수 없다
   WAKE_TIME: 0.26,          // 자고 일어나는 시각 (0.25 해 뜸 바로 뒤)
 
-  // ----- 횃불 빛 -----
-  TORCH_LIGHT_COUNT: 6,     // 동시에 켜지는 횃불 빛 수 (가까운 횃불부터). 많으면 느려진다 (PERF)
-  TORCH_LIGHT_DISTANCE: 9,  // 횃불 빛이 닿는 거리(블록)
-  TORCH_LIGHT_INTENSITY: 2.6, // 횃불 빛 세기
+  // ----- 칸마다 빛 (lighting.js) -----
+  TORCH_LIGHT_LEVEL: 14,    // [NEW] 횃불 빛 세기 (0~15). 한 칸 갈 때마다 1씩 약해져 약 13칸까지 닿는다
+  LIGHT_FALLOFF: 0.8,       // [NEW] 빛 단계 하나가 줄 때마다 밝기에 곱하는 값 (15단계면 1, 0단계면 0.8의 15제곱 ≈ 0.035)
+  LIGHT_PADDING: 8,         // [NEW] 청크 빛을 계산할 때 둘레를 몇 칸 더 볼지 (넓을수록 정확하지만 느림, PERF)
+  CAVE_MIN_LIGHT: 0.025,    // [NEW] 빛이 전혀 없는 곳의 최소 밝기 (0이면 완전히 깜깜)
+  ENTITY_LIGHT_SPEED: 6,    // [NEW] 몹·손이 밝은 곳 ↔ 어두운 곳으로 갈 때 밝기가 따라가는 빠르기
+  LIGHT_UPDATES_PER_FRAME: 2, // [NEW] 빛이 바뀐 이웃 청크를 한 프레임에 몇 개까지 다시 그릴지 (PERF)
 
   // ----- 날씨 -----
   WEATHER_CLEAR_MIN: 120,   // 맑은 날씨가 이어지는 가장 짧은 시간(초)
@@ -194,21 +197,38 @@ export const CONFIG = {
   MUSIC_GAP_MAX: 60,        // 최대(초)
   SETTINGS_STORAGE_KEY: 'voxelWorld:settings:v1', // 소리·음악 켜고 끈 설정을 저장할 이름
 
-  // ----- [NEW] 3단계: 마크 야생에 있던 것 (상자·숨·갑옷·경험치·농사·사다리) -----
-  CHEST_STORAGE_KEY: 'voxelWorld:chests:v1', // [NEW] 상자 안 물건을 저장할 이름
-  CHEST_SIZE: 27,           // [NEW] 상자 한 개의 칸 수
-  MAX_AIR: 10,              // [NEW] 물속에서 참을 수 있는 숨 (방울 10개)
-  AIR_LOSS_SECONDS: 1.5,    // [NEW] 숨 방울 하나가 줄어드는 시간(초) → 약 15초 버팀
-  AIR_REFILL_SPEED: 6,      // [NEW] 물 밖에서 숨이 차는 속도(방울/초)
-  DROWN_DAMAGE: 8,          // [NEW] 숨이 다 떨어지면 1초마다 줄어드는 체력
-  ARMOR_REDUCTION: 0.04,    // [NEW] 갑옷 점수 1마다 줄어드는 피해 비율 (20점이면 80% 덜 아픔)
-  XP_ORB_MAGNET: 4,         // [NEW] 경험치 구슬이 끌려오기 시작하는 거리(블록)
-  XP_ORB_LIMIT: 60,         // [NEW] 세계에 동시에 있을 수 있는 경험치 구슬 수 (PERF)
-  DROP_PICKUP_DELAY: 1.2,   // [NEW] Q로 버리거나 죽어서 떨어진 물건을 다시 주울 수 있을 때까지 시간(초)
-  THROW_SPEED: 5,           // [NEW] Q로 던지는 세기(블록/초)
-  CROP_GROW_CHANCE: 0.03,   // [NEW] 밀이 1초에 한 단계 자랄 확률 (약 30초마다 한 단계)
-  SAPLING_GROW_CHANCE: 0.012, // [NEW] 묘목이 1초에 나무가 될 확률 (약 1분 반)
-  LADDER_CLIMB_SPEED: 3,    // [NEW] 사다리를 오르는 속도(블록/초)
-  LADDER_SLIDE_SPEED: 1.6,  // [NEW] 사다리에서 천천히 미끄러져 내려오는 최대 속도(블록/초)
-  CAVE_DARKNESS: 0.82,      // [NEW] 땅속 깊이 들어가면 해·하늘 빛이 줄어드는 정도 (1이면 완전히 깜깜)
+  // ----- 3단계: 마크 야생에 있던 것 (상자·숨·갑옷·경험치·농사·사다리) -----
+  CHEST_STORAGE_KEY: 'voxelWorld:chests:v1', // 상자 안 물건을 저장할 이름
+  CHEST_SIZE: 27,           // 상자 한 개의 칸 수
+  MAX_AIR: 10,              // 물속에서 참을 수 있는 숨 (방울 10개)
+  AIR_LOSS_SECONDS: 1.5,    // 숨 방울 하나가 줄어드는 시간(초) → 약 15초 버팀
+  AIR_REFILL_SPEED: 6,      // 물 밖에서 숨이 차는 속도(방울/초)
+  DROWN_DAMAGE: 8,          // 숨이 다 떨어지면 1초마다 줄어드는 체력
+  ARMOR_REDUCTION: 0.04,    // 갑옷 점수 1마다 줄어드는 피해 비율 (20점이면 80% 덜 아픔)
+  XP_ORB_MAGNET: 4,         // 경험치 구슬이 끌려오기 시작하는 거리(블록)
+  XP_ORB_LIMIT: 60,         // 세계에 동시에 있을 수 있는 경험치 구슬 수 (PERF)
+  DROP_PICKUP_DELAY: 1.2,   // Q로 버리거나 죽어서 떨어진 물건을 다시 주울 수 있을 때까지 시간(초)
+  THROW_SPEED: 5,           // Q로 던지는 세기(블록/초)
+  CROP_GROW_CHANCE: 0.03,   // 밀이 1초에 한 단계 자랄 확률 (약 30초마다 한 단계)
+  SAPLING_GROW_CHANCE: 0.012, // 묘목이 1초에 나무가 될 확률 (약 1분 반)
+  LADDER_CLIMB_SPEED: 3,    // 사다리를 오르는 속도(블록/초)
+  LADDER_SLIDE_SPEED: 1.6,  // 사다리에서 천천히 미끄러져 내려오는 최대 속도(블록/초)
+  CAVE_FOG_DARKNESS: 0.85,  // [NEW] 동굴 안에서 안개(먼 곳) 색이 어두워지는 정도 (1이면 까만 안개)
+
+  // ----- 4단계: 남은 마크 야생 기능 (금·울타리·마법부여·터지는 몬스터·폭약) -----
+  GOLD_CHANCE: 0.006,       // [NEW] 깊은 돌 한 칸이 금 광석일 확률
+  GOLD_MAX_Y: 12,           // [NEW] 금 광석이 나오는 가장 높은 높이
+  FENCE_HEIGHT: 1.7,        // [NEW] 울타리 충돌 높이. 점프 높이(1.6칸)보다 높아 뛰어넘을 수 없음
+  GOLDEN_APPLE_HEAL: 40,    // [NEW] 황금 사과를 먹으면 바로 차는 체력
+  ENCHANT_COSTS: [1, 2, 3], // [NEW] 마법부여 세 가지 선택지의 레벨 값 (실제로 줄어드는 레벨)
+  ENCHANT_MIN_LEVELS: [1, 5, 10], // [NEW] 각 선택지를 고르려면 있어야 하는 레벨
+  BOOMCAP_FUSE_SECONDS: 1.5, // [NEW] 폭탄 버섯이 가까이 와서 터질 때까지 걸리는 시간(초)
+  BOOMCAP_TRIGGER_DISTANCE: 2.6, // [NEW] 이 거리 안에 들어오면 폭탄 버섯이 부풀기 시작함
+  BOOMCAP_CANCEL_DISTANCE: 6, // [NEW] 이 거리 밖으로 도망가면 다시 쪼그라듦
+  BOOMCAP_POWER: 3,         // [NEW] 폭탄 버섯 폭발 반지름(블록)
+  BLAST_BLOCK_POWER: 3.6,   // [NEW] 폭약 블록 폭발 반지름(블록)
+  BLAST_BLOCK_FUSE: 3,      // [NEW] 폭약에 불을 붙이고 터질 때까지 시간(초)
+  EXPLOSION_MAX_DAMAGE: 60, // [NEW] 폭발 한가운데서 받는 피해 (멀수록 줄어듦, 갑옷이 막아 줌)
+  EXPLOSION_DROP_CHANCE: 0.3, // [NEW] 폭발로 부서진 블록이 물건으로 떨어질 확률
+  CAVE_SPAWN_TRIES: 4,      // [NEW] 어두운 동굴에서 몬스터 자리를 찾는 횟수 (빛 7단계 이하, 낮에도 나옴)
 };

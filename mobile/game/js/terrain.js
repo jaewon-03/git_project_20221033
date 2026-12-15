@@ -127,8 +127,8 @@ export function getGeneratedBlock(x, y, z) {
  */
 export function getBlockInColumn(x, y, z, height) {
   if (y > height) return y <= CONFIG.SEA_LEVEL ? BLOCK_ID.water : BLOCK_ID.air; // 땅보다 위는 공기, 바다 높이 아래면 물입니다.
-  if (y === 0) return BLOCK_ID.bedrock;               // [NEW] 맨 아래는 부술 수 없는 기반암
-  if (isCave(x, y, z, height)) return BLOCK_ID.air;   // [NEW] 동굴이면 비어 있습니다.
+  if (y === 0) return BLOCK_ID.bedrock;               // 맨 아래는 부술 수 없는 기반암
+  if (isCave(x, y, z, height)) return BLOCK_ID.air;   // 동굴이면 비어 있습니다.
   const isShore = height <= CONFIG.SEA_LEVEL;         // 물가이거나 물 밑인지
   if (y === height) {                                 // 맨 위 블록은
     if (height >= CONFIG.SNOW_HEIGHT) return BLOCK_ID.snow; // 높은 산이면 눈
@@ -139,46 +139,46 @@ export function getBlockInColumn(x, y, z, height) {
     const chance = hashToUnit(x, y, z, 7);            // 이 칸의 무작위 값입니다.
     if (chance < CONFIG.COAL_CHANCE) return BLOCK_ID.coalOre; // 석탄
     if (y <= CONFIG.IRON_MAX_Y && chance < CONFIG.COAL_CHANCE + CONFIG.IRON_CHANCE) return BLOCK_ID.ironOre; // 깊은 곳이면 철
-    if (y <= CONFIG.DIAMOND_MAX_Y && chance > 1 - CONFIG.DIAMOND_CHANCE) return BLOCK_ID.diamondOre; // [NEW] 아주 깊은 곳이면 아주 가끔 다이아몬드
+    if (y <= CONFIG.DIAMOND_MAX_Y && chance > 1 - CONFIG.DIAMOND_CHANCE) return BLOCK_ID.diamondOre; // 아주 깊은 곳이면 아주 가끔 다이아몬드
   }
   return BLOCK_ID.stone;                              // 더 깊은 땅속은 돌입니다.
 }
 
-// ===== [NEW] 동굴 =====
+// ===== 동굴 =====
 
-/** [NEW] 0~1 사이 값을 부드러운 곡선으로 (값 노이즈 사이를 매끄럽게 이음) */
+/** 0~1 사이 값을 부드러운 곡선으로 (값 노이즈 사이를 매끄럽게 이음) */
 function fade(t) {
-  return t * t * (3 - 2 * t);                          // [NEW] 처음과 끝이 완만한 곡선
+  return t * t * (3 - 2 * t);                          // 처음과 끝이 완만한 곡선
 }
 
 /**
- * [NEW] 3D 값 노이즈: 정수 격자 꼭짓점마다 시드로 정한 무작위 값을 두고, 사이는 부드럽게 섞는다. (-1~1)
+ * 3D 값 노이즈: 정수 격자 꼭짓점마다 시드로 정한 무작위 값을 두고, 사이는 부드럽게 섞는다. (-1~1)
  * @param {number} salt - 쓰임마다 다른 무늬가 나오게 섞는 숫자
  */
 function valueNoise3D(x, y, z, salt) {
-  const x0 = Math.floor(x); const y0 = Math.floor(y); const z0 = Math.floor(z); // [NEW] 아래쪽 격자 꼭짓점
-  const tx = fade(x - x0); const ty = fade(y - y0); const tz = fade(z - z0);    // [NEW] 칸 안에서의 위치 (부드럽게)
-  const corner = (dx, dy, dz) => hashToUnit(x0 + dx, y0 + dy, z0 + dz, salt) * 2 - 1; // [NEW] 꼭짓점 값 (-1~1)
-  const lerp = (a, b, t) => a + (b - a) * t;                                    // [NEW] 두 값 사이
-  const bottom = lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), tx), lerp(corner(0, 0, 1), corner(1, 0, 1), tx), tz); // [NEW] 아래 네 꼭짓점을 섞고
-  const top = lerp(lerp(corner(0, 1, 0), corner(1, 1, 0), tx), lerp(corner(0, 1, 1), corner(1, 1, 1), tx), tz);    // [NEW] 위 네 꼭짓점을 섞은 뒤
-  return lerp(bottom, top, ty);                                                 // [NEW] 위아래를 섞습니다.
+  const x0 = Math.floor(x); const y0 = Math.floor(y); const z0 = Math.floor(z); // 아래쪽 격자 꼭짓점
+  const tx = fade(x - x0); const ty = fade(y - y0); const tz = fade(z - z0);    // 칸 안에서의 위치 (부드럽게)
+  const corner = (dx, dy, dz) => hashToUnit(x0 + dx, y0 + dy, z0 + dz, salt) * 2 - 1; // 꼭짓점 값 (-1~1)
+  const lerp = (a, b, t) => a + (b - a) * t;                                    // 두 값 사이
+  const bottom = lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), tx), lerp(corner(0, 0, 1), corner(1, 0, 1), tx), tz); // 아래 네 꼭짓점을 섞고
+  const top = lerp(lerp(corner(0, 1, 0), corner(1, 1, 0), tx), lerp(corner(0, 1, 1), corner(1, 1, 1), tx), tz);    // 위 네 꼭짓점을 섞은 뒤
+  return lerp(bottom, top, ty);                                                 // 위아래를 섞습니다.
 }
 
 /**
- * [NEW] (x, y, z)가 동굴(빈 굴)인지. 무늬 두 장이 모두 0 근처인 곳만 비워서 구불구불한 굴이 생긴다.
+ * (x, y, z)가 동굴(빈 굴)인지. 무늬 두 장이 모두 0 근처인 곳만 비워서 구불구불한 굴이 생긴다.
  * 바다·호수 밑은 천장을 두껍게 남겨 물이 새 보이지 않게 하고, 마른 땅에서는 가끔 땅 위로 입구가 뚫린다.
  * @param {number} height - 이 기둥의 땅 높이
  */
 function isCave(x, y, z, height) {
-  const isDryLand = height > CONFIG.SEA_LEVEL + 2;                              // [NEW] 물가에서 떨어진 마른 땅인지
-  if (y > (isDryLand ? height : height - 4)) return false;                      // [NEW] 물 밑은 천장을 4칸 남김
-  const s = CONFIG.CAVE_SCALE;                                                  // [NEW] 굴 무늬 크기
-  const a = valueNoise3D(x * s, y * s * 1.6, z * s, 31);                        // [NEW] 첫 번째 무늬 (위아래로 촘촘하게 해서 굴이 옆으로 길게)
-  if (Math.abs(a) > CONFIG.CAVE_WIDTH) return false;                            // [NEW] 0에서 멀면 동굴이 아님 (PERF: 두 번째 무늬는 계산 안 함)
-  const b = valueNoise3D(x * s + 100, y * s * 1.6, z * s - 100, 47);            // [NEW] 두 번째 무늬
-  const width = CONFIG.CAVE_WIDTH * (y >= height - 1 ? 0.6 : 1);                // [NEW] 땅 위로 뚫리는 입구는 좁게
-  return Math.abs(b) < width && Math.abs(a) < width;                            // [NEW] 두 무늬가 모두 0 근처면 동굴
+  const isDryLand = height > CONFIG.SEA_LEVEL + 2;                              // 물가에서 떨어진 마른 땅인지
+  if (y > (isDryLand ? height : height - 4)) return false;                      // 물 밑은 천장을 4칸 남김
+  const s = CONFIG.CAVE_SCALE;                                                  // 굴 무늬 크기
+  const a = valueNoise3D(x * s, y * s * 1.6, z * s, 31);                        // 첫 번째 무늬 (위아래로 촘촘하게 해서 굴이 옆으로 길게)
+  if (Math.abs(a) > CONFIG.CAVE_WIDTH) return false;                            // 0에서 멀면 동굴이 아님 (PERF: 두 번째 무늬는 계산 안 함)
+  const b = valueNoise3D(x * s + 100, y * s * 1.6, z * s - 100, 47);            // 두 번째 무늬
+  const width = CONFIG.CAVE_WIDTH * (y >= height - 1 ? 0.6 : 1);                // 땅 위로 뚫리는 입구는 좁게
+  return Math.abs(b) < width && Math.abs(a) < width;                            // 두 무늬가 모두 0 근처면 동굴
 }
 
 // ===== 나무 =====

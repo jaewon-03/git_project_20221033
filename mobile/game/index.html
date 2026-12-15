@@ -27,12 +27,12 @@
     <div class="hunger-track"><div id="hunger-fill"></div></div> <!-- 배부른 만큼 주황 막대가 찹니다. -->
     <span id="hunger-text">20</span> <!-- 배고픔 숫자 -->
   </div>
-  <!-- [NEW] 갑옷·숨: 배고픔 막대 아래. 갑옷을 입었을 때, 물속에서 숨이 줄 때만 보입니다. -->
-  <div id="status-row"> <!-- [NEW] 작은 표시 묶음 -->
-    <span id="armor-chip" class="status-chip is-hidden" role="meter" aria-label="갑옷" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">🛡️ <b id="armor-text">0</b></span> <!-- [NEW] 갑옷이 막아 주는 정도 -->
-    <span id="air-chip" class="status-chip is-hidden" role="meter" aria-label="숨" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">숨 <span id="air-bubbles" aria-hidden="true"></span></span> <!-- [NEW] 물속에서 남은 숨 (방울 10개) -->
+  <!-- 갑옷·숨: 배고픔 막대 아래. 갑옷을 입었을 때, 물속에서 숨이 줄 때만 보입니다. -->
+  <div id="status-row"> <!-- 작은 표시 묶음 -->
+    <span id="armor-chip" class="status-chip is-hidden" role="meter" aria-label="갑옷" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">🛡️ <b id="armor-text">0</b></span> <!-- 갑옷이 막아 주는 정도 -->
+    <span id="air-chip" class="status-chip is-hidden" role="meter" aria-label="숨" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">숨 <span id="air-bubbles" aria-hidden="true"></span></span> <!-- 물속에서 남은 숨 (방울 10개) -->
   </div>
-  <!-- [NEW] 경험치 막대: 아래 9칸 바로 위. 가운데 숫자가 레벨입니다. -->
+  <!-- 경험치 막대: 아래 9칸 바로 위. 가운데 숫자가 레벨입니다. -->
   <div id="xp-bar" role="meter" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="xp-fill"></div><span id="xp-level">0</span></div>
   <div id="damage-flash" aria-hidden="true"></div> <!-- 맞을 때 화면 가장자리가 붉게 번쩍입니다. -->
   <div id="sleep-fade" aria-hidden="true"></div> <!-- 침대에서 잘 때 화면이 까맣게 어두워졌다 밝아집니다. -->
@@ -53,8 +53,8 @@
         <li><kbd>마우스</kbd> 둘러보기</li> <!-- 시야 회전 안내입니다. -->
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 또는 <kbd>W</kbd> 두 번 달리기</li> <!-- 이동 키 안내입니다. 달리기 -->
         <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·때리기 (곡괭이 돌, 도끼 나무, 삽 흙이 빠름)</li> <!-- 블록 캐기·공격 안내입니다. 도끼·삽 -->
-        <li><kbd>우클릭</kbd> 블록 놓기 · 활 쏘기 · 꾹 눌러 먹기 · 작업대·화로·상자 열기 · 문 여닫기 · 침대 · 갑옷 입기 · 괭이로 밭 갈기</li> <!-- 먹기·작업대·침대 [NEW] 상자·문·갑옷·괭이 -->
-        <li><kbd>Q</kbd> 든 물건 하나 버리기 · 사다리에서 <kbd>W</kbd>·<kbd>Space</kbd> 오르기</li> <!-- [NEW] 버리기·사다리 -->
+        <li><kbd>우클릭</kbd> 블록 놓기 · 활 쏘기 · 꾹 눌러 먹기 · 작업대·화로·상자 열기 · 문 여닫기 · 침대 · 갑옷 입기 · 괭이로 밭 갈기</li> <!-- 먹기·작업대·침대 상자·문·갑옷·괭이 -->
+        <li><kbd>Q</kbd> 든 물건 하나 버리기 · 사다리에서 <kbd>W</kbd>·<kbd>Space</kbd> 오르기</li> <!-- 버리기·사다리 -->
         <li><kbd>E</kbd> 가방·만들기 (작업대·화로 근처에서 도구·굽기)</li> <!-- 가방·만들기 안내 -->
         <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. 수영 -->
         <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 고르기 (<kbd>7</kbd> 검 · <kbd>8</kbd> 활 · <kbd>9</kbd> 곡괭이)</li> <!-- 인벤토리 안내입니다. 9칸 무기 칸 -->
@@ -69,18 +69,18 @@
   <div id="inventory-screen" class="is-hidden" role="dialog" aria-label="가방과 만들기">
     <div class="inventory-panel"> <!-- 가운데 판 -->
       <section class="bag-section"> <!-- 왼쪽: 가방 -->
-        <div id="chest-section" class="chest-section is-hidden"> <!-- [NEW] 상자를 열었을 때만 보이는 상자 27칸 -->
-          <h2 class="panel-title">상자</h2> <!-- [NEW] 제목 -->
-          <ol id="chest-grid" class="bag-grid" aria-label="상자 27칸"></ol> <!-- [NEW] 상자 칸 (js/crafting.js가 만듦) -->
+        <div id="chest-section" class="chest-section is-hidden"> <!-- 상자를 열었을 때만 보이는 상자 27칸 -->
+          <h2 class="panel-title">상자</h2> <!-- 제목 -->
+          <ol id="chest-grid" class="bag-grid" aria-label="상자 27칸"></ol> <!-- 상자 칸 (js/crafting.js가 만듦) -->
         </div>
         <h2 class="panel-title">가방</h2> <!-- 제목 -->
-        <ol id="armor-grid" class="bag-grid armor-grid" aria-label="갑옷 4칸 (머리·몸·다리·발)"></ol> <!-- [NEW] 갑옷 칸 4개 -->
+        <ol id="armor-grid" class="bag-grid armor-grid" aria-label="갑옷 4칸 (머리·몸·다리·발)"></ol> <!-- 갑옷 칸 4개 -->
         <ol id="bag-grid" class="bag-grid" aria-label="가방 27칸"></ol> <!-- 가방 27칸 -->
         <h3 class="panel-subtitle">아래 칸 (1~9)</h3> <!-- 작은 제목 -->
         <ol id="bag-hotbar" class="bag-grid" aria-label="아래 칸 9칸"></ol> <!-- 아래 9칸 -->
         <p class="panel-help">클릭 집기·놓기 · 우클릭 반 나누기 · <kbd>Shift</kbd>+클릭 옮기기 (갑옷은 입기, 상자는 넣고 빼기) · 칸 위에서 <kbd>1</kbd>~<kbd>9</kbd> 바꾸기</p> <!-- 사용법 -->
       </section>
-      <section id="craft-section" class="craft-section"> <!-- 오른쪽: 만들기 [NEW] 상자를 열면 숨김 -->
+      <section id="craft-section" class="craft-section"> <!-- 오른쪽: 만들기 상자를 열면 숨김 -->
         <h2 class="panel-title">만들기</h2> <!-- 제목 -->
         <p id="station-info" class="station-info"></p> <!-- 작업대·화로가 근처에 있는지 -->
         <ul id="recipe-list" class="recipe-list"></ul> <!-- 제작법 버튼 목록 (Shift+클릭이면 여러 개) -->

@@ -49,10 +49,10 @@ kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6
 @media (max-width: 860px) { .inventory-panel { flex-direction: column; } .craft-section { width: auto; } .recipe-list { max-height: 240px; } } /* 좁으면 위아래로 */
 @media (max-width: 520px) { .bag-grid { grid-template-columns: repeat(9, 32px); gap: 2px; } .bag-grid .inventory-slot { width: 32px; height: 32px; padding: 1px; } .bag-grid .slot-count { font-size: 0.65rem; } } /* 아주 좁으면 칸을 작게 */
 
-/* ===== [NEW] 상자·갑옷 칸 ===== */
-.chest-section.is-hidden { display: none; } /* [NEW] 상자를 열 때만 보임 */
-.chest-section { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.15); } /* [NEW] 상자와 가방 사이 구분선 */
-.armor-grid { margin-bottom: 8px; } /* [NEW] 갑옷 칸 아래 여백 */
-.armor-grid .inventory-slot::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: -2px; font-size: 0.6rem; text-align: center; opacity: 0.55; pointer-events: none; } /* [NEW] 빈 갑옷 칸에 '머리·몸·다리·발' 글자 */
-.armor-grid .inventory-slot.has-item::after { display: none; } /* [NEW] 갑옷을 입으면 글자를 숨김 */
-.inventory-panel.is-chest .craft-section { display: none; } /* [NEW] 상자를 열면 만들기는 숨김 */
+/* ===== 상자·갑옷 칸 ===== */
+.chest-section.is-hidden { display: none; } /* 상자를 열 때만 보임 */
+.chest-section { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.15); } /* 상자와 가방 사이 구분선 */
+.armor-grid { margin-bottom: 8px; } /* 갑옷 칸 아래 여백 */
+.armor-grid .inventory-slot::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: -2px; font-size: 0.6rem; text-align: center; opacity: 0.55; pointer-events: none; } /* 빈 갑옷 칸에 '머리·몸·다리·발' 글자 */
+.armor-grid .inventory-slot.has-item::after { display: none; } /* 갑옷을 입으면 글자를 숨김 */
+.inventory-panel.is-chest .craft-section { display: none; } /* 상자를 열면 만들기는 숨김 */

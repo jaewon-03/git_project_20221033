@@ -62,11 +62,11 @@ export const state = {
   viewMode: 0,                            // 시점: 0 1인칭, 1 3인칭(뒤에서), 2 3인칭(앞에서) — F5 또는 V로 바꿈
   bowCharge: 0,                           // 활을 당긴 정도 (0~1, 우클릭을 꾹 누르는 동안 참)
   isDrawingBow: false,                    // 활을 당기는 중인지
-  armor: [null, null, null, null],        // [NEW] 입은 갑옷 4칸 (0 머리, 1 몸, 2 다리, 3 발). 칸마다 { id, count: 1, durability }
-  air: CONFIG.MAX_AIR,                    // [NEW] 남은 숨 (물속에서 줄고, 0이면 숨이 막혀 다침)
-  airTimer: 0,                            // [NEW] 숨이 막힌 동안 다음 피해까지 시간
-  xp: 0,                                  // [NEW] 모은 경험치 전체 (레벨은 여기서 계산)
-  isOnLadder: false,                      // [NEW] 사다리에 붙어 있는지 (타고 오름)
-  landingDip: 0,                          // [NEW] 착지할 때 화면이 살짝 내려앉는 정도 (부드럽게 돌아옴)
-  hurtTilt: 0,                            // [NEW] 맞을 때 화면이 살짝 기우는 정도 (부드럽게 돌아옴)
+  armor: [null, null, null, null],        // 입은 갑옷 4칸 (0 머리, 1 몸, 2 다리, 3 발). 칸마다 { id, count: 1, durability }
+  air: CONFIG.MAX_AIR,                    // 남은 숨 (물속에서 줄고, 0이면 숨이 막혀 다침)
+  airTimer: 0,                            // 숨이 막힌 동안 다음 피해까지 시간
+  xp: 0,                                  // 모은 경험치 전체 (레벨은 여기서 계산)
+  isOnLadder: false,                      // 사다리에 붙어 있는지 (타고 오름)
+  landingDip: 0,                          // 착지할 때 화면이 살짝 내려앉는 정도 (부드럽게 돌아옴)
+  hurtTilt: 0,                            // 맞을 때 화면이 살짝 기우는 정도 (부드럽게 돌아옴)
 };

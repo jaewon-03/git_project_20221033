@@ -3,7 +3,7 @@
  * 역할: 블록이 아닌 물건(무기·도구·재료·음식·화살)의 종류·성능·픽셀 그림을 정하고, 나무·돌·철 도구와 재료·음식 추가
  *       그림으로 인벤토리 아이콘과 손에 드는 입체 모양(픽셀마다 작은 상자)을 만든다.
  * 사용처: inventory.js(아이콘), hand.js·avatar.js(손에 든 모양), interaction.js(공격력·캐기 속도)
- * NOTE: 블록 번호(1~39)와 겹치지 않게 물건 번호는 100부터 쓴다. 도구 100~119, 재료·음식 120~, [NEW] 갑옷 140~ 그림은 직접 정한 색으로 코드가 점을 찍어 만든다.
+ * NOTE: 블록 번호(1~39)와 겹치지 않게 물건 번호는 100부터 쓴다. 도구 100~119, 재료·음식 120~, 갑옷 140~ 그림은 직접 정한 색으로 코드가 점을 찍어 만든다.
  */
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
@@ -17,12 +17,12 @@ const TIER_COLORS = {
   1: { light: '#c4925a', dark: '#7a5029' },   // 나무 등급 (밝은 갈색)
   2: { light: '#a9abaf', dark: '#6c6e73' },   // 돌 등급 (회색)
   3: { light: '#eef1f5', dark: '#a3abb6' },   // 철 등급 (밝은 은색)
-  4: { light: '#7cf0e2', dark: '#2a9e98' },   // [NEW] 다이아몬드 등급 (밝은 청록)
-  leather: { light: '#b0703e', dark: '#6e3f1e' }, // [NEW] 가죽 갑옷 (갈색)
+  4: { light: '#7cf0e2', dark: '#2a9e98' },   // 다이아몬드 등급 (밝은 청록)
+  leather: { light: '#b0703e', dark: '#6e3f1e' }, // 가죽 갑옷 (갈색)
 };
 
 // 물건 종류: kind(sword 검 / bow 활 / pickaxe 곡괭이 / axe 도끼 / shovel 삽 / material 재료 / food 음식 / ammo 화살)
-// [NEW] hoe 괭이(흙을 농지로) / armor 갑옷(armorSlot 0 투구·1 갑옷·2 바지·3 신발, armor 막는 정도) / places: 우클릭하면 놓는 블록(씨앗·문·사다리)
+// hoe 괭이(흙을 농지로) / armor 갑옷(armorSlot 0 투구·1 갑옷·2 바지·3 신발, armor 막는 정도) / places: 우클릭하면 놓는 블록(씨앗·문·사다리)
 // damage(때릴 때 몬스터 체력 감소), mineSpeed(맞는 블록을 캐는 속도 배수), tier(등급), durability(몇 번 쓰면 부서지는지), food(배고픔을 채우는 양)
 // 숫자는 이 게임에 맞게 직접 정했습니다. 예전 저장이 깨지지 않게 100~102번은 그대로 둡니다.
 export const ITEM_TYPES = {
@@ -39,13 +39,13 @@ export const ITEM_TYPES = {
   110: { key: 'ironPickaxe', name: '철 곡괭이', kind: 'pickaxe', tier: 3, damage: 5, mineSpeed: 4.5, durability: 250 }, // 철 곡괭이: 가장 빠름
   111: { key: 'ironAxe', name: '철 도끼', kind: 'axe', tier: 3, damage: 9, mineSpeed: 4.5, durability: 250 },   // 철 도끼
   112: { key: 'ironShovel', name: '철 삽', kind: 'shovel', tier: 3, damage: 5, mineSpeed: 4.5, durability: 250 }, // 철 삽
-  113: { key: 'diamondSword', name: '다이아몬드 검', kind: 'sword', tier: 4, damage: 18, durability: 800 },   // [NEW] 가장 센 검
-  114: { key: 'diamondPickaxe', name: '다이아몬드 곡괭이', kind: 'pickaxe', tier: 4, damage: 6, mineSpeed: 6, durability: 800 }, // [NEW] 가장 빠른 곡괭이
-  115: { key: 'diamondAxe', name: '다이아몬드 도끼', kind: 'axe', tier: 4, damage: 11, mineSpeed: 6, durability: 800 }, // [NEW] 다이아몬드 도끼
-  116: { key: 'diamondShovel', name: '다이아몬드 삽', kind: 'shovel', tier: 4, damage: 6, mineSpeed: 6, durability: 800 }, // [NEW] 다이아몬드 삽
-  117: { key: 'woodHoe', name: '나무 괭이', kind: 'hoe', tier: 1, damage: 2, durability: 60 },                 // [NEW] 흙·잔디를 농지로 감
-  118: { key: 'stoneHoe', name: '돌 괭이', kind: 'hoe', tier: 2, damage: 2, durability: 130 },                 // [NEW] 돌 괭이
-  119: { key: 'ironHoe', name: '철 괭이', kind: 'hoe', tier: 3, damage: 2, durability: 250 },                  // [NEW] 철 괭이
+  113: { key: 'diamondSword', name: '다이아몬드 검', kind: 'sword', tier: 4, damage: 18, durability: 800 },   // 가장 센 검
+  114: { key: 'diamondPickaxe', name: '다이아몬드 곡괭이', kind: 'pickaxe', tier: 4, damage: 6, mineSpeed: 6, durability: 800 }, // 가장 빠른 곡괭이
+  115: { key: 'diamondAxe', name: '다이아몬드 도끼', kind: 'axe', tier: 4, damage: 11, mineSpeed: 6, durability: 800 }, // 다이아몬드 도끼
+  116: { key: 'diamondShovel', name: '다이아몬드 삽', kind: 'shovel', tier: 4, damage: 6, mineSpeed: 6, durability: 800 }, // 다이아몬드 삽
+  117: { key: 'woodHoe', name: '나무 괭이', kind: 'hoe', tier: 1, damage: 2, durability: 60 },                 // 흙·잔디를 농지로 감
+  118: { key: 'stoneHoe', name: '돌 괭이', kind: 'hoe', tier: 2, damage: 2, durability: 130 },                 // 돌 괭이
+  119: { key: 'ironHoe', name: '철 괭이', kind: 'hoe', tier: 3, damage: 2, durability: 250 },                  // 철 괭이
   120: { key: 'stick', name: '막대기', kind: 'material' },                // 판자 2개로 만듦 (도구 손잡이)
   121: { key: 'coal', name: '석탄', kind: 'material' },                   // 석탄 광석에서 나옴 (횃불·화로 연료)
   122: { key: 'ironIngot', name: '철 주괴', kind: 'material' },           // 철 광석을 화로에서 녹임
@@ -55,27 +55,27 @@ export const ITEM_TYPES = {
   126: { key: 'rawMeat', name: '날고기', kind: 'food', food: 3 },         // 돼지·닭이 떨어뜨림
   127: { key: 'cookedMeat', name: '구운 고기', kind: 'food', food: 8 },   // 화로에서 구움 (배가 많이 참)
   128: { key: 'apple', name: '사과', kind: 'food', food: 4 },             // 나뭇잎을 부수면 가끔 나옴
-  129: { key: 'diamond', name: '다이아몬드', kind: 'material' },           // [NEW] 다이아몬드 광석에서 나옴
-  130: { key: 'leather', name: '가죽', kind: 'material' },                 // [NEW] 소가 떨어뜨림 (가죽 갑옷)
-  131: { key: 'seeds', name: '밀 씨앗', kind: 'material', places: 'wheat0' }, // [NEW] 풀을 베면 가끔 나옴, 농지에 심음
-  132: { key: 'wheat', name: '밀', kind: 'material' },                    // [NEW] 다 자란 밀을 베면 나옴 (빵)
-  133: { key: 'bread', name: '빵', kind: 'food', food: 6 },               // [NEW] 밀 3개로 만듦
-  134: { key: 'door', name: '나무 문', kind: 'material', places: 'door' }, // [NEW] 두 칸 높이로 놓임, 우클릭으로 여닫음
-  135: { key: 'ladder', name: '사다리', kind: 'material', places: 'ladder' }, // [NEW] 벽에 붙여 놓고 타고 오름
-  140: { key: 'leatherHelmet', name: '가죽 모자', kind: 'armor', tier: 'leather', armorSlot: 0, armor: 1, durability: 55 },  // [NEW] 가죽 갑옷 4종
-  141: { key: 'leatherChestplate', name: '가죽 옷', kind: 'armor', tier: 'leather', armorSlot: 1, armor: 3, durability: 80 }, // [NEW] 가죽 웃옷
-  142: { key: 'leatherLeggings', name: '가죽 바지', kind: 'armor', tier: 'leather', armorSlot: 2, armor: 2, durability: 75 }, // [NEW] 가죽 바지
-  143: { key: 'leatherBoots', name: '가죽 장화', kind: 'armor', tier: 'leather', armorSlot: 3, armor: 1, durability: 65 },    // [NEW] 가죽 장화
-  144: { key: 'ironHelmet', name: '철 투구', kind: 'armor', tier: 3, armorSlot: 0, armor: 2, durability: 165 },             // [NEW] 철 갑옷 4종
-  145: { key: 'ironChestplate', name: '철 갑옷', kind: 'armor', tier: 3, armorSlot: 1, armor: 6, durability: 240 },         // [NEW] 철 갑옷
-  146: { key: 'ironLeggings', name: '철 바지', kind: 'armor', tier: 3, armorSlot: 2, armor: 5, durability: 225 },           // [NEW] 철 바지
-  147: { key: 'ironBoots', name: '철 신발', kind: 'armor', tier: 3, armorSlot: 3, armor: 2, durability: 195 },              // [NEW] 철 신발
-  148: { key: 'diamondHelmet', name: '다이아몬드 투구', kind: 'armor', tier: 4, armorSlot: 0, armor: 3, durability: 363 },   // [NEW] 다이아몬드 갑옷 4종
-  149: { key: 'diamondChestplate', name: '다이아몬드 갑옷', kind: 'armor', tier: 4, armorSlot: 1, armor: 8, durability: 528 }, // [NEW] 다이아몬드 갑옷
-  150: { key: 'diamondLeggings', name: '다이아몬드 바지', kind: 'armor', tier: 4, armorSlot: 2, armor: 6, durability: 495 }, // [NEW] 다이아몬드 바지
-  151: { key: 'diamondBoots', name: '다이아몬드 신발', kind: 'armor', tier: 4, armorSlot: 3, armor: 3, durability: 429 },   // [NEW] 다이아몬드 신발
+  129: { key: 'diamond', name: '다이아몬드', kind: 'material' },           // 다이아몬드 광석에서 나옴
+  130: { key: 'leather', name: '가죽', kind: 'material' },                 // 소가 떨어뜨림 (가죽 갑옷)
+  131: { key: 'seeds', name: '밀 씨앗', kind: 'material', places: 'wheat0' }, // 풀을 베면 가끔 나옴, 농지에 심음
+  132: { key: 'wheat', name: '밀', kind: 'material' },                    // 다 자란 밀을 베면 나옴 (빵)
+  133: { key: 'bread', name: '빵', kind: 'food', food: 6 },               // 밀 3개로 만듦
+  134: { key: 'door', name: '나무 문', kind: 'material', places: 'door' }, // 두 칸 높이로 놓임, 우클릭으로 여닫음
+  135: { key: 'ladder', name: '사다리', kind: 'material', places: 'ladder' }, // 벽에 붙여 놓고 타고 오름
+  140: { key: 'leatherHelmet', name: '가죽 모자', kind: 'armor', tier: 'leather', armorSlot: 0, armor: 1, durability: 55 },  // 가죽 갑옷 4종
+  141: { key: 'leatherChestplate', name: '가죽 옷', kind: 'armor', tier: 'leather', armorSlot: 1, armor: 3, durability: 80 }, // 가죽 웃옷
+  142: { key: 'leatherLeggings', name: '가죽 바지', kind: 'armor', tier: 'leather', armorSlot: 2, armor: 2, durability: 75 }, // 가죽 바지
+  143: { key: 'leatherBoots', name: '가죽 장화', kind: 'armor', tier: 'leather', armorSlot: 3, armor: 1, durability: 65 },    // 가죽 장화
+  144: { key: 'ironHelmet', name: '철 투구', kind: 'armor', tier: 3, armorSlot: 0, armor: 2, durability: 165 },             // 철 갑옷 4종
+  145: { key: 'ironChestplate', name: '철 갑옷', kind: 'armor', tier: 3, armorSlot: 1, armor: 6, durability: 240 },         // 철 갑옷
+  146: { key: 'ironLeggings', name: '철 바지', kind: 'armor', tier: 3, armorSlot: 2, armor: 5, durability: 225 },           // 철 바지
+  147: { key: 'ironBoots', name: '철 신발', kind: 'armor', tier: 3, armorSlot: 3, armor: 2, durability: 195 },              // 철 신발
+  148: { key: 'diamondHelmet', name: '다이아몬드 투구', kind: 'armor', tier: 4, armorSlot: 0, armor: 3, durability: 363 },   // 다이아몬드 갑옷 4종
+  149: { key: 'diamondChestplate', name: '다이아몬드 갑옷', kind: 'armor', tier: 4, armorSlot: 1, armor: 8, durability: 528 }, // 다이아몬드 갑옷
+  150: { key: 'diamondLeggings', name: '다이아몬드 바지', kind: 'armor', tier: 4, armorSlot: 2, armor: 6, durability: 495 }, // 다이아몬드 바지
+  151: { key: 'diamondBoots', name: '다이아몬드 신발', kind: 'armor', tier: 4, armorSlot: 3, armor: 3, durability: 429 },   // 다이아몬드 신발
 };
-export const ARMOR_SLOT_NAMES = ['머리', '몸', '다리', '발']; // [NEW] 갑옷 칸 이름 (가방 화면)
+export const ARMOR_SLOT_NAMES = ['머리', '몸', '다리', '발']; // 갑옷 칸 이름 (가방 화면)
 export const ITEM_ID = {};                                                       // 이름 → 번호 (예: ITEM_ID.bow → 101)
 Object.entries(ITEM_TYPES).forEach(([id, type]) => { ITEM_ID[type.key] = Number(id); }); // 표를 채웁니다.
 
@@ -84,12 +84,12 @@ export function isItem(itemId) {
   return itemId >= FIRST_ITEM_ID;                                                // 100 이상이면 물건
 }
 
-/** [NEW] 갑옷인지 */
+/** 갑옷인지 */
 export function isArmor(itemId) {
-  return isItem(itemId) && ITEM_TYPES[itemId].kind === 'armor';                  // [NEW] 종류가 갑옷이면
+  return isItem(itemId) && ITEM_TYPES[itemId].kind === 'armor';                  // 종류가 갑옷이면
 }
 
-/** 닳는 무기·도구인지 (검·활·곡괭이·도끼·삽) 재료·음식은 아님 [NEW] 갑옷도 내구도가 있어 true */
+/** 닳는 무기·도구인지 (검·활·곡괭이·도끼·삽) 재료·음식은 아님 갑옷도 내구도가 있어 true */
 export function isTool(itemId) {
   return isItem(itemId) && ITEM_TYPES[itemId].durability !== undefined;         // 내구도가 있는 물건만
 }
@@ -221,92 +221,92 @@ function drawShovel(p) {
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 괭이: 손잡이 끝에 짧게 꺾인 날 */
+/** 괭이: 손잡이 끝에 짧게 꺾인 날 */
 function drawHoe(p) {
-  const { grid, line } = createSprite();                                        // [NEW] 빈 16×16 그림판
-  line(1, 14, 11, 4, COLORS.wood);                                              // [NEW] 손잡이
-  line(2, 14, 11, 5, COLORS.woodDark);                                          // [NEW] 손잡이 그림자
-  line(8, 2, 12, 2, p.light);                                                   // [NEW] 날 윗줄
-  line(8, 3, 12, 3, p.dark);                                                    // [NEW] 날 아랫줄
-  line(12, 2, 13, 4, p.dark);                                                   // [NEW] 손잡이와 이어지는 부분
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  const { grid, line } = createSprite();                                        // 빈 16×16 그림판
+  line(1, 14, 11, 4, COLORS.wood);                                              // 손잡이
+  line(2, 14, 11, 5, COLORS.woodDark);                                          // 손잡이 그림자
+  line(8, 2, 12, 2, p.light);                                                   // 날 윗줄
+  line(8, 3, 12, 3, p.dark);                                                    // 날 아랫줄
+  line(12, 2, 13, 4, p.dark);                                                   // 손잡이와 이어지는 부분
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 갑옷 4종: 칸 번호(0 투구, 1 갑옷, 2 바지, 3 신발)마다 모양을 정해 등급 색으로 칠한다 */
+/** 갑옷 4종: 칸 번호(0 투구, 1 갑옷, 2 바지, 3 신발)마다 모양을 정해 등급 색으로 칠한다 */
 function drawArmor(p, slot) {
-  const { grid, dot } = createSprite();                                         // [NEW] 빈 16×16 그림판
-  const shapes = [                                                              // [NEW] 줄마다 [y, 시작 x, 끝 x] 모양
-    [[3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 3, 5], [6, 10, 12], [7, 3, 5], [7, 10, 12], [8, 3, 4], [8, 11, 12]], // [NEW] 투구 (얼굴 구멍)
-    [[2, 2, 5], [2, 10, 13], [3, 1, 14], [4, 1, 14], [5, 1, 14], [6, 3, 12], [7, 3, 12], [8, 3, 12], [9, 3, 12], [10, 3, 12], [11, 3, 12], [12, 4, 11]], // [NEW] 갑옷 (어깨와 몸통)
-    [[2, 3, 12], [3, 3, 12], [4, 3, 12], [5, 3, 7], [5, 8, 12], [6, 3, 6], [6, 9, 12], [7, 3, 6], [7, 9, 12], [8, 3, 6], [8, 9, 12], [9, 3, 6], [9, 9, 12], [10, 3, 6], [10, 9, 12], [11, 3, 6], [11, 9, 12]], // [NEW] 바지 (두 다리)
-    [[7, 2, 5], [7, 10, 13], [8, 2, 5], [8, 10, 13], [9, 2, 5], [9, 10, 13], [10, 1, 6], [10, 9, 14], [11, 1, 6], [11, 9, 14]], // [NEW] 신발 (두 짝)
+  const { grid, dot } = createSprite();                                         // 빈 16×16 그림판
+  const shapes = [                                                              // 줄마다 [y, 시작 x, 끝 x] 모양
+    [[3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 3, 5], [6, 10, 12], [7, 3, 5], [7, 10, 12], [8, 3, 4], [8, 11, 12]], // 투구 (얼굴 구멍)
+    [[2, 2, 5], [2, 10, 13], [3, 1, 14], [4, 1, 14], [5, 1, 14], [6, 3, 12], [7, 3, 12], [8, 3, 12], [9, 3, 12], [10, 3, 12], [11, 3, 12], [12, 4, 11]], // 갑옷 (어깨와 몸통)
+    [[2, 3, 12], [3, 3, 12], [4, 3, 12], [5, 3, 7], [5, 8, 12], [6, 3, 6], [6, 9, 12], [7, 3, 6], [7, 9, 12], [8, 3, 6], [8, 9, 12], [9, 3, 6], [9, 9, 12], [10, 3, 6], [10, 9, 12], [11, 3, 6], [11, 9, 12]], // 바지 (두 다리)
+    [[7, 2, 5], [7, 10, 13], [8, 2, 5], [8, 10, 13], [9, 2, 5], [9, 10, 13], [10, 1, 6], [10, 9, 14], [11, 1, 6], [11, 9, 14]], // 신발 (두 짝)
   ];
-  shapes[slot].forEach(([y, x0, x1]) => {                                       // [NEW] 줄마다
-    for (let x = x0; x <= x1; x++) dot(x, y, x === x0 || x === x1 ? p.dark : p.light); // [NEW] 가장자리는 어둡게, 안쪽은 밝게
+  shapes[slot].forEach(([y, x0, x1]) => {                                       // 줄마다
+    for (let x = x0; x <= x1; x++) dot(x, y, x === x0 || x === x1 ? p.dark : p.light); // 가장자리는 어둡게, 안쪽은 밝게
   });
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 다이아몬드: 반짝이는 보석 */
+/** 다이아몬드: 반짝이는 보석 */
 function drawGem() {
-  const { grid, dot } = createSprite();                                         // [NEW] 빈 16×16 그림판
-  for (let y = 3; y <= 12; y++) {                                               // [NEW] 줄마다
-    const half = y <= 6 ? y - 1 : 12 - y + 1;                                   // [NEW] 위는 넓어지고 아래는 뾰족하게
-    for (let x = 8 - half; x <= 7 + half; x++) dot(x, y, y <= 6 ? '#9cf6ec' : '#3cc4b8'); // [NEW] 윗면은 밝고 아래는 진하게
+  const { grid, dot } = createSprite();                                         // 빈 16×16 그림판
+  for (let y = 3; y <= 12; y++) {                                               // 줄마다
+    const half = y <= 6 ? y - 1 : 12 - y + 1;                                   // 위는 넓어지고 아래는 뾰족하게
+    for (let x = 8 - half; x <= 7 + half; x++) dot(x, y, y <= 6 ? '#9cf6ec' : '#3cc4b8'); // 윗면은 밝고 아래는 진하게
   }
-  dot(6, 4, '#ffffff'); dot(7, 4, '#ffffff'); dot(5, 5, '#e8fffc');             // [NEW] 반짝이는 점
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  dot(6, 4, '#ffffff'); dot(7, 4, '#ffffff'); dot(5, 5, '#e8fffc');             // 반짝이는 점
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 밀 씨앗: 작은 노란 알갱이 여러 개 */
+/** 밀 씨앗: 작은 노란 알갱이 여러 개 */
 function drawSeeds() {
-  const { grid, dot } = createSprite();                                         // [NEW] 빈 16×16 그림판
-  [[5, 6], [9, 5], [7, 8], [11, 9], [4, 10], [8, 11], [10, 12], [6, 13]].forEach(([x, y]) => { // [NEW] 알갱이 자리
-    dot(x, y, '#d6c25a'); dot(x + 1, y, '#a8902e');                             // [NEW] 밝은 쪽과 그림자
+  const { grid, dot } = createSprite();                                         // 빈 16×16 그림판
+  [[5, 6], [9, 5], [7, 8], [11, 9], [4, 10], [8, 11], [10, 12], [6, 13]].forEach(([x, y]) => { // 알갱이 자리
+    dot(x, y, '#d6c25a'); dot(x + 1, y, '#a8902e');                             // 밝은 쪽과 그림자
   });
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 밀 다발: 줄기 셋과 이삭 */
+/** 밀 다발: 줄기 셋과 이삭 */
 function drawWheat() {
-  const { grid, line } = createSprite();                                        // [NEW] 빈 16×16 그림판
-  [[4, 0], [7, 1], [10, 0]].forEach(([x, lean]) => {                            // [NEW] 줄기마다
-    line(x, 14, x + lean + 2, 6, '#b89a3a');                                    // [NEW] 줄기
-    line(x + lean + 2, 6, x + lean + 3, 1, '#e6c654');                          // [NEW] 이삭
+  const { grid, line } = createSprite();                                        // 빈 16×16 그림판
+  [[4, 0], [7, 1], [10, 0]].forEach(([x, lean]) => {                            // 줄기마다
+    line(x, 14, x + lean + 2, 6, '#b89a3a');                                    // 줄기
+    line(x + lean + 2, 6, x + lean + 3, 1, '#e6c654');                          // 이삭
   });
-  line(3, 11, 12, 11, '#8a6a22');                                               // [NEW] 묶은 끈
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  line(3, 11, 12, 11, '#8a6a22');                                               // 묶은 끈
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 빵: 갈색 덩어리와 칼집 */
+/** 빵: 갈색 덩어리와 칼집 */
 function drawBread() {
-  const { grid, dot } = drawLump(8, 9, 6.5, 4, '#c88a40', '#8e5a22', '#ecc27a'); // [NEW] 빵 몸통
-  [5, 8, 11].forEach((x) => { dot(x, 7, '#f0d49a'); dot(x + 1, 8, '#f0d49a'); }); // [NEW] 칼집 자국
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  const { grid, dot } = drawLump(8, 9, 6.5, 4, '#c88a40', '#8e5a22', '#ecc27a'); // 빵 몸통
+  [5, 8, 11].forEach((x) => { dot(x, 7, '#f0d49a'); dot(x + 1, 8, '#f0d49a'); }); // 칼집 자국
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 가죽: 넓적한 갈색 조각 */
+/** 가죽: 넓적한 갈색 조각 */
 function drawLeather() {
-  const { grid, dot } = drawLump(8, 8, 6, 5, '#a8683a', '#6e3f1e', '#c88a5a');  // [NEW] 가죽 조각
-  dot(4, 4, null); dot(12, 12, null);                                           // [NEW] 귀퉁이를 조금 파서 가죽 모양
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  const { grid, dot } = drawLump(8, 8, 6, 5, '#a8683a', '#6e3f1e', '#c88a5a');  // 가죽 조각
+  dot(4, 4, null); dot(12, 12, null);                                           // 귀퉁이를 조금 파서 가죽 모양
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 나무 문 아이콘: 판자 문과 위쪽 창 */
+/** 나무 문 아이콘: 판자 문과 위쪽 창 */
 function drawDoorIcon() {
-  const { grid, line, dot } = createSprite();                                   // [NEW] 빈 16×16 그림판
-  for (let y = 1; y <= 14; y++) line(4, y, 11, y, y === 1 || y === 14 || y === 8 ? '#68461f' : '#a07440'); // [NEW] 문짝
-  for (let y = 3; y <= 6; y++) line(6, y, 9, y, '#c4e2ec');                     // [NEW] 창
-  dot(10, 10, '#3a3a40');                                                       // [NEW] 손잡이
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  const { grid, line, dot } = createSprite();                                   // 빈 16×16 그림판
+  for (let y = 1; y <= 14; y++) line(4, y, 11, y, y === 1 || y === 14 || y === 8 ? '#68461f' : '#a07440'); // 문짝
+  for (let y = 3; y <= 6; y++) line(6, y, 9, y, '#c4e2ec');                     // 창
+  dot(10, 10, '#3a3a40');                                                       // 손잡이
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
-/** [NEW] 사다리 아이콘: 양쪽 기둥과 가로대 */
+/** 사다리 아이콘: 양쪽 기둥과 가로대 */
 function drawLadderIcon() {
-  const { grid, line } = createSprite();                                        // [NEW] 빈 16×16 그림판
-  line(4, 1, 4, 14, '#8a5e30'); line(11, 1, 11, 14, '#8a5e30');                 // [NEW] 양쪽 기둥
-  [3, 6, 9, 12].forEach((y) => line(5, y, 10, y, '#b07a44'));                   // [NEW] 가로대
-  return grid;                                                                  // [NEW] 결과를 돌려줍니다.
+  const { grid, line } = createSprite();                                        // 빈 16×16 그림판
+  line(4, 1, 4, 14, '#8a5e30'); line(11, 1, 11, 14, '#8a5e30');                 // 양쪽 기둥
+  [3, 6, 9, 12].forEach((y) => line(5, y, 10, y, '#b07a44'));                   // 가로대
+  return grid;                                                                  // 결과를 돌려줍니다.
 }
 
 /** 막대기 */
@@ -385,7 +385,7 @@ function drawApple() {
 }
 
 // 종류(kind) → 그림 그리는 함수. 도구는 등급 색을 넘깁니다.
-const TOOL_DRAWERS = { sword: drawSword, pickaxe: drawPickaxe, axe: drawAxe, shovel: drawShovel, hoe: drawHoe }; // 도구 종류별 그리는 함수 [NEW] 괭이
+const TOOL_DRAWERS = { sword: drawSword, pickaxe: drawPickaxe, axe: drawAxe, shovel: drawShovel, hoe: drawHoe }; // 도구 종류별 그리는 함수 괭이
 const OTHER_DRAWERS = {                                                         // 이름 → 그림 함수
   bow: drawBow,                                                                 // 활
   stick: drawStick,                                                             // 막대기
@@ -397,17 +397,17 @@ const OTHER_DRAWERS = {                                                         
   rawMeat: () => drawMeat('#e0707a', '#b04a55', '#f6d8d8'),                     // 분홍 날고기
   cookedMeat: () => drawMeat('#8a4a28', '#5e3018', '#c98a55'),                  // 갈색 구운 고기
   apple: drawApple,                                                             // 사과
-  diamond: drawGem,                                                             // [NEW] 다이아몬드
-  leather: drawLeather,                                                         // [NEW] 가죽
-  seeds: drawSeeds,                                                             // [NEW] 밀 씨앗
-  wheat: drawWheat,                                                             // [NEW] 밀
-  bread: drawBread,                                                             // [NEW] 빵
-  door: drawDoorIcon,                                                           // [NEW] 나무 문
-  ladder: drawLadderIcon,                                                       // [NEW] 사다리
+  diamond: drawGem,                                                             // 다이아몬드
+  leather: drawLeather,                                                         // 가죽
+  seeds: drawSeeds,                                                             // 밀 씨앗
+  wheat: drawWheat,                                                             // 밀
+  bread: drawBread,                                                             // 빵
+  door: drawDoorIcon,                                                           // 나무 문
+  ladder: drawLadderIcon,                                                       // 사다리
 };
 const SPRITES = {};                                                             // 물건 번호 → 그림 (처음 한 번만 그림)
 Object.entries(ITEM_TYPES).forEach(([id, type]) => {                            // 물건마다
-  if (type.kind === 'armor') { SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); return; } // [NEW] 갑옷은 칸 모양 + 등급 색
+  if (type.kind === 'armor') { SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); return; } // 갑옷은 칸 모양 + 등급 색
   SPRITES[id] = TOOL_DRAWERS[type.kind] ? TOOL_DRAWERS[type.kind](TIER_COLORS[type.tier]) : OTHER_DRAWERS[type.key](); // 그림을 한 번 그려 둡니다.
 });
 

@@ -119,7 +119,7 @@ export function moveBodyWithPhysics(body, horizontalMove, dt) {
   body.isInWater = isPointInWater(body.position, 0.4);          // 허리 아래가 물에 잠겼는지 봅니다.
   const gravity = body.isInWater ? CONFIG.GRAVITY * CONFIG.WATER_GRAVITY_RATIO : CONFIG.GRAVITY; // 물속에서는 중력이 약합니다. (천천히 가라앉음)
   const maxFall = body.isInWater ? CONFIG.WATER_MAX_SINK : CONFIG.MAX_FALL_SPEED; // 물속에서는 천천히만 가라앉습니다.
-  if (!body.isOnLadder) body.velocityY = Math.max(body.velocityY - gravity * dt, -maxFall); // 중력만큼 아래로 빨라집니다. (최대 속도까지) [NEW] 사다리에서는 정한 속도 그대로
+  if (!body.isOnLadder) body.velocityY = Math.max(body.velocityY - gravity * dt, -maxFall); // 중력만큼 아래로 빨라집니다. (최대 속도까지) 사다리에서는 정한 속도 그대로
   body.isOnGround = false;                                     // 이번 프레임에 땅에 닿는지 새로 확인합니다.
   moveBodyAlongAxis(body, 'x', horizontalMove.x);              // 좌우로 움직입니다.
   moveBodyAlongAxis(body, 'z', horizontalMove.z);              // 앞뒤로 움직입니다.

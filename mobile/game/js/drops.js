@@ -19,7 +19,7 @@ import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니�
 
 export const drops = [];                  // 지금 땅에 떨어져 있는 물건 목록
 const blockGeometryCache = new Map();     // 블록 번호 → 작은 블록 모양 (한 번만 만듦)
-const beforePosition = new THREE.Vector3(); // [NEW] 움직이기 전 위치를 담는 벡터 (매 프레임 새로 만들지 않게)
+const beforePosition = new THREE.Vector3(); // 움직이기 전 위치를 담는 벡터 (매 프레임 새로 만들지 않게)
 
 /**
  * 물건을 땅에 떨어뜨린다.
@@ -29,7 +29,7 @@ const beforePosition = new THREE.Vector3(); // [NEW] 움직이기 전 위치를 
  * @param {number} y - 높이
  * @param {number} z - 앞뒤
  * @param {number} [durability] - 도구의 남은 내구도
- * @param {object} [options] - [NEW] { velocity: 던지는 속도(THREE.Vector3), pickupDelay: 다시 주울 수 있을 때까지 시간(초) }
+ * @param {object} [options] - { velocity: 던지는 속도(THREE.Vector3), pickupDelay: 다시 주울 수 있을 때까지 시간(초) }
  */
 export function spawnDrop(id, count, x, y, z, durability, options = {}) {
   if (count <= 0) return;                                            // 개수가 없으면 끝
@@ -48,9 +48,9 @@ export function spawnDrop(id, count, x, y, z, durability, options = {}) {
   const angle = Math.random() * Math.PI * 2;                         // 아무 방향으로
   drops.push({                                                       // 목록에 넣습니다.
     id, count, durability, mesh,                                     // 무엇을 몇 개
-    velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. [NEW] 던지면 그 속도로
+    velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. 던지면 그 속도로
     age: 0, spin: Math.random() * Math.PI * 2,                       // 생긴 지 지난 시간, 도는 각도
-    pickupDelay: options.pickupDelay ?? 0.5,                         // [NEW] 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
+    pickupDelay: options.pickupDelay ?? 0.5,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
   });
 }
 
@@ -83,7 +83,7 @@ export function updateDrops(dt) {
     if (drop.age > CONFIG.DROP_LIFETIME) { removeDrop(i); continue; } // 오래되면 사라집니다.
     const position = drop.mesh.position;                             // 지금 위치
     const distance = position.distanceTo(chest);                     // 플레이어까지 거리
-    if (drop.age > drop.pickupDelay && distance < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver) { // 조금 지난 뒤 가까우면 [NEW] 물건마다 기다리는 시간
+    if (drop.age > drop.pickupDelay && distance < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver) { // 조금 지난 뒤 가까우면 물건마다 기다리는 시간
       position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
       if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
         const left = addItem(drop.id, drop.count, drop.durability);  // 인벤토리에 넣고
@@ -94,12 +94,12 @@ export function updateDrops(dt) {
       }
     } else {                                                         // 멀면 혼자 떨어집니다.
       drop.velocity.y -= CONFIG.GRAVITY * dt;                        // 중력
-      const before = beforePosition.copy(position);                  // [NEW] 움직이기 전 위치 (벽에 부딪히면 되돌림, PERF: 같은 벡터를 다시 씀)
+      const before = beforePosition.copy(position);                  // 움직이기 전 위치 (벽에 부딪히면 되돌림, PERF: 같은 벡터를 다시 씀)
       position.addScaledVector(drop.velocity, dt);                   // 움직이고
-      const sideId = getBlock(Math.floor(position.x), Math.floor(before.y), Math.floor(position.z)); // [NEW] 옆으로 들어간 칸 (움직이기 전 높이)
-      if (isSolid(sideId) && before.y - Math.floor(before.y) < getBlockHeight(sideId) - 0.01) { // [NEW] 그 칸이 벽이면 (블록 윗면 위는 괜찮음)
-        position.x = before.x; position.z = before.z;                // [NEW] 옆으로는 되돌리고
-        drop.velocity.x = 0; drop.velocity.z = 0;                    // [NEW] 멈춰서 던진 물건이 벽을 뚫지 않게
+      const sideId = getBlock(Math.floor(position.x), Math.floor(before.y), Math.floor(position.z)); // 옆으로 들어간 칸 (움직이기 전 높이)
+      if (isSolid(sideId) && before.y - Math.floor(before.y) < getBlockHeight(sideId) - 0.01) { // 그 칸이 벽이면 (블록 윗면 위는 괜찮음)
+        position.x = before.x; position.z = before.z;                // 옆으로는 되돌리고
+        drop.velocity.x = 0; drop.velocity.z = 0;                    // 멈춰서 던진 물건이 벽을 뚫지 않게
       }
       const floor = getFloorBelow(position);                         // 바닥에 닿았는지
       if (position.y < floor + 0.15) {                               // 닿았으면
