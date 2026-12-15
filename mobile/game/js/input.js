@@ -13,12 +13,13 @@ import { hasPendingSave, saveGame, handleResetKey } from './storage.js'; // 저�
 import { handleForwardTap } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
 import { cycleViewMode } from './view.js'; // 시점(view.js)에서 가져옵니다.
 import { unlockAudio, toggleMute } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { toggleMusic } from './music.js'; // [NEW] 배경 음악(music.js)에서 가져옵니다.
-import { saveSettings } from './storage.js'; // [NEW] 설정 저장(storage.js)에서 가져옵니다.
-import { openInventory, closeInventory, handleInventoryKey } from './crafting.js'; // [NEW] 가방·만들기(crafting.js)에서 가져옵니다.
+import { toggleMusic } from './music.js'; // 배경 음악(music.js)에서 가져옵니다.
+import { saveSettings } from './storage.js'; // 설정 저장(storage.js)에서 가져옵니다.
+import { openInventory, closeInventory, handleInventoryKey } from './crafting.js'; // 가방·만들기(crafting.js)에서 가져옵니다.
 import { toggleDebug } from './debug.js'; // 정보 화면(debug.js)에서 가져옵니다.
 import { selectInventorySlot, handleWheel } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { restartGame } from './health.js'; // 체력(health.js)에서 가져옵니다.
+import { dropSelectedItem } from './survival.js'; // [NEW] Q로 버리기(survival.js)에서 가져옵니다.
 
 /**
  * 마우스 버튼을 누르면 캐기·때리기(좌클릭) 또는 놓기(우클릭)를 시작한다. 꾹 누르고 있는 동안 계속된다.
@@ -70,7 +71,7 @@ export function startWithoutPointerLock(error) {
 export function setPlaying(isPlaying) {
   state.isPlaying = isPlaying;                                  // 진행 상태를 저장합니다.
   if (isPlaying) state.hasStarted = true;                        // 한 번 시작했다고 기억합니다.
-  startScreen.classList.toggle('is-hidden', isPlaying || state.isGameOver || state.isInventoryOpen); // 게임 중에는 안내 화면을 숨깁니다. 게임 오버 때도 숨깁니다. (게임 오버 화면이 대신 나옴) [NEW] 가방 화면일 때도
+  startScreen.classList.toggle('is-hidden', isPlaying || state.isGameOver || state.isInventoryOpen); // 게임 중에는 안내 화면을 숨깁니다. 게임 오버 때도 숨깁니다. (게임 오버 화면이 대신 나옴) 가방 화면일 때도
   startScreen.classList.toggle('is-paused', !isPlaying && state.hasStarted); // 한 번 시작한 뒤 멈추면 '일시정지' 화면으로 보입니다.
   startHint.textContent = state.hasStarted ? '화면을 클릭하면 이어서 해요' : '화면을 클릭하면 시작해요'; // 안내 글도 맞춥니다.
   if (!isPlaying) {                                             // 멈추면
@@ -78,9 +79,9 @@ export function setPlaying(isPlaying) {
     state.isBreakHeld = false;                                  // 누르던 마우스 버튼도 잊습니다.
     state.isPlaceHeld = false;                                  //
     state.isDoubleTapSprint = false;                            // 달리기도 끕니다.
-    state.isEating = false;                                     // [NEW] 먹기도 멈춥니다.
-    state.isDrawingBow = false;                                 // [NEW] 활 당기기도 멈춥니다.
-    state.bowCharge = 0;                                        // [NEW] 당긴 힘도 0으로
+    state.isEating = false;                                     // 먹기도 멈춥니다.
+    state.isDrawingBow = false;                                 // 활 당기기도 멈춥니다.
+    state.bowCharge = 0;                                        // 당긴 힘도 0으로
   }
 }
 
@@ -113,11 +114,11 @@ export function handleKeyDown(event) {
     if (event.code === 'Enter') restartGame();                  // Enter로도 다시 시작할 수 있고
     return;                                                     // 다른 키는 무시합니다.
   }
-  if (state.isInventoryOpen) {                                  // [NEW] 가방 화면이 열려 있으면
-    if (event.code === 'KeyE' && !event.repeat) closeInventory(true); // [NEW] E: 닫고 바로 이어서
-    else if (event.code === 'Escape') closeInventory(false);    // [NEW] Esc: 닫고 일시정지 화면
-    else handleInventoryKey(event);                             // [NEW] 숫자키: 칸 바꾸기
-    return;                                                     // [NEW] 다른 키는 받지 않습니다.
+  if (state.isInventoryOpen) {                                  // 가방 화면이 열려 있으면
+    if (event.code === 'KeyE' && !event.repeat) closeInventory(true); // E: 닫고 바로 이어서
+    else if (event.code === 'Escape') closeInventory(false);    // Esc: 닫고 일시정지 화면
+    else handleInventoryKey(event);                             // 숫자키: 칸 바꾸기
+    return;                                                     // 다른 키는 받지 않습니다.
   }
   if (event.code === 'Escape' && state.isPointerFallback) setPlaying(false); // 잠금 없이 하는 중이면 Esc로 직접 멈춥니다.
   if (event.code === 'F3') { event.preventDefault(); toggleDebug(); return; } // F3: 정보 화면 (브라우저 찾기 창이 뜨지 않게 막음)
@@ -130,9 +131,10 @@ export function handleKeyDown(event) {
   if (slotNumber >= 1 && slotNumber <= CONFIG.HOTBAR_SIZE) selectInventorySlot(slotNumber - 1); // 숫자키 1~9로 칸을 고릅니다. 9칸
   if (event.code === 'KeyR' && !event.repeat) handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
   if ((event.code === 'F5' || event.code === 'KeyV') && !event.repeat) cycleViewMode(); // F5 또는 V: 1인칭 → 3인칭(뒤) → 3인칭(앞)
-  if (event.code === 'KeyM' && !event.repeat) { showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); saveSettings(); } // M: 소리 끄기·켜기 [NEW] 설정 저장
-  if (event.code === 'KeyB' && !event.repeat) showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // [NEW] B: 배경 음악 끄기·켜기
-  if (event.code === 'KeyE' && !event.repeat) openInventory();  // [NEW] E: 가방·만들기 화면
+  if (event.code === 'KeyM' && !event.repeat) { showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); saveSettings(); } // M: 소리 끄기·켜기 설정 저장
+  if (event.code === 'KeyB' && !event.repeat) showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // B: 배경 음악 끄기·켜기
+  if (event.code === 'KeyE' && !event.repeat) openInventory();  // E: 가방·만들기 화면
+  if (event.code === 'KeyQ') dropSelectedItem();                // [NEW] Q: 든 물건 하나 버리기 (꾹 누르면 계속)
 }
 
 /**

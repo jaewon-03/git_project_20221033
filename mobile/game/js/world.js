@@ -16,8 +16,9 @@ import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져�
 export const chunks = new Map(); // 청크 키("cx,cz") → 청크 정보 { cx, cz, blocks, mesh, waterMesh }
 // 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
 export const changedBlocks = new Map(); // 블록 좌표 키("x,y,z") → 블록 번호
-export const lightBlocks = new Set();   // [NEW] 빛을 내는 블록(횃불) 좌표 키 목록. 횃불은 사람이 놓은 것뿐이라 바꾼 블록에서만 생깁니다.
-const flowerNoise = createNoise2D(CONFIG.WORLD_SEED + 7); // [NEW] 꽃밭이 모여 피는 곳을 정하는 노이즈
+export const lightBlocks = new Set();   // 빛을 내는 블록(횃불) 좌표 키 목록. 횃불은 사람이 놓은 것뿐이라 바꾼 블록에서만 생깁니다.
+export const growingBlocks = new Set(); // [NEW] 자라는 블록(묘목·밀) 좌표 키 목록. 심은 것뿐이라 바꾼 블록에서만 생깁니다. (plants.js가 씀)
+const flowerNoise = createNoise2D(CONFIG.WORLD_SEED + 7); // 꽃밭이 모여 피는 곳을 정하는 노이즈
 
 /**
  * 블록 좌표를 "x,y,z" 문자열 키로 만든다.
@@ -71,13 +72,13 @@ export function getBlock(x, y, z) {
 export function createChunk(cx, cz) {
   const size = CONFIG.CHUNK_SIZE;                                            // 청크 크기입니다.
   const blocks = new Uint8Array(size * size * CONFIG.WORLD_HEIGHT);          // 칸마다 블록 번호 1바이트(0~255)입니다.
-  const heights = new Int16Array(size * size);                               // [NEW] 기둥마다 땅 높이 (풀·꽃 심을 때 다시 씀)
+  const heights = new Int16Array(size * size);                               // 기둥마다 땅 높이 (풀·꽃 심을 때 다시 씀)
   for (let localZ = 0; localZ < size; localZ++) {                            // 앞뒤로 한 줄씩
     for (let localX = 0; localX < size; localX++) {                          // 좌우로 한 칸씩
       const worldX = cx * size + localX;                                     // 월드 x 좌표입니다.
       const worldZ = cz * size + localZ;                                     // 월드 z 좌표입니다.
       const height = getTerrainHeight(worldX, worldZ);                       // 이 기둥 높이는 한 번만 계산합니다. (PERF)
-      heights[localX + localZ * size] = height;                              // [NEW] 기억해 둡니다.
+      heights[localX + localZ * size] = height;                              // 기억해 둡니다.
       const top = Math.max(height, CONFIG.SEA_LEVEL);                        // 물이 차는 곳은 바다 높이까지 채웁니다.
       for (let y = 0; y <= top; y++) {                                       // 바닥부터 땅(또는 물) 높이까지
         blocks[getBlockIndex(localX, y, localZ)] = getBlockInColumn(worldX, y, worldZ, height); // 블록을 채웁니다.
@@ -85,7 +86,7 @@ export function createChunk(cx, cz) {
     }
   }
   plantTrees(cx, cz, blocks);                                                // 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
-  plantDecorations(cx, cz, blocks, heights);                                 // [NEW] 잔디 위에 풀·꽃·버섯을 심습니다.
+  plantDecorations(cx, cz, blocks, heights);                                 // 잔디 위에 풀·꽃·버섯을 심습니다.
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
   const chunk = { cx, cz, blocks, mesh: null, waterMesh: null };             // 청크 정보입니다. 물은 따로 반투명 그림(waterMesh)
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
@@ -120,30 +121,30 @@ function plantTrees(cx, cz, blocks) {
 }
 
 /**
- * [NEW] 잔디 위 빈칸에 풀·꽃·버섯을 심는다. 좌표마다 같은 무작위 값을 써서 다시 만들어도 같은 자리에 난다.
+ * 잔디 위 빈칸에 풀·꽃·버섯을 심는다. 좌표마다 같은 무작위 값을 써서 다시 만들어도 같은 자리에 난다.
  * 꽃은 꽃밭 노이즈가 높은 곳에 모여 피고, 버섯은 나뭇잎 그늘 아래에만 난다.
  */
 function plantDecorations(cx, cz, blocks, heights) {
-  const size = CONFIG.CHUNK_SIZE;                                         // [NEW] 청크 크기
-  for (let localZ = 0; localZ < size; localZ++) {                         // [NEW] 기둥마다
-    for (let localX = 0; localX < size; localX++) {                       // [NEW] 하나씩 돌며
-      const height = heights[localX + localZ * size];                     // [NEW] 땅 높이
-      if (height + 1 >= CONFIG.WORLD_HEIGHT) continue;                    // [NEW] 세계 꼭대기면 건너뜀
-      if (blocks[getBlockIndex(localX, height, localZ)] !== BLOCK_ID.grass) continue; // [NEW] 맨 위가 잔디일 때만
-      if (blocks[getBlockIndex(localX, height + 1, localZ)] !== BLOCK_ID.air) continue; // [NEW] 위가 비어 있어야 (나무 기둥 자리 제외)
-      const worldX = cx * size + localX;                                  // [NEW] 월드 좌표
-      const worldZ = cz * size + localZ;                                  // [NEW] 세계 z 좌표
-      const chance = hashToUnit(worldX, 0, worldZ, 11);                   // [NEW] 이 칸의 무작위 값 (0~1)
-      let shaded = false;                                                 // [NEW] 머리 위에 나뭇잎이 있는지
-      for (let dy = 2; dy <= 8 && height + dy < CONFIG.WORLD_HEIGHT; dy++) { // [NEW] 위로 몇 칸
-        if (blocks[getBlockIndex(localX, height + dy, localZ)] === BLOCK_ID.leaves) { shaded = true; break; } // [NEW] 잎을 만나면 그늘
+  const size = CONFIG.CHUNK_SIZE;                                         // 청크 크기
+  for (let localZ = 0; localZ < size; localZ++) {                         // 기둥마다
+    for (let localX = 0; localX < size; localX++) {                       // 하나씩 돌며
+      const height = heights[localX + localZ * size];                     // 땅 높이
+      if (height + 1 >= CONFIG.WORLD_HEIGHT) continue;                    // 세계 꼭대기면 건너뜀
+      if (blocks[getBlockIndex(localX, height, localZ)] !== BLOCK_ID.grass) continue; // 맨 위가 잔디일 때만
+      if (blocks[getBlockIndex(localX, height + 1, localZ)] !== BLOCK_ID.air) continue; // 위가 비어 있어야 (나무 기둥 자리 제외)
+      const worldX = cx * size + localX;                                  // 월드 좌표
+      const worldZ = cz * size + localZ;                                  // 세계 z 좌표
+      const chance = hashToUnit(worldX, 0, worldZ, 11);                   // 이 칸의 무작위 값 (0~1)
+      let shaded = false;                                                 // 머리 위에 나뭇잎이 있는지
+      for (let dy = 2; dy <= 8 && height + dy < CONFIG.WORLD_HEIGHT; dy++) { // 위로 몇 칸
+        if (blocks[getBlockIndex(localX, height + dy, localZ)] === BLOCK_ID.leaves) { shaded = true; break; } // 잎을 만나면 그늘
       }
-      let plant = BLOCK_ID.air;                                           // [NEW] 심을 것 (없으면 공기)
-      if (shaded && chance < CONFIG.MUSHROOM_CHANCE) plant = BLOCK_ID.mushroom; // [NEW] 그늘이면 가끔 버섯
-      else if (flowerNoise(worldX * 0.05, worldZ * 0.05) > 0.45 && chance < CONFIG.FLOWER_CHANCE) { // [NEW] 꽃밭이면 꽃
-        plant = hashToUnit(worldX, 1, worldZ, 12) < 0.5 ? BLOCK_ID.flowerRed : BLOCK_ID.flowerYellow; // [NEW] 빨강·노랑 반반
-      } else if (chance < CONFIG.GRASS_CHANCE) plant = BLOCK_ID.tallGrass; // [NEW] 그 밖에는 풀
-      if (plant !== BLOCK_ID.air) blocks[getBlockIndex(localX, height + 1, localZ)] = plant; // [NEW] 심습니다.
+      let plant = BLOCK_ID.air;                                           // 심을 것 (없으면 공기)
+      if (shaded && chance < CONFIG.MUSHROOM_CHANCE) plant = BLOCK_ID.mushroom; // 그늘이면 가끔 버섯
+      else if (flowerNoise(worldX * 0.05, worldZ * 0.05) > 0.45 && chance < CONFIG.FLOWER_CHANCE) { // 꽃밭이면 꽃
+        plant = hashToUnit(worldX, 1, worldZ, 12) < 0.5 ? BLOCK_ID.flowerRed : BLOCK_ID.flowerYellow; // 빨강·노랑 반반
+      } else if (chance < CONFIG.GRASS_CHANCE) plant = BLOCK_ID.tallGrass; // 그 밖에는 풀
+      if (plant !== BLOCK_ID.air) blocks[getBlockIndex(localX, height + 1, localZ)] = plant; // 심습니다.
     }
   }
 }
@@ -158,7 +159,8 @@ export function applyChangedBlocks(cx, cz, blocks) {
     const coords = toChunkCoords(x, z);                         // 어느 청크에 속하는지 봅니다.
     if (coords.cx !== cx || coords.cz !== cz) return;           // 이 청크가 아니면 건너뜁니다.
     blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 바꾼 블록으로 덮어씁니다.
-    if (BLOCK_TYPES[blockId].light) lightBlocks.add(key);       // [NEW] 저장된 횃불도 빛 목록에 넣습니다.
+    if (BLOCK_TYPES[blockId].light) lightBlocks.add(key);       // 저장된 횃불도 빛 목록에 넣습니다.
+    if (BLOCK_TYPES[blockId].grows) growingBlocks.add(key);     // [NEW] 심어 둔 묘목·밀도 자라는 목록에 넣습니다.
   });
 }
 
@@ -211,11 +213,13 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
   const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
   const chunk = chunks.get(coords.key);                         // 그 청크입니다.
   if (!chunk) return false;                                     // 만들어지지 않은 곳은 바꾸지 않습니다.
-  const index = getBlockIndex(coords.localX, y, coords.localZ);  // [NEW] 배열 칸 번호
-  const oldId = chunk.blocks[index];                            // [NEW] 바꾸기 전 블록
+  const index = getBlockIndex(coords.localX, y, coords.localZ);  // 배열 칸 번호
+  const oldId = chunk.blocks[index];                            // 바꾸기 전 블록
   chunk.blocks[index] = blockId;                                // 블록 번호를 바꿉니다.
-  if (BLOCK_TYPES[oldId].light) lightBlocks.delete(toBlockKey(x, y, z)); // [NEW] 횃불을 치웠으면 빛 목록에서 빼고
-  if (BLOCK_TYPES[blockId].light) lightBlocks.add(toBlockKey(x, y, z)); // [NEW] 횃불을 놓았으면 넣습니다.
+  if (BLOCK_TYPES[oldId].light) lightBlocks.delete(toBlockKey(x, y, z)); // 횃불을 치웠으면 빛 목록에서 빼고
+  if (BLOCK_TYPES[blockId].light) lightBlocks.add(toBlockKey(x, y, z)); // 횃불을 놓았으면 넣습니다.
+  if (BLOCK_TYPES[oldId].grows) growingBlocks.delete(toBlockKey(x, y, z)); // [NEW] 묘목·밀을 치웠으면 자라는 목록에서 빼고
+  if (BLOCK_TYPES[blockId].grows) growingBlocks.add(toBlockKey(x, y, z)); // [NEW] 심었으면 넣습니다.
   // NOTE: 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
   changedBlocks.set(toBlockKey(x, y, z), blockId);              // 바꾼 블록으로 기억합니다.
   for (const dx of [-1, 0, 1]) {                                // 바뀐 블록과 그 옆 칸이 속한 청크를 모두 모읍니다.
@@ -248,6 +252,19 @@ export function setBlock(x, y, z, blockId) {
   const changed = writeBlock(x, y, z, blockId, touchedKeys);    // 데이터를 바꾸고
   rebuildTouchedChunks(touchedKeys);                            // 그림을 다시 만듭니다.
   return changed;                                               // 바꿨는지 알려 줍니다.
+}
+
+/**
+ * [NEW] 여러 블록을 한꺼번에 바꾸고 청크는 한 번씩만 다시 그린다. (묘목이 나무로 자랄 때)
+ * @param {Array<[number, number, number, number]>} list - [x, y, z, 블록번호] 목록
+ * @returns {boolean} 하나라도 바꿨으면 true
+ */
+export function setBlocks(list) {
+  const touchedKeys = new Set();                                // [NEW] 다시 그릴 청크 목록
+  let changed = false;                                          // [NEW] 바꿨는지
+  list.forEach(([x, y, z, blockId]) => { if (writeBlock(x, y, z, blockId, touchedKeys)) changed = true; }); // [NEW] 데이터만 먼저 모두 바꾸고
+  rebuildTouchedChunks(touchedKeys);                            // [NEW] 그림은 청크마다 한 번만
+  return changed;                                               // [NEW] 결과
 }
 
 /**

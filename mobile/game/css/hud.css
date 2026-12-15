@@ -48,26 +48,40 @@
 #debug-info.is-hidden { display: none; } /* F3을 누르기 전에는 숨깁니다. */
 @media (max-width: 480px) { #debug-info { top: 94px; font-size: 10px; max-width: calc(100% - 32px); white-space: pre-wrap; } } /* 좁은 화면에서는 시계 아래에 작게, 넘치면 줄바꿈 */
 
-/* ===== [NEW] 도구 내구도 막대 (칸 아래쪽, 닳은 도구만) ===== */
-.slot-durability { position: absolute; left: 12%; right: 12%; bottom: 3px; height: 3px; background: rgba(0, 0, 0, 0.7); display: none; } /* [NEW] 검은 틀 */
-.slot-durability.is-shown { display: block; } /* [NEW] 닳았을 때만 보입니다. */
-.slot-durability > span { display: block; height: 100%; } /* [NEW] 남은 만큼 색 막대 (색은 js가 초록→빨강으로) */
+/* ===== 도구 내구도 막대 (칸 아래쪽, 닳은 도구만) ===== */
+.slot-durability { position: absolute; left: 12%; right: 12%; bottom: 3px; height: 3px; background: rgba(0, 0, 0, 0.7); display: none; } /* 검은 틀 */
+.slot-durability.is-shown { display: block; } /* 닳았을 때만 보입니다. */
+.slot-durability > span { display: block; height: 100%; } /* 남은 만큼 색 막대 (색은 js가 초록→빨강으로) */
 
-/* ===== [NEW] 배고픔 막대 (체력바 아래) ===== */
-#hunger-bar { position: fixed; left: 16px; top: 54px; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); z-index: 5; pointer-events: none; } /* [NEW] 체력바와 같은 모양, 조금 작게 */
-.hunger-icon { font-size: 0.95rem; } /* [NEW] 고기 그림 */
-.hunger-track { width: clamp(110px, 22vw, 200px); height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } /* [NEW] 막대 틀 */
-#hunger-fill { width: 100%; height: 100%; background: linear-gradient(#ffb14d, #d9761c); transition: width 0.25s ease-out; } /* [NEW] 주황 막대 */
-#hunger-text { min-width: 2.2em; font-weight: 700; font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; } /* [NEW] 숫자 */
-#hunger-bar.is-low #hunger-fill { animation: low-health 0.8s ease-in-out infinite; } /* [NEW] 배가 많이 고프면 깜빡입니다. */
-#debug-info { top: 96px; } /* [NEW] 정보 화면은 배고픔 막대 아래로 */
-@media (max-width: 480px) { #hunger-bar { top: 50px; padding: 3px 10px; } #time-indicator { top: 86px; } #debug-info { top: 122px; } } /* [NEW] 좁은 화면: 체력 → 배고픔 → 시계 → 정보 순서로 */
-@media (prefers-reduced-motion: reduce) { #hunger-bar.is-low #hunger-fill { animation: none; } #hunger-fill { transition: none; } } /* [NEW] 움직임 줄이기 설정 */
+/* ===== 배고픔 막대 (체력바 아래) ===== */
+#hunger-bar { position: fixed; left: 16px; top: 54px; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); z-index: 5; pointer-events: none; } /* 체력바와 같은 모양, 조금 작게 */
+.hunger-icon { font-size: 0.95rem; } /* 고기 그림 */
+.hunger-track { width: clamp(110px, 22vw, 200px); height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.18); overflow: hidden; } /* 막대 틀 */
+#hunger-fill { width: 100%; height: 100%; background: linear-gradient(#ffb14d, #d9761c); transition: width 0.25s ease-out; } /* 주황 막대 */
+#hunger-text { min-width: 2.2em; font-weight: 700; font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; } /* 숫자 */
+#hunger-bar.is-low #hunger-fill { animation: low-health 0.8s ease-in-out infinite; } /* 배가 많이 고프면 깜빡입니다. */
+#debug-info { top: 96px; } /* 정보 화면은 배고픔 막대 아래로 */
+@media (max-width: 480px) { #hunger-bar { top: 50px; padding: 3px 10px; } #time-indicator { top: 86px; } #debug-info { top: 122px; } } /* 좁은 화면: 체력 → 배고픔 → 시계 → 정보 순서로 */
+@media (prefers-reduced-motion: reduce) { #hunger-bar.is-low #hunger-fill { animation: none; } #hunger-fill { transition: none; } } /* 움직임 줄이기 설정 */
 
-/* ===== [NEW] 잠자기·번개 화면 ===== */
-#sleep-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 7; transition: opacity 1.2s ease-in-out; } /* [NEW] 평소엔 투명한 검은 판 */
-#sleep-fade.is-sleeping { opacity: 0.95; } /* [NEW] 잘 때 까맣게 */
-#lightning-flash { position: fixed; inset: 0; background: #eef3ff; opacity: 0; pointer-events: none; z-index: 3; } /* [NEW] 평소엔 투명한 흰 판 */
-#lightning-flash.is-flashing { animation: lightning 0.5s ease-out; } /* [NEW] 번개가 칠 때 번쩍 */
-@keyframes lightning { 0% { opacity: 0.75; } 15% { opacity: 0.1; } 25% { opacity: 0.6; } 100% { opacity: 0; } } /* [NEW] 두 번 번쩍이고 사라짐 */
-@media (prefers-reduced-motion: reduce) { #lightning-flash.is-flashing { animation: none; } #sleep-fade { transition: none; } } /* [NEW] 움직임 줄이기 설정이면 번쩍임 없음 */
+/* ===== 잠자기·번개 화면 ===== */
+#sleep-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 7; transition: opacity 1.2s ease-in-out; } /* 평소엔 투명한 검은 판 */
+#sleep-fade.is-sleeping { opacity: 0.95; } /* 잘 때 까맣게 */
+#lightning-flash { position: fixed; inset: 0; background: #eef3ff; opacity: 0; pointer-events: none; z-index: 3; } /* 평소엔 투명한 흰 판 */
+#lightning-flash.is-flashing { animation: lightning 0.5s ease-out; } /* 번개가 칠 때 번쩍 */
+@keyframes lightning { 0% { opacity: 0.75; } 15% { opacity: 0.1; } 25% { opacity: 0.6; } 100% { opacity: 0; } } /* 두 번 번쩍이고 사라짐 */
+@media (prefers-reduced-motion: reduce) { #lightning-flash.is-flashing { animation: none; } #sleep-fade { transition: none; } } /* 움직임 줄이기 설정이면 번쩍임 없음 */
+
+/* ===== [NEW] 갑옷·숨 표시, 경험치 막대 ===== */
+#status-row { position: fixed; left: 16px; top: 92px; display: flex; gap: 6px; z-index: 5; pointer-events: none; } /* [NEW] 배고픔 막대 아래 한 줄 */
+.status-chip { padding: 3px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); font-size: 0.85rem; font-weight: 700; } /* [NEW] 작은 표시 하나 */
+.status-chip.is-hidden { display: none; } /* [NEW] 필요 없을 때는 숨김 */
+#air-bubbles { letter-spacing: 1px; color: #9fdcff; } /* [NEW] 숨 방울 (하늘색) */
+#debug-info { top: 130px; } /* [NEW] 정보 화면은 갑옷·숨 표시 아래로 */
+#xp-bar { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, 92vw); height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); z-index: 5; pointer-events: none; } /* [NEW] 아래 9칸 바로 위 가는 막대 */
+#xp-fill { width: 0%; height: 100%; border-radius: 4px; background: linear-gradient(#b8ff6a, #5ec42a); transition: width 0.3s ease-out; } /* [NEW] 연두색으로 참 */
+#xp-level { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); color: #b8ff6a; font-weight: 800; font-size: 0.95rem; text-shadow: 1px 1px 0 #000, 0 0 3px #000; } /* [NEW] 가운데 위 레벨 숫자 */
+#selected-block-name { bottom: 120px; } /* [NEW] 고른 물건 이름은 경험치 숫자 위로 */
+@media (max-width: 640px) { #xp-bar { bottom: 70px; height: 5px; } #selected-block-name { bottom: 96px; } } /* [NEW] 칸이 작아지면 막대도 내림 */
+@media (max-width: 400px) { #xp-bar { bottom: 58px; } #selected-block-name { bottom: 84px; } } /* [NEW] 아주 좁은 화면 */
+@media (max-width: 480px) { #status-row { top: 80px; } .status-chip { padding: 2px 8px; font-size: 0.75rem; } #time-indicator { top: 110px; } #debug-info { top: 144px; } } /* [NEW] 좁은 화면: 체력 → 배고픔 → 갑옷·숨 → 시계 → 정보 */

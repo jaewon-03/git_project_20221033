@@ -1,7 +1,7 @@
 /**
  * arrows.js
  * 역할: 활로 쏜 화살을 날린다. 중력으로 포물선을 그리며 날아가 몬스터·동물에 맞으면 피해를 주고, 블록에 맞으면 박혀 있다가 사라진다.
- *       [NEW] 해골 궁수가 쏜 화살은 플레이어에 맞고, 내가 쏜 박힌 화살은 다시 주울 수 있다.
+ *       해골 궁수가 쏜 화살은 플레이어에 맞고, 내가 쏜 박힌 화살은 다시 주울 수 있다.
  * 사용처: interaction.js가 활을 놓을 때 shootArrow()를 부르고, main.js가 매 프레임 updateArrows(dt)를 부른다.
  */
 
@@ -10,11 +10,11 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { scene, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { findMobAt, hitMob } from './mobs.js'; // [NEW] 몬스터·동물(mobs.js)에서 가져옵니다.
-import { state } from './state.js'; // [NEW] 게임 상태(state.js)에서 가져옵니다. (해골 화살이 플레이어에 맞는지)
-import { damagePlayer } from './health.js'; // [NEW] 체력(health.js)에서 가져옵니다.
-import { addItem } from './inventory.js'; // [NEW] 인벤토리(inventory.js)에서 가져옵니다. (박힌 화살 줍기)
-import { ITEM_ID } from './items.js'; // [NEW] 물건 번호(items.js)에서 가져옵니다.
+import { findMobAt, hitMob } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다. (해골 화살이 플레이어에 맞는지)
+import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
+import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (박힌 화살 줍기)
+import { ITEM_ID } from './items.js'; // 물건 번호(items.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 export const arrows = [];          // 지금 세계에 있는 화살 목록
@@ -43,7 +43,7 @@ function createArrowMesh() {
  * @param {THREE.Vector3} from - 출발 위치 (눈)
  * @param {THREE.Vector3} direction - 쏘는 방향 (길이 1)
  * @param {number} charge - 당긴 정도 (0~1)
- * @param {object} [options] - [NEW] owner: 쏜 몹 (플레이어면 null), damage: 정한 공격력
+ * @param {object} [options] - owner: 쏜 몹 (플레이어면 null), damage: 정한 공격력
  */
 export function shootArrow(from, direction, charge, { owner = null, damage = null } = {}) {
   if (arrows.length >= CONFIG.ARROW_LIMIT) removeArrow(0);           // 너무 많으면 가장 오래된 화살을 지웁니다.
@@ -51,9 +51,9 @@ export function shootArrow(from, direction, charge, { owner = null, damage = nul
   const mesh = createArrowMesh();                                    // 모양
   mesh.position.copy(from).addScaledVector(direction, 0.6);          // 눈 조금 앞에서 출발 (내 몸에 안 걸리게)
   scene.add(mesh);                                                   // 무대에 넣고
-  arrows.push({ mesh, velocity: direction.clone().multiplyScalar(speed), damage: damage ?? Math.max(2, Math.round(CONFIG.ARROW_MAX_DAMAGE * charge)), stuckAt: -1, owner }); // 목록에 넣습니다. [NEW] 쏜 몹(owner, 플레이어면 null)
-  const distance = from.distanceTo(state.position);                  // [NEW] 쏜 곳까지 거리 (멀면 작게)
-  playEffect('bowShoot', (0.6 + charge * 0.4) * Math.max(0.15, 1 - distance / CONFIG.MOB_HEAR_DISTANCE)); // '팅' 소리 [NEW] 해골이 멀리서 쏘면 작게
+  arrows.push({ mesh, velocity: direction.clone().multiplyScalar(speed), damage: damage ?? Math.max(2, Math.round(CONFIG.ARROW_MAX_DAMAGE * charge)), stuckAt: -1, owner }); // 목록에 넣습니다. 쏜 몹(owner, 플레이어면 null)
+  const distance = from.distanceTo(state.position);                  // 쏜 곳까지 거리 (멀면 작게)
+  playEffect('bowShoot', (0.6 + charge * 0.4) * Math.max(0.15, 1 - distance / CONFIG.MOB_HEAR_DISTANCE)); // '팅' 소리 해골이 멀리서 쏘면 작게
 }
 
 /** 화살 하나를 무대와 목록에서 뺀다. */
@@ -62,11 +62,11 @@ function removeArrow(index) {
   arrows.splice(index, 1);                                           // 목록에서 지웁니다.
 }
 
-/** [NEW] 점이 플레이어 몸(상자) 안인지 확인한다. (해골 화살) */
+/** 점이 플레이어 몸(상자) 안인지 확인한다. (해골 화살) */
 function isInsidePlayerBody(point) {
-  const half = CONFIG.PLAYER_WIDTH / 2 + 0.1;                        // [NEW] 몸 폭 절반 (조금 넉넉히)
-  return Math.abs(point.x - state.position.x) < half && Math.abs(point.z - state.position.z) < half // [NEW] 좌우·앞뒤가 몸 안이고
-    && point.y > state.position.y && point.y < state.position.y + CONFIG.PLAYER_HEIGHT; // [NEW] 발부터 머리까지
+  const half = CONFIG.PLAYER_WIDTH / 2 + 0.1;                        // 몸 폭 절반 (조금 넉넉히)
+  return Math.abs(point.x - state.position.x) < half && Math.abs(point.z - state.position.z) < half // 좌우·앞뒤가 몸 안이고
+    && point.y > state.position.y && point.y < state.position.y + CONFIG.PLAYER_HEIGHT; // 발부터 머리까지
 }
 
 /**
@@ -78,9 +78,9 @@ export function updateArrows(dt) {
     const arrow = arrows[i];                                         // 화살 하나
     if (arrow.stuckAt >= 0) {                                        // 이미 박힌 화살이면
       if (clock.elapsedTime - arrow.stuckAt > CONFIG.ARROW_STUCK_SECONDS) removeArrow(i); // 시간이 지나면 사라집니다.
-      else if (!arrow.owner && arrow.mesh.position.distanceTo(state.position.clone().setY(state.position.y + 0.9)) < 1.4 && addItem(ITEM_ID.arrow) === 0) { // [NEW] 내가 쏜 화살 가까이 가면
-        playEffect('pickup');                                        // [NEW] 주워서 '뽁'
-        removeArrow(i);                                              // [NEW] 사라집니다.
+      else if (!arrow.owner && arrow.mesh.position.distanceTo(state.position.clone().setY(state.position.y + 0.9)) < 1.4 && addItem(ITEM_ID.arrow) === 0) { // 내가 쏜 화살 가까이 가면
+        playEffect('pickup');                                        // 주워서 '뽁'
+        removeArrow(i);                                              // 사라집니다.
       }
       continue;                                                      //
     }
@@ -91,16 +91,16 @@ export function updateArrows(dt) {
     for (let s = 0; s < steps; s++) {                                // 나눈 만큼
       arrow.mesh.position.add(step);                                 // 움직이고
       const point = arrow.mesh.position;                             // 지금 위치
-      const mob = findMobAt(point, arrow.owner);                     // 몬스터·동물에 맞았는지 [NEW] 쏜 해골 자신은 빼고
+      const mob = findMobAt(point, arrow.owner);                     // 몬스터·동물에 맞았는지 쏜 해골 자신은 빼고
       if (mob) {                                                     // 맞았으면
-        hitMob(mob, arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity)); // 날아온 쪽 반대로 밀려나게 피해를 줍니다. [NEW]
+        hitMob(mob, arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity)); // 날아온 쪽 반대로 밀려나게 피해를 줍니다.
         removeArrow(i);                                              // 화살은 사라집니다.
         break;                                                       //
       }
-      if (arrow.owner && isInsidePlayerBody(point)) {                // [NEW] 해골 화살이 나에게 맞았으면
-        damagePlayer(arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity), `${arrow.owner.type.name}의 화살에 쓰러졌어요`); // [NEW] 다칩니다.
-        removeArrow(i);                                              // [NEW] 화살은 사라집니다.
-        break;                                                       // [NEW] 더 볼 필요 없이 멈춥니다.
+      if (arrow.owner && isInsidePlayerBody(point)) {                // 해골 화살이 나에게 맞았으면
+        damagePlayer(arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity), `${arrow.owner.type.name}의 화살에 쓰러졌어요`); // 다칩니다.
+        removeArrow(i);                                              // 화살은 사라집니다.
+        break;                                                       // 더 볼 필요 없이 멈춥니다.
       }
       if (isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z)))) { // 블록에 맞았으면
         arrow.stuckAt = clock.elapsedTime;                           // 박힌 시각을 기억하고 멈춥니다.

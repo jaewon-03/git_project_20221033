@@ -48,6 +48,12 @@ const geometryCache = new Map();                                           // �
 let shownItemId = undefined;                                               // 지금 손에 든 번호 (바뀌면 꺼냈다 넣는 효과)
 let swingTime = 1;                                                         // 휘두르기 진행 (0 시작 → 1 끝)
 let equipTime = 1;                                                         // 바꿔 드는 효과 진행 (0 시작 → 1 끝)
+const smooth = { swayX: 0, swayY: 0, draw: 0, eat: 0, lastYaw: null, lastPitch: 0 }; // [NEW] 부드럽게 따라가는 값 (시야를 돌릴 때 손이 늦게 따라오는 관성·활·먹기)
+
+/** [NEW] 값을 목표 쪽으로 부드럽게 (프레임 수와 관계없이 같은 빠르기) */
+function smoothTo(value, target, speed, dt) {
+  return value + (target - value) * (1 - Math.exp(-speed * dt));           // [NEW] speed가 클수록 빨리 따라감
+}
 
 /**
  * 손을 한 번 휘두른다. (캐기·놓기·때리기)
@@ -67,14 +73,14 @@ export function getSwingAmount() {
  * 손에 든 물건 모양을 바꾼다.
  */
 function equipItem(itemId) {
-  blockMesh.visible = itemId !== null && !isItem(itemId);                  // 블록이면 블록 모양 [NEW] isItem: 재료·음식도 픽셀 입체
-  toolMesh.visible = itemId !== null && isItem(itemId);                    // 무기·도구면 픽셀 입체 [NEW]
+  blockMesh.visible = itemId !== null && !isItem(itemId);                  // 블록이면 블록 모양 isItem: 재료·음식도 픽셀 입체
+  toolMesh.visible = itemId !== null && isItem(itemId);                    // 무기·도구면 픽셀 입체
   if (blockMesh.visible) {                                                 // 블록이면
     if (!geometryCache.has(itemId)) geometryCache.set(itemId, buildBlockGeometry(itemId)); // 처음 보는 블록이면 모양을 만들고
     blockMesh.geometry = geometryCache.get(itemId);                        // 그 모양을 씁니다.
   }
   if (toolMesh.visible) {                                                  // 무기·도구면
-    const pose = TOOL_POSES[ITEM_TYPES[itemId].kind] || TOOL_POSES.sword;  // 쥐는 자세 [NEW] 도끼·삽·재료·음식은 검과 같은 자세
+    const pose = TOOL_POSES[ITEM_TYPES[itemId].kind] || TOOL_POSES.sword;  // 쥐는 자세 도끼·삽·재료·음식은 검과 같은 자세
     toolMesh.geometry = buildItemGeometry(itemId);                         // 모양 (items.js가 한 번만 만듦)
     toolMesh.position.fromArray(pose.position);                            // 위치
     toolMesh.rotation.fromArray(pose.rotation);                            // 회전
@@ -93,20 +99,31 @@ export function updateHand(dt) {
     equipItem(itemId);                                                     // 모양을 바꿉니다.
   }
   swingTime = Math.min(1, swingTime + dt / 0.28);                          // 휘두르기는 0.28초
-  equipTime = Math.min(1, equipTime + dt / 0.2);                           // 바꿔 들기는 0.2초
+  equipTime = Math.min(1, equipTime + dt / 0.22);                          // 바꿔 들기는 0.22초
   const swing = getSwingAmount();                                          // 0 → 1 → 0으로 갔다 오는 값
-  const draw = state.bowCharge;                                            // 활을 당긴 정도 (0~1)
-  const eat = state.isEating ? Math.min(1, state.eatProgress * 5) : 0;     // [NEW] 먹는 중이면 입 쪽으로 가져오는 정도 (0~1)
-  const chew = state.isEating ? Math.sin(state.eatProgress * 40) * 0.03 : 0; // [NEW] 씹을 때 들썩임
+  const swingFast = Math.sin(Math.sqrt(swingTime) * Math.PI);              // [NEW] 처음에 빨리 나갔다 천천히 돌아오는 값 (휘두르는 손맛)
+  const equipEase = 1 - (1 - equipTime) ** 3;                              // [NEW] 바꿔 들 때 빨리 올라오다 끝에서 천천히 멈춤
+  if (smooth.lastYaw === null) smooth.lastYaw = state.yaw;                 // [NEW] 처음 한 번은 지금 각도로
+  const yawSpeed = Math.atan2(Math.sin(state.yaw - smooth.lastYaw), Math.cos(state.yaw - smooth.lastYaw)) / Math.max(dt, 0.001); // [NEW] 시야를 좌우로 돌리는 빠르기
+  const pitchSpeed = (state.pitch - smooth.lastPitch) / Math.max(dt, 0.001); // [NEW] 위아래로 돌리는 빠르기
+  smooth.lastYaw = state.yaw;                                              // [NEW] 이번 각도 기억
+  smooth.lastPitch = state.pitch;                                          // [NEW] (위아래도)
+  smooth.swayX = smoothTo(smooth.swayX, Math.max(-0.08, Math.min(0.08, yawSpeed * 0.012)), 10, dt); // [NEW] 돌리는 반대쪽으로 손이 살짝 남았다 따라옴
+  smooth.swayY = smoothTo(smooth.swayY, Math.max(-0.06, Math.min(0.06, -pitchSpeed * 0.01)), 10, dt); // [NEW] 위아래도
+  smooth.draw = smoothTo(smooth.draw, state.bowCharge, 16, dt);            // [NEW] 활 당기기 자세 (놓을 때 툭 사라지지 않게)
+  smooth.eat = smoothTo(smooth.eat, state.isEating ? Math.min(1, state.eatProgress * 5) : 0, 12, dt); // [NEW] 먹기 자세
+  const draw = smooth.draw;                                                // 활을 당긴 정도 (0~1) [NEW] 부드럽게
+  const eat = smooth.eat;                                                  // 먹는 중이면 입 쪽으로 가져오는 정도 (0~1) [NEW] 부드럽게
+  const chew = state.isEating ? Math.sin(state.eatProgress * 40) * 0.03 : 0; // 씹을 때 들썩임
   const bobX = Math.sin(state.bobPhase) * 0.035 * state.bobAmount;         // 걸을 때 좌우 흔들림
   const bobY = -Math.abs(Math.cos(state.bobPhase)) * 0.04 * state.bobAmount; // 걸을 때 위아래 흔들림
   const halfWidth = Math.tan(THREE.MathUtils.degToRad(handCamera.fov / 2)) * -REST_POSITION.z * handCamera.aspect; // 손 깊이에서 화면 가로 절반 길이
   holder.position.copy(REST_POSITION);                                     // 쉬는 자리에서
   holder.position.x = Math.min(REST_POSITION.x, halfWidth * 0.6);          // 좁은 화면에서도 손이 화면 밖으로 나가지 않게
-  holder.position.x += bobX - swing * 0.18 - (draw + eat * 0.8) * holder.position.x * 0.7; // 흔들림 + 휘두를 때 안쪽으로 활을 당기면 가운데로 [NEW] 먹을 때도
-  holder.position.y += bobY - swing * 0.12 - (1 - equipTime) * 0.5 + draw * 0.12 + eat * 0.2 + chew; // 휘두를 때 아래로, 바꿔 들 때 화면 밖에서 올라옴 활은 눈높이로 [NEW] 먹을 때 입 쪽으로
-  holder.position.z += -swing * 0.15 + draw * 0.12;                        // 휘두를 때 앞으로 활을 당기면 몸 쪽으로
-  holder.rotation.set(-swing * 0.9, swing * 0.4 + draw * 0.35, swing * 0.3); // 휘두를 때 앞으로 숙임 활을 당기면 안쪽으로 돌림
+  holder.position.x += bobX - swingFast * 0.2 - (draw + eat * 0.8) * holder.position.x * 0.7 + smooth.swayX; // 흔들림 + 휘두를 때 안쪽으로 활을 당기면 가운데로 먹을 때도 [NEW] 시야 관성
+  holder.position.y += bobY - swing * 0.14 + swingFast * 0.04 - (1 - equipEase) * 0.55 + draw * 0.12 + eat * 0.2 + chew + smooth.swayY - state.landingDip * 0.5; // 휘두를 때 아래로, 바꿔 들 때 화면 밖에서 올라옴 활은 눈높이로 먹을 때 입 쪽으로 [NEW] 관성·착지 반동
+  holder.position.z += -swingFast * 0.16 + draw * 0.12;                    // 휘두를 때 앞으로 활을 당기면 몸 쪽으로 [NEW] 빠르게 나갔다 천천히
+  holder.rotation.set(-swing * 0.9 - smooth.swayY * 2, swingFast * 0.45 + draw * 0.35 + smooth.swayX * 2, swingFast * 0.3); // 휘두를 때 앞으로 숙임 활을 당기면 안쪽으로 돌림 [NEW] 관성만큼 살짝 기울어짐
   handLight.intensity = 0.25 + skyLight.intensity;                         // 밤에는 손도 어둡게
   if (handCamera.aspect !== window.innerWidth / window.innerHeight) {      // 창 비율이 바뀌었으면
     handCamera.aspect = window.innerWidth / window.innerHeight;           // 맞추고

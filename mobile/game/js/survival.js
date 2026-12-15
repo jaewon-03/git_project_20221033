@@ -1,0 +1,243 @@
+/**
+ * survival.js
+ * 역할: [NEW] 마크 야생에 있던 생존 규칙을 모은다.
+ *       숨(물속에서 줄고 0이면 다침), 갑옷(피해를 줄이고 닳음), 경험치 구슬·레벨, 죽으면 가진 물건을 그 자리에 떨어뜨리기, Q로 버리기.
+ * 사용처: main.js(매 프레임 updateSurvival), health.js(갑옷·죽음), interaction.js(경험치·갑옷 입기), mobs.js(경험치), input.js(Q 키)
+ * PERF: 경험치 구슬은 모양·재질을 하나만 만들어 같이 쓰고, 수를 CONFIG.XP_ORB_LIMIT로 제한한다.
+ */
+
+import * as THREE from 'three'; // [NEW] Three.js 전체를 THREE라는 이름으로 불러옵니다.
+import { CONFIG } from './config.js'; // [NEW] 설정 값(config.js)에서 가져옵니다.
+import { state } from './state.js'; // [NEW] 게임 상태(state.js)에서 가져옵니다.
+import { scene } from './scene.js'; // [NEW] 3D 무대(scene.js)에서 가져옵니다.
+import { isSolid, getBlockHeight } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
+import { getBlock } from './world.js'; // [NEW] 세계 데이터(world.js)에서 가져옵니다.
+import { ITEM_TYPES, isArmor, getItemName } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { renderHotbar, getSelectedItemId } from './inventory.js'; // [NEW] 인벤토리(inventory.js)에서 가져옵니다.
+import { spawnDrop } from './drops.js'; // [NEW] 떨어진 물건(drops.js)에서 가져옵니다.
+import { hurtPlayer } from './health.js'; // [NEW] 체력(health.js)에서 가져옵니다.
+import { getLookDirection } from './view.js'; // [NEW] 시점(view.js)에서 가져옵니다. (Q로 던질 방향)
+import { scheduleSave } from './storage.js'; // [NEW] 저장(storage.js)에서 가져옵니다.
+import { playEffect } from './audio.js'; // [NEW] 소리(audio.js)에서 가져옵니다.
+import { showMessage, armorChip, armorText, airChip, airBubbles, xpBar, xpFill, xpLevel } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
+
+// ===== 갑옷 =====
+
+/** [NEW] 입은 갑옷이 막아 주는 점수 합 (가죽 7 · 철 15 · 다이아몬드 20) */
+export function getArmorPoints() {
+  return state.armor.reduce((sum, piece) => sum + (piece ? ITEM_TYPES[piece.id].armor : 0), 0); // [NEW] 칸마다 더함
+}
+
+/**
+ * [NEW] 몬스터·화살에게 맞을 때 갑옷만큼 피해를 줄이고, 입은 갑옷을 하나씩 닳게 한다.
+ * @param {number} amount - 원래 피해
+ * @returns {number} 줄어든 피해 (1 이상)
+ */
+export function applyArmor(amount) {
+  const points = getArmorPoints();                              // [NEW] 갑옷 점수
+  if (points === 0) return amount;                              // [NEW] 안 입었으면 그대로
+  state.armor.forEach((piece, slot) => {                        // [NEW] 입은 갑옷마다
+    if (!piece) return;                                         // [NEW] 빈 칸은 건너뜀
+    piece.durability -= 1;                                      // [NEW] 조금 닳고
+    if (piece.durability > 0) return;                           // [NEW] 아직 남았으면 끝
+    state.armor[slot] = null;                                   // [NEW] 다 닳으면 부서져 사라짐
+    playEffect('toolBreak');                                    // [NEW] 쨍그랑
+    showMessage(`${getItemName(piece.id)}이(가) 부서졌어요`);     // [NEW] 알림
+  });
+  const reduction = Math.min(0.8, points * CONFIG.ARMOR_REDUCTION); // [NEW] 줄이는 비율 (최대 80%)
+  return Math.max(1, Math.round(amount * (1 - reduction)));     // [NEW] 줄어든 피해 (적어도 1)
+}
+
+/**
+ * [NEW] 든 갑옷을 맞는 부위에 입는다. 이미 입은 것이 있으면 서로 바꾼다. (우클릭)
+ * @returns {boolean} 입었으면 true
+ */
+export function equipSelectedArmor() {
+  const itemId = getSelectedItemId();                           // [NEW] 든 물건
+  if (itemId === null || !isArmor(itemId)) return false;        // [NEW] 갑옷이 아니면 끝
+  const slot = ITEM_TYPES[itemId].armorSlot;                    // [NEW] 입는 부위
+  const held = state.slots[state.selectedSlot];                 // [NEW] 손에 든 칸
+  [state.armor[slot], state.slots[state.selectedSlot]] = [held, state.armor[slot]]; // [NEW] 입고, 벗은 것은 손으로
+  playEffect('armorEquip');                                     // [NEW] 철컥
+  showMessage(`${getItemName(itemId)}을(를) 입었어요 · 🛡️ ${getArmorPoints()}`); // [NEW] 알림
+  renderHotbar();                                               // [NEW] 아래 칸 다시 그림
+  scheduleSave();                                               // [NEW] 저장 예약
+  return true;                                                  // [NEW] 입었음
+}
+
+// ===== 숨 (물속) =====
+
+/**
+ * [NEW] 머리가 물에 잠기면 숨이 줄고, 다 떨어지면 1초마다 다친다. 물 밖에서는 금방 다시 찬다.
+ * @param {number} dt - 흐른 시간(초)
+ */
+function updateAir(dt) {
+  const before = Math.ceil(state.air);                          // [NEW] 줄기 전 방울 수
+  if (!state.isHeadInWater) {                                   // [NEW] 물 밖이면
+    state.air = Math.min(CONFIG.MAX_AIR, state.air + CONFIG.AIR_REFILL_SPEED * dt); // [NEW] 숨이 다시 차고
+    state.airTimer = 0;                                         // [NEW] 숨 막힘 타이머를 처음으로
+    return;                                                     // [NEW] 끝
+  }
+  state.air = Math.max(0, state.air - dt / CONFIG.AIR_LOSS_SECONDS); // [NEW] 물속이면 숨이 줄고
+  if (Math.ceil(state.air) < before) playEffect('bubble');      // [NEW] 방울이 하나 줄 때마다 뽀글
+  if (state.air > 0) return;                                    // [NEW] 아직 남았으면 끝
+  state.airTimer += dt;                                         // [NEW] 숨이 막힌 시간
+  if (state.airTimer < 1) return;                               // [NEW] 1초마다
+  state.airTimer = 0;                                           // [NEW] 다시 세고
+  hurtPlayer(CONFIG.DROWN_DAMAGE, null, '물에 빠져 숨이 막혔어요'); // [NEW] 다칩니다.
+}
+
+// ===== 경험치 =====
+
+/** [NEW] 그 레벨에서 다음 레벨까지 필요한 경험치 (레벨이 오를수록 많이) */
+function getXpForNextLevel(level) {
+  return level < 16 ? 2 * level + 7 : 5 * level - 38;           // [NEW] 처음엔 7, 그 뒤 조금씩 늘어남
+}
+
+/** [NEW] 모은 경험치로 레벨과 다음 레벨까지의 비율을 계산한다. */
+export function getLevelInfo(totalXp = state.xp) {
+  let level = 0;                                                // [NEW] 0레벨부터
+  let rest = totalXp;                                           // [NEW] 남은 경험치
+  while (rest >= getXpForNextLevel(level)) { rest -= getXpForNextLevel(level); level += 1; } // [NEW] 레벨마다 필요한 만큼 빼며 올림
+  return { level, progress: rest / getXpForNextLevel(level) };  // [NEW] 레벨과 막대 비율(0~1)
+}
+
+/** [NEW] 경험치를 더하고, 레벨이 오르면 소리와 알림 */
+export function addXp(amount) {
+  const beforeLevel = getLevelInfo().level;                     // [NEW] 더하기 전 레벨
+  state.xp += amount;                                           // [NEW] 더하고
+  if (getLevelInfo().level > beforeLevel) { playEffect('levelUp'); showMessage(`레벨 업! ${getLevelInfo().level}레벨`); } // [NEW] 레벨이 오르면
+  scheduleSave();                                               // [NEW] 저장 예약
+}
+
+const orbs = [];                                                // [NEW] 세계에 떠 있는 경험치 구슬 목록
+const orbGeometry = new THREE.IcosahedronGeometry(0.11, 0);     // [NEW] 작은 각진 구슬 모양 (모두 같이 씀)
+const orbMaterial = new THREE.MeshBasicMaterial({ color: 0xc8ff5a }); // [NEW] 밝은 연두색 (빛을 받지 않아 어두운 곳에서도 보임)
+
+/**
+ * [NEW] 경험치 구슬을 뿌린다. 값이 크면 여러 개로 나눈다.
+ * @param {number} amount - 경험치 합
+ */
+export function spawnXpOrbs(amount, x, y, z) {
+  let left = amount;                                            // [NEW] 남은 경험치
+  while (left > 0) {                                            // [NEW] 다 뿌릴 때까지
+    const value = Math.min(left, left > 10 ? 5 : left > 3 ? 3 : 1); // [NEW] 구슬 하나 값 (많으면 큰 구슬)
+    left -= value;                                              // [NEW] 그만큼 빼고
+    if (orbs.length >= CONFIG.XP_ORB_LIMIT) { addXp(value); continue; } // [NEW] 구슬이 너무 많으면 바로 넣어 줌 (PERF)
+    const mesh = new THREE.Mesh(orbGeometry, orbMaterial);      // [NEW] 구슬 하나
+    mesh.scale.setScalar(0.8 + value * 0.12);                   // [NEW] 값이 크면 조금 크게
+    mesh.position.set(x, y, z);                                 // [NEW] 나온 곳
+    scene.add(mesh);                                            // [NEW] 무대에 넣음
+    const angle = Math.random() * Math.PI * 2;                  // [NEW] 아무 방향으로 튐
+    orbs.push({ mesh, value, age: 0, velocity: new THREE.Vector3(Math.cos(angle) * 1.4, 3 + Math.random() * 2, Math.sin(angle) * 1.4) }); // [NEW] 목록에 넣음
+  }
+}
+
+/** [NEW] 목록의 index번 구슬을 지운다. (모양·재질은 같이 쓰므로 무대에서만 뺌) */
+function removeOrb(index) {
+  scene.remove(orbs[index].mesh);                               // [NEW] 무대에서 빼고
+  orbs.splice(index, 1);                                        // [NEW] 목록에서 지움
+}
+
+/**
+ * [NEW] 구슬을 움직이고, 가까우면 끌려와서 경험치가 된다. (매 프레임)
+ * @param {number} dt - 흐른 시간(초)
+ */
+function updateOrbs(dt) {
+  for (let i = orbs.length - 1; i >= 0; i--) {                  // [NEW] 뒤에서부터 (지우면서 돌아도 안전)
+    const orb = orbs[i];                                        // [NEW] 구슬 하나
+    const position = orb.mesh.position;                         // [NEW] 지금 위치
+    orb.age += dt;                                              // [NEW] 나이
+    if (orb.age > CONFIG.DROP_LIFETIME) { removeOrb(i); continue; } // [NEW] 오래되면 사라짐
+    const dx = state.position.x - position.x;                   // [NEW] 플레이어까지 x 거리
+    const dy = state.position.y + 0.8 - position.y;             // [NEW] 플레이어 허리까지 높이 차이
+    const dz = state.position.z - position.z;                   // [NEW] 플레이어까지 z 거리
+    const distance = Math.hypot(dx, dy, dz);                    // [NEW] 거리
+    if (orb.age > 0.4 && distance < CONFIG.XP_ORB_MAGNET && !state.isGameOver) { // [NEW] 조금 지난 뒤 가까우면
+      const pull = (1 - distance / CONFIG.XP_ORB_MAGNET) * 14 + 2; // [NEW] 가까울수록 세게 끌림
+      orb.velocity.set(dx / distance * pull, dy / distance * pull, dz / distance * pull); // [NEW] 플레이어 쪽으로
+      if (distance < 0.6) { addXp(orb.value); playEffect('xp'); removeOrb(i); continue; } // [NEW] 닿으면 경험치
+    } else {                                                    // [NEW] 멀면 혼자 떨어짐
+      orb.velocity.y -= CONFIG.GRAVITY * 0.6 * dt;              // [NEW] 가볍게 떨어지고
+      orb.velocity.x *= Math.max(0, 1 - dt * 2);                // [NEW] 옆으로 튀는 힘은 줄어듦
+      orb.velocity.z *= Math.max(0, 1 - dt * 2);                // [NEW] (앞뒤도)
+    }
+    position.addScaledVector(orb.velocity, dt);                 // [NEW] 움직이고
+    const blockId = getBlock(Math.floor(position.x), Math.floor(position.y - 0.1), Math.floor(position.z)); // [NEW] 아래 칸
+    const floorY = Math.floor(position.y - 0.1) + getBlockHeight(blockId); // [NEW] 그 칸 윗면
+    if (isSolid(blockId) && position.y - 0.1 < floorY) { position.y = floorY + 0.1; orb.velocity.y = Math.abs(orb.velocity.y) * 0.3; } // [NEW] 바닥에서 살짝 튐
+    orb.mesh.rotation.y += dt * 3;                              // [NEW] 빙글빙글
+    orb.mesh.material.color.setHSL(0.22 + Math.sin(orb.age * 6) * 0.04, 1, 0.6); // [NEW] 색이 살짝 반짝임 (모두 같은 재질이라 같이 반짝임)
+    if (position.y < CONFIG.FALL_LIMIT_Y) removeOrb(i);         // [NEW] 세계 밖이면 지움
+  }
+}
+
+// ===== 버리기·죽음 =====
+
+/** [NEW] 든 물건 하나를 바라보는 쪽으로 던진다. (Q 키) */
+export function dropSelectedItem() {
+  const item = state.slots[state.selectedSlot];                 // [NEW] 든 칸
+  if (!item || state.isGameOver) return;                        // [NEW] 빈 손이면 끝
+  const direction = getLookDirection();                         // [NEW] 바라보는 방향
+  const velocity = direction.multiplyScalar(CONFIG.THROW_SPEED).add(new THREE.Vector3(0, 1.5, 0)); // [NEW] 앞으로 살짝 위로
+  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 눈높이 조금 아래에서 던짐
+  item.count -= 1;                                              // [NEW] 하나 줄이고
+  if (item.count <= 0) state.slots[state.selectedSlot] = null;  // [NEW] 다 버리면 빈 칸
+  playEffect('swing');                                          // [NEW] 슉
+  renderHotbar();                                               // [NEW] 아래 칸 다시 그림
+  scheduleSave();                                               // [NEW] 저장 예약
+}
+
+/** [NEW] 죽으면 가방·갑옷의 물건을 모두 그 자리에 흩뿌리고, 경험치도 일부만 구슬로 떨어뜨린다. */
+export function dropEverythingOnDeath() {
+  const { x, y, z } = state.position;                           // [NEW] 쓰러진 곳
+  if (y < CONFIG.FALL_LIMIT_Y + 2) return;                      // [NEW] 세계 밖으로 떨어졌으면 아무것도 남지 않음 (그래도 아래에서 가방은 비움)
+  [...state.slots, ...state.armor].forEach((item) => {          // [NEW] 가방과 갑옷의 모든 물건
+    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 그 자리에 흩뿌림
+  });
+  spawnXpOrbs(Math.min(100, getLevelInfo().level * 7), x, y + 0.8, z); // [NEW] 경험치는 레벨 × 7만큼만 남김 (최대 100)
+}
+
+/** [NEW] 다시 시작할 때: 가방·갑옷·경험치를 비운다. (떨어뜨린 물건은 쓰러진 자리에 있음) */
+export function clearInventoryAfterDeath() {
+  state.slots = state.slots.map(() => null);                    // [NEW] 가방을 비우고
+  state.armor = [null, null, null, null];                       // [NEW] 갑옷도 벗고
+  state.xp = 0;                                                 // [NEW] 경험치도 처음으로
+  state.air = CONFIG.MAX_AIR;                                   // [NEW] 숨도 가득
+  renderHotbar();                                               // [NEW] 아래 칸 다시 그림
+  scheduleSave();                                               // [NEW] 저장 예약
+}
+
+// ===== 화면 표시 =====
+
+let lastHud = '';                                               // [NEW] 마지막으로 그린 표시 (바뀔 때만 다시 그리려고, PERF)
+
+/** [NEW] 갑옷 점수·숨 방울·경험치 막대를 지금 값에 맞춘다. */
+function updateSurvivalHud() {
+  const points = getArmorPoints();                              // [NEW] 갑옷 점수
+  const bubbles = Math.ceil(state.air);                         // [NEW] 남은 숨 방울
+  const { level, progress } = getLevelInfo();                   // [NEW] 레벨과 막대 비율
+  const key = `${points}|${bubbles}|${state.isHeadInWater}|${level}|${progress.toFixed(3)}`; // [NEW] 지금 표시 내용
+  if (key === lastHud) return;                                  // [NEW] 바뀐 게 없으면 끝 (PERF: 화면 요소를 매 프레임 건드리지 않음)
+  lastHud = key;                                                // [NEW] 기억
+  armorChip.classList.toggle('is-hidden', points === 0);        // [NEW] 갑옷을 입었을 때만 보임
+  armorText.textContent = String(points);                       // [NEW] 점수
+  armorChip.setAttribute('aria-valuenow', String(points));      // [NEW] 화면 읽기 프로그램에도
+  const showAir = state.isHeadInWater || bubbles < CONFIG.MAX_AIR; // [NEW] 물속이거나 숨이 덜 찼을 때만
+  airChip.classList.toggle('is-hidden', !showAir);              // [NEW] 숨 표시
+  airBubbles.textContent = '●'.repeat(bubbles) + '○'.repeat(CONFIG.MAX_AIR - bubbles); // [NEW] 남은 방울 ● / 빈 방울 ○
+  airChip.setAttribute('aria-valuenow', String(bubbles));       // [NEW] 화면 읽기 프로그램에도
+  xpFill.style.width = `${progress * 100}%`;                    // [NEW] 경험치 막대
+  xpLevel.textContent = level > 0 ? String(level) : '';         // [NEW] 레벨 숫자 (0이면 숨김)
+  xpBar.setAttribute('aria-valuenow', String(Math.round(progress * 100))); // [NEW] 화면 읽기 프로그램에도
+}
+
+/**
+ * [NEW] 생존 규칙을 한 프레임 진행한다. (매 프레임, main.js)
+ * @param {number} dt - 흐른 시간(초)
+ */
+export function updateSurvival(dt) {
+  if (state.isPlaying && !state.isGameOver) updateAir(dt);      // [NEW] 게임 중일 때만 숨이 줄고
+  if (state.isPlaying) updateOrbs(dt);                          // [NEW] 구슬이 움직임
+  updateSurvivalHud();                                          // [NEW] 표시는 늘 맞춤
+}

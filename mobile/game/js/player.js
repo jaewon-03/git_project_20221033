@@ -7,7 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, isClimbable } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight, isUnderTree } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { getBlock, findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { moveBodyWithPhysics, isBodyBlocked, isPointInWater } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
@@ -75,6 +75,13 @@ function checkFallDamage() {
   if (extra > 0 && !state.isInWater) hurtPlayer(Math.ceil(extra * CONFIG.FALL_DAMAGE_PER_BLOCK), null, '높은 곳에서 떨어졌어요'); // 넘은 만큼 다칩니다.
 }
 
+/** [NEW] 몸(발·허리 높이)이 사다리 칸에 들어가 있는지 */
+function isTouchingLadder() {
+  const x = Math.floor(state.position.x);                                   // [NEW] 서 있는 칸 x
+  const z = Math.floor(state.position.z);                                   // [NEW] 서 있는 칸 z
+  return isClimbable(getBlock(x, Math.floor(state.position.y), z)) || isClimbable(getBlock(x, Math.floor(state.position.y + 0.9), z)); // [NEW] 발이나 허리가 사다리면
+}
+
 /**
  * 플레이어 위치를 갱신한다. (이동·점프·수영·중력·충돌)
  * @param {number} dt - 지난 프레임부터 흐른 시간(초)
@@ -85,18 +92,27 @@ export function updatePlayer(dt) {
   if (isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) state.position.y = Math.floor(state.position.y) + 1; // 블록 안에 끼었으면(나무 속에서 시작 등) 위로 빼 줍니다.
   const isForward = state.pressedKeys.has('KeyW');         // 앞으로 가는 중인지
   if (!isForward) state.isDoubleTapSprint = false;         // W를 떼면 두 번 누름 달리기는 끝
-  state.isSprinting = isForward && state.hunger > 6 && (state.isDoubleTapSprint || state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight')); // Shift 또는 W 두 번 [NEW] 배가 많이 고프면 못 달림
+  state.isSprinting = isForward && state.hunger > 6 && (state.isDoubleTapSprint || state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight')); // Shift 또는 W 두 번 배가 많이 고프면 못 달림
   const wasInWater = state.isInWater;                      // 지난 프레임에 물속이었는지
   const isHeadOut = !isPointInWater(state.position, CONFIG.EYE_HEIGHT); // 머리가 물 밖인지
   if (state.pressedKeys.has('Space')) {                    // 스페이스를 누르고 있으면
     if (state.isOnGround) state.velocityY = CONFIG.JUMP_POWER; // 땅에 있을 때만 점프합니다. (공중에서는 다시 못 뜀)
     else if (state.isInWater) state.velocityY = Math.max(state.velocityY, isHeadOut ? CONFIG.JUMP_POWER * 0.9 : CONFIG.SWIM_UP_SPEED); // 물속이면 떠오르고, 수면이면 뛰어올라 물가로 나갈 수 있습니다.
   }
+  state.isOnLadder = isTouchingLadder();                   // [NEW] 사다리에 붙어 있는지
+  if (state.isOnLadder) {                                  // [NEW] 사다리면
+    const isSneaking = state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight'); // [NEW] Shift면 그 자리에 매달림
+    if (state.pressedKeys.has('KeyW') || state.pressedKeys.has('Space')) state.velocityY = CONFIG.LADDER_CLIMB_SPEED; // [NEW] W·Space로 오르고
+    else if (isSneaking) state.velocityY = 0;              // [NEW] Shift면 멈춰 있고
+    else state.velocityY = Math.max(state.velocityY - CONFIG.GRAVITY * dt, -CONFIG.LADDER_SLIDE_SPEED); // [NEW] 아니면 천천히 미끄러져 내려옴 (사다리에서는 중력이 꺼져 있어 여기서 조금씩 더함)
+    state.fallStartY = state.position.y;                   // [NEW] 사다리에서는 낙하 피해가 쌓이지 않음
+    state.isSprinting = false;                             // [NEW] 사다리에서는 달리지 않음
+  }
   let speed = CONFIG.PLAYER_SPEED;                         // 기본 속도
   if (state.isSprinting) speed *= CONFIG.SPRINT_MULTIPLIER; // 달리면 빠르고
   if (state.isInWater) speed *= CONFIG.SWIM_SPEED_MULTIPLIER; // 물속이면 느립니다.
   const move = getMoveDirection().multiplyScalar(speed * dt); // 속도 × 시간 = 이번 프레임 수평 이동 거리입니다.
-  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, isInWater: state.isInWater, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 물리 계산용 몸 정보입니다.
+  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, isInWater: state.isInWater, isOnLadder: state.isOnLadder, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 물리 계산용 몸 정보입니다. [NEW] 사다리면 중력 없음
   const wasOnGround = state.isOnGround;                    // 지난 프레임에 땅에 있었는지
   const fallSpeed = state.velocityY;                       // 물에 닿기 직전 속도 (풍덩 소리 크기)
   moveBodyWithPhysics(body, move, dt);                     // 중력과 충돌을 적용해 움직입니다.
@@ -107,6 +123,7 @@ export function updatePlayer(dt) {
   if (state.isInWater && !wasInWater && fallSpeed < -4) playEffect('splash', Math.min(1, -fallSpeed / 15)); // 세게 떨어져 물에 들어가면 풍덩
   if (state.isOnGround || state.isInWater) {               // 땅에 있거나 물속이면
     if (state.isOnGround && !wasOnGround) checkFallDamage(); // 막 내려앉았으면 낙하 피해를 확인하고
+    if (state.isOnGround && !wasOnGround && fallSpeed < -3) state.landingDip = Math.min(0.22, -fallSpeed * 0.011); // [NEW] 세게 내려앉을수록 화면이 살짝 내려앉음 (view.js가 되돌림)
     state.fallStartY = state.position.y;                   // 떨어지기 시작하는 높이를 지금으로 맞춥니다.
   } else {                                                 // 공중이면
     state.fallStartY = Math.max(state.fallStartY, state.position.y); // 가장 높았던 곳을 기억합니다.

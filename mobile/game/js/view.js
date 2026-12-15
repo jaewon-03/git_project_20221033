@@ -66,11 +66,14 @@ function findClearDistance(direction) {
  */
 export function updateCamera(dt = 0) {
   getEyePosition(eye);                                                // 눈 위치
+  state.landingDip *= Math.exp(-dt * 9);                              // [NEW] 착지할 때 내려앉은 화면이 부드럽게 돌아옴
+  state.hurtTilt *= Math.exp(-dt * 7);                                // [NEW] 맞아서 기운 화면도 부드럽게 돌아옴
+  eye.y -= state.landingDip;                                          // [NEW] 착지 반동만큼 눈이 살짝 내려감 (3인칭도)
   if (state.viewMode === 0) {                                         // 1인칭이면
     const bob = Math.abs(Math.cos(state.bobPhase)) * CONFIG.HEAD_BOB * state.bobAmount; // 걸음마다 위아래로 살짝
     const sway = Math.sin(state.bobPhase) * CONFIG.HEAD_BOB * 0.5 * state.bobAmount;    // 좌우로 살짝
     camera.position.set(eye.x + Math.cos(state.yaw) * sway, eye.y + bob, eye.z - Math.sin(state.yaw) * sway); // 눈 위치 + 흔들림
-    camera.rotation.set(state.pitch, state.yaw, 0);                   // 위아래(x축), 좌우(y축) 회전을 적용합니다.
+    camera.rotation.set(state.pitch, state.yaw, state.hurtTilt * 0.12 + Math.sin(state.bobPhase) * 0.006 * state.bobAmount, 'YXZ'); // 위아래(x축), 좌우(y축) 회전을 적용합니다. [NEW] 맞으면 살짝 기울고, 걸을 때 아주 조금 좌우로 기욺
   } else {                                                            // 3인칭이면
     const look = getLookDirection();                                  // 바라보는 방향
     const behind = state.viewMode === 1;                              // 뒤에서 보는지
