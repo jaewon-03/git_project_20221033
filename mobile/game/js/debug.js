@@ -10,8 +10,9 @@ import { renderer } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니
 import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { chunks, changedBlocks, getBlock, toChunkCoords } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { formatTimeOfDay } from './sky.js'; // 낮과 밤(sky.js)에서 가져옵니다.
-import { zombies } from './zombies.js'; // 좀비(zombies.js)에서 가져옵니다.
-import { arrows } from './arrows.js'; // [NEW] 화살(arrows.js)에서 가져옵니다.
+import { mobs } from './mobs.js'; // [NEW] 몬스터·동물(mobs.js)에서 가져옵니다.
+import { drops } from './drops.js'; // [NEW] 떨어진 물건(drops.js)에서 가져옵니다.
+import { arrows } from './arrows.js'; // 화살(arrows.js)에서 가져옵니다.
 
 const DIRECTIONS = ['북(-Z)', '서(-X)', '남(+Z)', '동(+X)']; // 바라보는 방향 이름 (yaw 0이 -z 방향)
 let frameCount = 0;     // 이번 0.5초 동안 그린 프레임 수
@@ -48,9 +49,10 @@ export function updateDebug(dt) {
     `Voxel World · ${fps} FPS`,                               //
     `위치 X ${x.toFixed(2)} / Y ${y.toFixed(2)} / Z ${z.toFixed(2)}`, //
     `청크 ${chunk.cx}, ${chunk.cz} · 불러온 청크 ${chunks.size}개`,     //
-    `바라보는 방향 ${facing} · ${['1인칭', '3인칭(뒤)', '3인칭(앞)'][state.viewMode]}`, // [NEW] 지금 시점도
+    `바라보는 방향 ${facing} · ${['1인칭', '3인칭(뒤)', '3인칭(앞)'][state.viewMode]}`, // 지금 시점도
     `발밑 ${below} · 조준 ${target}`,                          //
     `시각 ${formatTimeOfDay(state.timeOfDay)} · 바꾼 블록 ${changedBlocks.size}개`, //
-    `좀비 ${zombies.filter((zombie) => zombie.group.visible).length}마리 · 화살 ${arrows.length}개 · 삼각형 ${info.triangles.toLocaleString()}개`, // [NEW] 화살 수도
+    `몬스터 ${mobs.filter((mob) => mob.type.hostile).length} · 동물 ${mobs.filter((mob) => !mob.type.hostile).length} · 떨어진 물건 ${drops.length} · 화살 ${arrows.length}`, // [NEW] 몹·물건 수
+    `날씨 ${{ clear: '맑음', rain: '비', thunder: '천둥번개' }[state.weather]} (${Math.round(state.weatherTimer)}초 뒤 바뀜) · 배고픔 ${Math.ceil(state.hunger)} · 삼각형 ${info.triangles.toLocaleString()}개`, // [NEW] 날씨·배고픔
   ].join('\n');                                               // 줄바꿈으로 잇습니다.
 }

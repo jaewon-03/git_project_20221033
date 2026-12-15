@@ -13,8 +13,8 @@ export const CONFIG = {
   MOUSE_SENSITIVITY: 0.0022, // 마우스 1픽셀당 돌아가는 각도(라디안). 크면 시야가 빨리 돈다
   EYE_HEIGHT: 1.6,          // 발바닥에서 눈까지 높이(블록). 사람 키 1.8블록 기준
   FOV: 75,                  // 기본 시야각(도)
-  BOW_ZOOM_FOV: 62,         // [NEW] 활을 끝까지 당겼을 때 시야각(도). 좁아지면 멀리 조준하기 쉽다
-  THIRD_PERSON_DISTANCE: 4, // [NEW] 3인칭일 때 카메라가 캐릭터에서 떨어진 거리(블록). 벽에 막히면 더 가까이 온다
+  BOW_ZOOM_FOV: 62,         // 활을 끝까지 당겼을 때 시야각(도). 좁아지면 멀리 조준하기 쉽다
+  THIRD_PERSON_DISTANCE: 4, // 3인칭일 때 카메라가 캐릭터에서 떨어진 거리(블록). 벽에 막히면 더 가까이 온다
   SPRINT_FOV: 84,           // 달릴 때 시야각(도). 넓어지면 빨라진 느낌이 난다
   HEAD_BOB: 0.055,          // 걸을 때 화면이 위아래로 흔들리는 크기(블록)
   STEP_DISTANCE: 1.7,       // 이만큼(블록) 걸을 때마다 발소리가 난다
@@ -81,7 +81,17 @@ export const CONFIG = {
   HOTBAR_SIZE: 9,           // 아래 칸 수 (숫자키 1~9)
   STACK_SIZE: 64,           // 한 칸에 담을 수 있는 최대 개수
   START_ITEMS: [['grass', 16], ['wood', 16], ['stone', 32], ['brick', 32], ['planks', 32], ['glass', 16]], // 처음 가진 블록 (1~4번은 잔디·나무·돌·벽돌)
-  START_TOOLS: ['stoneSword', 'bow', 'stonePickaxe'], // [NEW] 처음 가진 무기·도구 (7~9번 칸: 돌 검·활·돌 곡괭이)
+  START_TOOLS: ['stoneSword', 'bow', 'stonePickaxe'], // 처음 가진 무기·도구 (7~9번 칸: 돌 검·활·돌 곡괭이)
+  START_EXTRAS: [['arrow', 24], ['torch', 8], ['apple', 3]], // [NEW] 처음 가진 화살·횃불·사과 (가방 칸에 들어감)
+  INVENTORY_SIZE: 36,       // [NEW] 전체 칸 수 (아래 9칸 + 가방 27칸). E 키로 가방을 연다
+  STATION_DISTANCE: 4,      // [NEW] 작업대·화로가 이 거리(블록) 안에 있어야 그 제작법을 쓸 수 있다
+  DROP_PICKUP_DISTANCE: 1.6, // [NEW] 떨어진 물건이 이 거리(블록) 안이면 주워진다
+  DROP_MAGNET_DISTANCE: 3,  // [NEW] 이 거리 안이면 떨어진 물건이 나에게 끌려온다
+  DROP_LIFETIME: 300,       // [NEW] 떨어진 물건이 사라지기까지 시간(초)
+  DROP_LIMIT: 80,           // [NEW] 세계에 떨어져 있을 수 있는 물건 수 (넘으면 오래된 것부터 지움)
+  GRASS_CHANCE: 0.14,       // [NEW] 잔디 위에 풀이 날 확률
+  FLOWER_CHANCE: 0.09,      // [NEW] 꽃밭에서 꽃이 필 확률
+  MUSHROOM_CHANCE: 0.05,    // [NEW] 나무 그늘 아래 버섯이 날 확률
   PLACE_REPEAT_SECONDS: 0.25, // 우클릭을 꾹 누르고 있으면 이 간격(초)으로 계속 놓는다
 
   // ----- 효과 -----
@@ -92,38 +102,34 @@ export const CONFIG = {
   MESSAGE_SECONDS: 2.2,     // 화면 위쪽 안내 글이 보이는 시간(초)
   SOUND_VOLUME: 0.45,       // 효과음 전체 크기 (0~1). M 키로 끄고 켠다
 
-  // ----- [NEW] 3인칭 캐릭터 (직접 정한 색: 주황 점퍼·회색 바지·갈색 머리) -----
+  // ----- 3인칭 캐릭터 (직접 정한 색: 주황 점퍼·회색 바지·갈색 머리) -----
   AVATAR_COLORS: {
-    skin: 0xd9a27a,         // [NEW] 피부
-    hair: 0x4a2f1f,         // [NEW] 머리카락
-    jacket: 0xd9683a,       // [NEW] 주황 점퍼 (1인칭 소매도 같은 색)
-    jacketDark: 0xa84d2a,   // [NEW] 점퍼 지퍼·주머니 선
-    pants: 0x3e4250,        // [NEW] 회색 바지
-    shoes: 0x23232a,        // [NEW] 신발
+    skin: 0xd9a27a,         // 피부
+    hair: 0x4a2f1f,         // 머리카락
+    jacket: 0xd9683a,       // 주황 점퍼 (1인칭 소매도 같은 색)
+    jacketDark: 0xa84d2a,   // 점퍼 지퍼·주머니 선
+    pants: 0x3e4250,        // 회색 바지
+    shoes: 0x23232a,        // 신발
   },
 
-  // ----- 좀비 -----
-  ZOMBIE_COUNT: 5,          // 좀비 수
+  // ----- 좀비 (몬스터 공통 값 포함) ----- [NEW] 다른 몬스터·동물은 mobs.js의 MOB_TYPES
   ZOMBIE_SPEED: 1.5,        // 좀비 걷는 속도(블록/초). 플레이어(5)보다 느려서 도망칠 수 있다
-  ZOMBIE_SPAWN_MIN: 14,     // 좀비가 나타나는 가장 가까운 거리(블록). 눈앞에 갑자기 생기지 않게
-  ZOMBIE_SPAWN_MAX: 26,     // 좀비가 나타나는 가장 먼 거리(블록)
-  ZOMBIE_DESPAWN_DISTANCE: 56, // 이보다 멀어진 좀비는 플레이어 근처로 다시 나타난다 (청크가 정리되는 거리쯤)
+  MOB_DESPAWN_DISTANCE: 56, // 이보다 멀어진 몬스터·동물은 사라진다 (청크가 정리되는 거리쯤) [NEW] 좀비만이 아니라 모두
   ZOMBIE_STOP_DISTANCE: 0.7, // 플레이어와 이 거리(블록)까지 오면 더 다가오지 않는다 (0.5 → 0.7: 좀비 얼굴이 카메라를 가리지 않게, 때리는 거리 0.8보다는 짧게)
   ZOMBIE_HEALTH: 20,        // 좀비 체력
   PLAYER_ATTACK_DAMAGE: 5,  // 맨손(또는 블록을 든 손)으로 때릴 때 줄어드는 좀비 체력 (4번 때리면 쓰러짐). 무기는 items.js의 damage
-  BOW_FULL_CHARGE_SECONDS: 1, // [NEW] 활을 끝까지 당기는 데 걸리는 시간(초)
-  BOW_MIN_CHARGE: 0.15,     // [NEW] 이만큼(0~1)도 안 당기고 떼면 화살이 나가지 않는다
-  ARROW_MAX_SPEED: 34,      // [NEW] 끝까지 당겼을 때 화살 속도(블록/초)
-  ARROW_MIN_SPEED: 10,      // [NEW] 조금만 당겼을 때 화살 속도(블록/초)
-  ARROW_GRAVITY: 14,        // [NEW] 화살에 걸리는 중력(블록/초²). 멀리 쏘면 포물선으로 떨어진다
-  ARROW_MAX_DAMAGE: 12,     // [NEW] 끝까지 당긴 화살의 공격력 (좀비 체력 20 → 2발)
-  ARROW_STUCK_SECONDS: 8,   // [NEW] 블록에 박힌 화살이 남아 있는 시간(초)
-  ARROW_LIMIT: 24,          // [NEW] 세계에 동시에 있을 수 있는 화살 수 (넘으면 오래된 것부터 지움)
+  BOW_FULL_CHARGE_SECONDS: 1, // 활을 끝까지 당기는 데 걸리는 시간(초)
+  BOW_MIN_CHARGE: 0.15,     // 이만큼(0~1)도 안 당기고 떼면 화살이 나가지 않는다
+  ARROW_MAX_SPEED: 34,      // 끝까지 당겼을 때 화살 속도(블록/초)
+  ARROW_MIN_SPEED: 10,      // 조금만 당겼을 때 화살 속도(블록/초)
+  ARROW_GRAVITY: 14,        // 화살에 걸리는 중력(블록/초²). 멀리 쏘면 포물선으로 떨어진다
+  ARROW_MAX_DAMAGE: 12,     // 끝까지 당긴 화살의 공격력 (좀비 체력 20 → 2발)
+  ARROW_STUCK_SECONDS: 8,   // 블록에 박힌 화살이 남아 있는 시간(초)
+  ARROW_LIMIT: 24,          // 세계에 동시에 있을 수 있는 화살 수 (넘으면 오래된 것부터 지움)
   ATTACK_COOLDOWN: 0.35,    // 때린 뒤 다시 때릴 수 있을 때까지 시간(초)
-  ZOMBIE_KNOCKBACK_SPEED: 7, // 맞은 좀비가 밀려나는 빠르기(블록/초)
-  ZOMBIE_RESPAWN_SECONDS: 6, // 쓰러진 좀비가 다시 나타나기까지 시간(초)
-  ZOMBIE_GROAN_SECONDS: 8,  // 좀비가 평균 몇 초마다 소리를 내는지
-  ZOMBIE_HEAR_DISTANCE: 22, // 좀비 소리가 들리는 거리(블록)
+  MOB_KNOCKBACK_SPEED: 7,  // 맞은 몬스터·동물이 밀려나는 빠르기(블록/초) [NEW] 모두
+  MOB_SOUND_SECONDS: 8,    // 몬스터·동물이 평균 몇 초마다 소리를 내는지 [NEW] 모두
+  MOB_HEAR_DISTANCE: 22,   // 몬스터·동물 소리가 들리는 거리(블록) [NEW] 모두
 
   // ----- 체력 -----
   MAX_HEALTH: 100,          // 최대 체력
@@ -137,4 +143,50 @@ export const CONFIG = {
   FALL_DAMAGE_PER_BLOCK: 6, // 그 높이를 넘은 1칸마다 줄어드는 체력
   REGEN_DELAY: 6,           // 마지막으로 다친 뒤 이 시간(초)이 지나면 체력이 천천히 찬다
   REGEN_PER_SECOND: 2,      // 1초에 차는 체력
+  REGEN_MIN_HUNGER: 12,     // [NEW] 배고픔이 이 값 이상일 때만 체력이 찬다
+  REGEN_HUNGER_COST: 12,    // [NEW] 체력이 이만큼 찰 때마다 배고픔이 1 준다
+
+  // ----- [NEW] 배고픔 -----
+  MAX_HUNGER: 20,           // [NEW] 배고픔 최대값 (가득 차 있으면 배부름)
+  HUNGER_SECONDS: 30,       // [NEW] 걸을 때 이 시간(초)마다 배고픔이 1 준다 (서 있으면 2배 천천히, 달리면 3배 빨리)
+  STARVE_SECONDS: 4,        // [NEW] 배고픔이 0이면 이 시간마다 체력이 준다
+  STARVE_DAMAGE: 5,         // [NEW] 굶을 때 한 번에 줄어드는 체력
+  STARVE_MIN_HEALTH: 10,    // [NEW] 굶어서는 체력이 이 아래로 내려가지 않는다
+  EAT_SECONDS: 1.2,         // [NEW] 음식을 먹는 데 걸리는 시간(초). 우클릭을 꾹 누르고 있어야 한다
+
+  // ----- [NEW] 몬스터·동물 (모습과 이름은 직접 만든 것) -----
+  HOSTILE_CAP_NIGHT: 9,     // [NEW] 밤에 주변에 있을 수 있는 몬스터 수
+  HOSTILE_CAP_DAY: 2,       // [NEW] 낮에 있을 수 있는 몬스터 수 (거미만 낮에도 나옴)
+  ANIMAL_CAP: 8,            // [NEW] 주변에 있을 수 있는 동물 수
+  MOB_SPAWN_MIN: 18,        // [NEW] 몬스터·동물이 나타나는 가장 가까운 거리(블록)
+  MOB_SPAWN_MAX: 34,        // [NEW] 가장 먼 거리(블록)
+  MOB_SPAWN_SECONDS: 1.5,   // [NEW] 이 시간(초)마다 하나씩 나타날 수 있다
+  MOB_FOLLOW_DISTANCE: 24,  // [NEW] 몬스터가 플레이어를 알아채는 거리(블록)
+  SUN_BURN_DAMAGE: 4,       // [NEW] 햇빛을 받은 좀비·해골이 1초마다 잃는 체력
+  SKELETON_SHOOT_SECONDS: 2.4, // [NEW] 해골 궁수가 화살을 쏘는 간격(초)
+  SKELETON_ARROW_DAMAGE: 8, // [NEW] 해골 화살 공격력
+  SLEEP_SAFE_DISTANCE: 8,   // [NEW] 이 거리 안에 몬스터가 있으면 잠들 수 없다
+  WAKE_TIME: 0.26,          // [NEW] 자고 일어나는 시각 (0.25 해 뜸 바로 뒤)
+
+  // ----- [NEW] 횃불 빛 -----
+  TORCH_LIGHT_COUNT: 6,     // [NEW] 동시에 켜지는 횃불 빛 수 (가까운 횃불부터). 많으면 느려진다 (PERF)
+  TORCH_LIGHT_DISTANCE: 9,  // [NEW] 횃불 빛이 닿는 거리(블록)
+  TORCH_LIGHT_INTENSITY: 2.6, // [NEW] 횃불 빛 세기
+
+  // ----- [NEW] 날씨 -----
+  WEATHER_CLEAR_MIN: 120,   // [NEW] 맑은 날씨가 이어지는 가장 짧은 시간(초)
+  WEATHER_CLEAR_MAX: 300,   // [NEW] 가장 긴 시간(초)
+  WEATHER_RAIN_MIN: 60,     // [NEW] 비가 이어지는 가장 짧은 시간(초)
+  WEATHER_RAIN_MAX: 150,    // [NEW] 가장 긴 시간(초)
+  THUNDER_CHANCE: 0.35,     // [NEW] 비가 올 때 천둥번개가 칠 확률
+  RAIN_DROP_COUNT: 900,     // [NEW] 빗줄기 수 (PERF: 많으면 느려진다)
+  RAIN_AREA: 26,            // [NEW] 빗줄기가 내리는 범위(플레이어 둘레, 블록)
+  RAIN_SPEED: 20,           // [NEW] 빗줄기 떨어지는 빠르기(블록/초)
+  SNOW_SPEED: 2.2,          // [NEW] 눈송이 떨어지는 빠르기(블록/초)
+
+  // ----- [NEW] 배경 음악 (직접 만든 소리, 파일 없음) -----
+  MUSIC_VOLUME: 0.32,       // [NEW] 음악 크기 (0~1). B 키로 끄고 켠다
+  MUSIC_GAP_MIN: 25,        // [NEW] 곡과 곡 사이 조용한 시간 최소(초)
+  MUSIC_GAP_MAX: 60,        // [NEW] 최대(초)
+  SETTINGS_STORAGE_KEY: 'voxelWorld:settings:v1', // [NEW] 소리·음악 켜고 끈 설정을 저장할 이름
 };

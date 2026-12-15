@@ -7,7 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid, getBlockShape, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlockIndex, getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 
 // 모든 블록이 같이 쓰는 재질입니다. (꼭짓점 색 = 그늘) alphaTest: 나뭇잎·유리 그림의 투명한 픽셀은 아예 그리지 않아 구멍처럼 보입니다.
@@ -60,6 +60,45 @@ function shouldDrawFace(blockId, neighbor) {
   if (isOpaque(neighbor)) return false;                                      // 바깥이 꽉 막혀 있으면 안 보이므로 그리지 않습니다.
   if (neighbor === blockId && blockId === BLOCK_ID.glass) return false;      // 유리끼리 붙은 면은 그리지 않아 큰 창문처럼 보입니다.
   return true;                                                               // 그 밖(공기·물·나뭇잎·유리 옆)은 그립니다.
+}
+
+/**
+ * [NEW] 면에 쓸 텍스처 칸 이름. 앞뒤(z) 면은 front 그림이 있으면 그것을 쓴다. (화로 불구멍)
+ */
+function getFaceTile(blockId, face) {
+  const faces = BLOCK_TYPES[blockId].faces;                                  // [NEW] 블록 면 그림들
+  if (face.dir[2] !== 0 && faces.front) return faces.front;                  // [NEW] 앞뒤 면이고 앞면 그림이 있으면
+  return faces[face.side];                                                   // [NEW] 아니면 위·옆·아래 그림
+}
+
+// [NEW] X자 그림(풀·꽃·횃불): 칸 대각선 두 장을 앞뒤 모두 보이게 4장 그립니다. (x0,z0 → x1,z1)
+const CROSS_PLANES = [[0.12, 0.12, 0.88, 0.88], [0.12, 0.88, 0.88, 0.12]];  // [NEW] 대각선 두 개 (칸 안쪽으로 조금 들임)
+
+/**
+ * [NEW] X자 그림 블록의 면을 꼭짓점 목록에 넣는다.
+ * @param {object} target - 꼭짓점 목록
+ * @param {number} x - 놓을 위치 x (청크 안 좌표 또는 원점 기준)
+ * @param {number} y - 위치 y
+ * @param {number} z - 위치 z
+ * @param {number} blockId - 블록 번호
+ * @param {number} brightness - 밝기
+ */
+export function pushCrossFaces(target, x, y, z, blockId, brightness) {
+  const uv = getTileUV(BLOCK_TYPES[blockId].faces.side);                     // [NEW] 그림 칸 범위
+  CROSS_PLANES.forEach(([x0, z0, x1, z1]) => {                               // [NEW] 대각선 판마다
+    [false, true].forEach((isBack) => {                                      // [NEW] 앞면과 뒷면 (한쪽만 그리는 재질이라 두 번)
+      const first = target.positions.length / 3;                             // [NEW] 첫 꼭짓점 번호
+      const corners = [[x0, 0, z0, 0, 0], [x1, 0, z1, 1, 0], [x0, 1, z0, 0, 1], [x1, 1, z1, 1, 1]]; // [NEW] 아래 둘·위 둘 (u, v 포함)
+      corners.forEach(([cx, cy, cz, u, v]) => {                              // [NEW] 꼭짓점마다
+        target.positions.push(x + cx, y + cy, z + cz);                       // [NEW] 위치
+        target.normals.push(0, 1, 0);                                        // [NEW] 위를 보는 방향으로 해서 햇빛을 고르게 받게
+        target.uvs.push(uv.left + u * (uv.right - uv.left), uv.bottom + v * (uv.top - uv.bottom)); // [NEW] 텍스처 좌표
+        target.colors.push(brightness, brightness, brightness);              // [NEW] 밝기
+      });
+      if (isBack) target.indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3); // [NEW] 뒷면은 감는 순서를 반대로
+      else target.indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3); // [NEW] 앞면
+    });
+  });
 }
 
 /** 꼭짓점 목록으로 BufferGeometry를 만든다. */
@@ -118,17 +157,20 @@ export function buildChunkMesh(chunk) {
         const worldZ = chunk.cz * size + localZ;                          // 월드 z입니다.
         const liquid = isLiquid(blockId);                                 // 물인지
         const target = liquid ? water : solid;                            // 물이면 물 목록에, 아니면 땅 목록에 넣습니다.
+        if (getBlockShape(blockId) === 'cross') { pushCrossFaces(solid, localX, y, localZ, blockId, 0.92); continue; } // [NEW] X자 그림 블록은 따로 그립니다.
+        const blockHeight = getBlockHeight(blockId);                      // [NEW] 블록 높이 (침대는 1보다 낮음)
         const lowerTop = liquid && !isLiquid(getBlock(worldX, y + 1, worldZ)); // 위가 물이 아니면 수면이라 윗면을 조금 낮춥니다.
         for (const face of CUBE_FACES) {                                  // 6면을 하나씩 봅니다.
           const neighbor = getBlock(worldX + face.dir[0], y + face.dir[1], worldZ + face.dir[2]); // 면 바깥 칸입니다.
-          if (!shouldDrawFace(blockId, neighbor)) continue;               // 가려진 면은 건너뜁니다.
-          const uv = getTileUV(BLOCK_TYPES[blockId].faces[face.side]);    // 이 면에 쓸 텍스처 칸 범위입니다.
+          if (!shouldDrawFace(blockId, neighbor) && !(blockHeight < 1 && face.dir[1] === 1)) continue; // 가려진 면은 건너뜁니다. [NEW] 낮은 블록 윗면은 위가 막혀도 보임
+          const uv = getTileUV(getFaceTile(blockId, face));               // 이 면에 쓸 텍스처 칸 범위입니다. [NEW] 앞면 그림도
           const firstVertex = target.positions.length / 3;                // 이번 면 첫 꼭짓점 번호입니다.
           for (const corner of face.corners) {                            // 꼭짓점 4개를
-            const cornerY = corner[1] === 1 && lowerTop ? WATER_SURFACE : corner[1]; // 수면이면 위쪽 꼭짓점을 낮춥니다.
+            const cornerY = corner[1] === 1 && lowerTop ? WATER_SURFACE : corner[1] * blockHeight; // 수면이면 위쪽 꼭짓점을 낮춥니다. [NEW] 낮은 블록도 낮춤
+            const cornerV = face.dir[1] === 0 ? corner[4] * blockHeight : corner[4]; // [NEW] 옆면은 그림 아래쪽만 씁니다. (낮은 블록이 찌그러지지 않게)
             target.positions.push(localX + corner[0], y + cornerY, localZ + corner[2]); // 위치를 넣습니다.
             target.normals.push(face.dir[0], face.dir[1], face.dir[2]);   // 방향을 넣습니다.
-            target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + corner[4] * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
+            target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + cornerV * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
             const brightness = liquid ? 1 : AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다. 물은 그늘 없음
             target.colors.push(brightness, brightness, brightness);       // 밝기를 색으로 넣습니다.
           }
@@ -149,8 +191,12 @@ export function buildChunkMesh(chunk) {
  */
 export function buildBlockGeometry(blockId) {
   const data = createMeshData();                                         // 꼭짓점 목록입니다.
+  if (getBlockShape(blockId) === 'cross') {                              // [NEW] 풀·꽃·횃불은 X자 그림으로
+    pushCrossFaces(data, -0.5, -0.5, -0.5, blockId, 1);                  // [NEW] 가운데가 원점이 되게
+    return createGeometry(data);                                         // [NEW] 결과를 돌려줍니다.
+  }
   for (const face of CUBE_FACES) {                                       // 6면 모두
-    const uv = getTileUV(BLOCK_TYPES[blockId].faces[face.side]);         // 면 그림 범위입니다.
+    const uv = getTileUV(getFaceTile(blockId, face));                    // 면 그림 범위입니다. [NEW] 앞면 그림도
     const firstVertex = data.positions.length / 3;                       // 첫 꼭짓점 번호입니다.
     for (const corner of face.corners) {                                 // 꼭짓점 4개
       data.positions.push(corner[0] - 0.5, corner[1] - 0.5, corner[2] - 0.5); // 가운데가 원점이 되게 0.5씩 뺍니다.

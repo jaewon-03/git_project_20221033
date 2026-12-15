@@ -12,19 +12,30 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 // 성질: solid(부딪힘) / opaque(뒤가 안 보임) / cutout(구멍 난 그림: 나뭇잎·유리) / liquid(물) / hardness(캐는 시간, 초) / sound(소리 종류) / drop(부수면 얻는 블록, null이면 없음)
 export const BLOCK_TYPES = [
   { key: 'air', name: '공기', solid: false, opaque: false },                                                                     // 0: 빈칸
-  { key: 'grass', name: '잔디', color: 0x5fa83a, faces: { top: 'grass-top', side: 'grass-side', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.45, sound: 'grass', drop: 'dirt' }, // 1: 잔디 부수면 흙이 나옴
-  { key: 'dirt', name: '흙', color: 0x8b5a2b, faces: { top: 'dirt', side: 'dirt', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.4, sound: 'soft' },              // 2: 흙
-  { key: 'stone', name: '돌', color: 0x8a8a8a, faces: { top: 'stone', side: 'stone', bottom: 'stone' }, solid: true, opaque: true, hardness: 1.1, sound: 'stone', tool: 'pickaxe' },       // 3: 돌 [NEW] 곡괭이로 빨리 캠
-  { key: 'wood', name: '나무', color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' }, solid: true, opaque: true, hardness: 0.9, sound: 'wood' }, // 4: 나무 (위아래는 나이테, 옆은 나무껍질)
-  { key: 'brick', name: '벽돌', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' }, solid: true, opaque: true, hardness: 1.2, sound: 'stone', tool: 'pickaxe' },      // 5: 벽돌 [NEW] 곡괭이로 빨리 캠
-  { key: 'snow', name: '눈', color: 0xeef4fa, faces: { top: 'snow', side: 'snow-side', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.3, sound: 'soft' },        // 6: 눈 (산꼭대기 맨 위)
-  { key: 'sand', name: '모래', color: 0xdbcd96, faces: { top: 'sand', side: 'sand', bottom: 'sand' }, solid: true, opaque: true, hardness: 0.4, sound: 'soft' },          // 7: 모래 (물가·물 밑)
+  { key: 'grass', name: '잔디', color: 0x5fa83a, faces: { top: 'grass-top', side: 'grass-side', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.5, sound: 'grass', drop: 'dirt', tool: 'shovel' }, // 1: 잔디 부수면 흙이 나옴 [NEW] 삽으로 빨리
+  { key: 'dirt', name: '흙', color: 0x8b5a2b, faces: { top: 'dirt', side: 'dirt', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.45, sound: 'soft', tool: 'shovel' },              // 2: 흙 [NEW] 삽으로 빨리
+  { key: 'stone', name: '돌', color: 0x8a8a8a, faces: { top: 'stone', side: 'stone', bottom: 'stone' }, solid: true, opaque: true, hardness: 1.5, sound: 'stone', tool: 'pickaxe', needsTool: 1 },       // 3: 돌 곡괭이로 빨리 캠 [NEW] 곡괭이가 없으면 아주 느리고 아무것도 안 나옴
+  { key: 'wood', name: '나무', color: 0x7a5530, faces: { top: 'wood-top', side: 'wood-side', bottom: 'wood-top' }, solid: true, opaque: true, hardness: 1.4, sound: 'wood', tool: 'axe' }, // 4: 나무 [NEW] 도끼로 빨리 (위아래는 나이테, 옆은 나무껍질)
+  { key: 'brick', name: '벽돌', color: 0xa84834, faces: { top: 'brick', side: 'brick', bottom: 'brick' }, solid: true, opaque: true, hardness: 1.6, sound: 'stone', tool: 'pickaxe', needsTool: 1 },      // 5: 벽돌 곡괭이로 빨리 캠 [NEW] 곡괭이 필요
+  { key: 'snow', name: '눈', color: 0xeef4fa, faces: { top: 'snow', side: 'snow-side', bottom: 'dirt' }, solid: true, opaque: true, hardness: 0.3, sound: 'soft', tool: 'shovel' },        // 6: 눈 [NEW] 삽으로 빨리 (산꼭대기 맨 위)
+  { key: 'sand', name: '모래', color: 0xdbcd96, faces: { top: 'sand', side: 'sand', bottom: 'sand' }, solid: true, opaque: true, hardness: 0.45, sound: 'soft', tool: 'shovel' },          // 7: 모래 [NEW] 삽으로 빨리 (물가·물 밑)
   { key: 'water', name: '물', color: 0x346cc4, faces: { top: 'water', side: 'water', bottom: 'water' }, solid: false, opaque: false, liquid: true },                       // 8: 물 (지나갈 수 있고 반투명)
-  { key: 'leaves', name: '나뭇잎', color: 0x3a7c2c, faces: { top: 'leaves', side: 'leaves', bottom: 'leaves' }, solid: true, opaque: false, cutout: true, hardness: 0.2, sound: 'grass', drop: null }, // 9: 나뭇잎 (구멍 사이로 뒤가 보임)
-  { key: 'planks', name: '나무 판자', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, solid: true, opaque: true, hardness: 0.8, sound: 'wood' }, // 10: 나무 판자
+  { key: 'leaves', name: '나뭇잎', color: 0x3a7c2c, faces: { top: 'leaves', side: 'leaves', bottom: 'leaves' }, solid: true, opaque: false, cutout: true, hardness: 0.25, sound: 'grass', drop: null, bonusDrop: ['apple', 0.06] }, // 9: 나뭇잎 [NEW] 6% 확률로 사과 (구멍 사이로 뒤가 보임)
+  { key: 'planks', name: '나무 판자', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, solid: true, opaque: true, hardness: 1, sound: 'wood', tool: 'axe' }, // 10: 나무 판자 [NEW] 도끼로 빨리
   { key: 'glass', name: '유리', color: 0xcde8f0, faces: { top: 'glass', side: 'glass', bottom: 'glass' }, solid: true, opaque: false, cutout: true, hardness: 0.3, sound: 'glass', drop: null }, // 11: 유리 (깨지면 사라짐)
-  { key: 'coalOre', name: '석탄 광석', color: 0x5a5a5e, faces: { top: 'coal-ore', side: 'coal-ore', bottom: 'coal-ore' }, solid: true, opaque: true, hardness: 1.4, sound: 'stone', tool: 'pickaxe' }, // 12: 석탄 광석 (땅속) [NEW] 곡괭이로 빨리 캠
-  { key: 'ironOre', name: '철 광석', color: 0x9a8070, faces: { top: 'iron-ore', side: 'iron-ore', bottom: 'iron-ore' }, solid: true, opaque: true, hardness: 1.6, sound: 'stone', tool: 'pickaxe' }, // 13: 철 광석 (깊은 땅속) [NEW] 곡괭이로 빨리 캠
+  { key: 'coalOre', name: '석탄 광석', color: 0x5a5a5e, faces: { top: 'coal-ore', side: 'coal-ore', bottom: 'coal-ore' }, solid: true, opaque: true, hardness: 1.8, sound: 'stone', tool: 'pickaxe', needsTool: 1, drop: 'coal' }, // 12: 석탄 광석 (땅속) 곡괭이로 빨리 캠 [NEW] 캐면 석탄이 나옴
+  { key: 'ironOre', name: '철 광석', color: 0x9a8070, faces: { top: 'iron-ore', side: 'iron-ore', bottom: 'iron-ore' }, solid: true, opaque: true, hardness: 2, sound: 'stone', tool: 'pickaxe', needsTool: 2 }, // 13: 철 광석 (깊은 땅속) 곡괭이로 빨리 캠 [NEW] 돌 곡괭이 이상이 있어야 나옴 (화로에서 녹여 철 주괴)
+  // [NEW] 아래부터 새 블록 (예전 저장이 깨지지 않게 뒤에 붙임). shape: 'cross'는 X자로 엇갈린 그림(풀·꽃·횃불), 'slab'은 낮은 블록(height 높이)
+  // [NEW] support: 아래 블록이 없어지면 함께 떨어짐 / replaceable: 블록을 놓으면 덮어씀(풀) / light: 빛을 냄(횃불) / station: 제작 창에서 쓰는 작업 장소
+  { key: 'tallGrass', name: '풀', color: 0x5fa83a, faces: { top: 'tall-grass', side: 'tall-grass', bottom: 'tall-grass' }, shape: 'cross', solid: false, opaque: false, hardness: 0, sound: 'grass', drop: null, support: true, replaceable: true }, // [NEW] 14: 풀 (잔디 위에 자람)
+  { key: 'flowerRed', name: '빨간 꽃', color: 0xd62828, faces: { top: 'flower-red', side: 'flower-red', bottom: 'flower-red' }, shape: 'cross', solid: false, opaque: false, hardness: 0, sound: 'grass', support: true }, // [NEW] 15: 빨간 꽃
+  { key: 'flowerYellow', name: '노란 꽃', color: 0xfad432, faces: { top: 'flower-yellow', side: 'flower-yellow', bottom: 'flower-yellow' }, shape: 'cross', solid: false, opaque: false, hardness: 0, sound: 'grass', support: true }, // [NEW] 16: 노란 꽃
+  { key: 'mushroom', name: '버섯', color: 0xc42824, faces: { top: 'mushroom', side: 'mushroom', bottom: 'mushroom' }, shape: 'cross', solid: false, opaque: false, hardness: 0, sound: 'grass', support: true }, // [NEW] 17: 버섯 (숲 그늘)
+  { key: 'torch', name: '횃불', color: 0xffb040, faces: { top: 'torch', side: 'torch', bottom: 'torch' }, shape: 'cross', solid: false, opaque: false, hardness: 0, sound: 'wood', support: true, light: true }, // [NEW] 18: 횃불 (밤에 주변을 밝힘)
+  { key: 'craftingTable', name: '작업대', color: 0xa0743e, faces: { top: 'crafting-top', side: 'crafting-side', bottom: 'planks' }, solid: true, opaque: true, hardness: 1.2, sound: 'wood', tool: 'axe', station: true }, // [NEW] 19: 작업대 (근처에 있으면 도구를 만들 수 있음)
+  { key: 'furnace', name: '화로', color: 0x6e6e6e, faces: { top: 'furnace-top', side: 'furnace-side', front: 'furnace-front', bottom: 'furnace-top' }, solid: true, opaque: true, hardness: 1.8, sound: 'stone', tool: 'pickaxe', needsTool: 1, station: true }, // [NEW] 20: 화로 (근처에 있으면 굽기·녹이기)
+  { key: 'bed', name: '침대', color: 0xb02e2e, faces: { top: 'bed-top', side: 'bed-side', bottom: 'planks' }, shape: 'slab', height: 0.5625, solid: true, opaque: false, cutout: true, hardness: 0.4, sound: 'wood' }, // [NEW] 21: 침대 (밤에 우클릭하면 아침까지 자고, 여기서 다시 태어남)
+  { key: 'wool', name: '양털', color: 0xecece6, faces: { top: 'wool', side: 'wool', bottom: 'wool' }, solid: true, opaque: true, hardness: 0.5, sound: 'soft' }, // [NEW] 22: 양털 (양이 떨어뜨림, 침대 재료)
 ];
 export const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -46,14 +57,24 @@ export function isLiquid(blockId) {
 
 /** 블록을 놓을 수 있는 빈자리인지 (공기나 물이면 그 자리에 놓을 수 있다) */
 export function isReplaceable(blockId) {
-  return blockId === BLOCK_ID.air || isLiquid(blockId); // 물속에도 블록을 놓을 수 있게
+  return blockId === BLOCK_ID.air || isLiquid(blockId) || BLOCK_TYPES[blockId].replaceable === true; // 물속에도 블록을 놓을 수 있게 [NEW] 풀도 덮어씀
 }
 
-/** 부쉈을 때 얻는 블록 번호 (없으면 null) */
-export function getDropId(blockId) {
+/** [NEW] 블록 모양 ('cube' 보통 / 'cross' X자 그림 / 'slab' 낮은 블록) */
+export function getBlockShape(blockId) {
+  return BLOCK_TYPES[blockId].shape || 'cube';              // [NEW] 정하지 않았으면 보통 정육면체
+}
+
+/** [NEW] 블록 높이 (보통 1, 침대 같은 낮은 블록은 1보다 작음) */
+export function getBlockHeight(blockId) {
+  return BLOCK_TYPES[blockId].height || 1;                  // [NEW] 결과를 돌려줍니다.
+}
+
+/** 부쉈을 때 얻는 것의 이름 (없으면 null). [NEW] 물건(석탄 등)일 수도 있어서 번호 대신 이름을 돌려주고, 번호는 interaction.js가 찾는다 */
+export function getDropKey(blockId) {
   const drop = BLOCK_TYPES[blockId].drop;                   // 따로 정한 값입니다.
   if (drop === null) return null;                           // null이면 얻는 것이 없습니다. (나뭇잎·유리)
-  return drop ? BLOCK_ID[drop] : blockId;                   // 정하지 않았으면 자기 자신을 얻습니다.
+  return drop || BLOCK_TYPES[blockId].key;                  // 정하지 않았으면 자기 자신을 얻습니다.
 }
 
 // 텍스처 칸(아틀라스 한 칸)마다 기본 색입니다. 그림(assets/textures/이름.png)을 못 불러오면 이 색으로 보입니다.
@@ -74,6 +95,19 @@ export const TEXTURE_TILES = [
   { name: 'glass',      fallbackColor: '#cde8f0' }, // 유리 (테두리만 있고 가운데는 투명)
   { name: 'coal-ore',   fallbackColor: '#5a5a5e' }, // 석탄 광석
   { name: 'iron-ore',   fallbackColor: '#9a8070' }, // 철 광석
+  { name: 'tall-grass', fallbackColor: '#5fa83a' }, // [NEW] 풀 (구멍 난 그림)
+  { name: 'flower-red', fallbackColor: '#d62828' }, // [NEW] 빨간 꽃
+  { name: 'flower-yellow', fallbackColor: '#fad432' }, // [NEW] 노란 꽃
+  { name: 'mushroom',   fallbackColor: '#c42824' }, // [NEW] 버섯
+  { name: 'torch',      fallbackColor: '#ffb040' }, // [NEW] 횃불
+  { name: 'crafting-top', fallbackColor: '#a0743e' }, // [NEW] 작업대 윗면
+  { name: 'crafting-side', fallbackColor: '#8a6234' }, // [NEW] 작업대 옆면 (톱·망치)
+  { name: 'furnace-front', fallbackColor: '#4e4e4e' }, // [NEW] 화로 앞면 (불구멍)
+  { name: 'furnace-side', fallbackColor: '#6e6e6e' }, // [NEW] 화로 옆면
+  { name: 'furnace-top', fallbackColor: '#7a7a7a' }, // [NEW] 화로 윗면
+  { name: 'bed-top',    fallbackColor: '#b02e2e' }, // [NEW] 침대 윗면 (베개·이불)
+  { name: 'bed-side',   fallbackColor: '#8e2626' }, // [NEW] 침대 옆면
+  { name: 'wool',       fallbackColor: '#ecece6' }, // [NEW] 양털
 ];
 export const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.

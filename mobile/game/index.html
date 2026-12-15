@@ -21,7 +21,15 @@
     <div class="health-track"><div id="health-fill"></div></div> <!-- 회색 틀 안에 빨간 막대가 체력만큼 찹니다. -->
     <span id="health-text">100</span> <!-- 체력 숫자 -->
   </div>
+  <!-- [NEW] 배고픔 막대: 체력바 아래. 0이 되면 체력이 줄어듭니다. 숫자는 CONFIG.MAX_HUNGER와 같아야 합니다. -->
+  <div id="hunger-bar" role="meter" aria-label="배고픔" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20">
+    <span class="hunger-icon" aria-hidden="true">🍖</span> <!-- [NEW] 배고픔 그림 -->
+    <div class="hunger-track"><div id="hunger-fill"></div></div> <!-- [NEW] 배부른 만큼 주황 막대가 찹니다. -->
+    <span id="hunger-text">20</span> <!-- [NEW] 배고픔 숫자 -->
+  </div>
   <div id="damage-flash" aria-hidden="true"></div> <!-- 맞을 때 화면 가장자리가 붉게 번쩍입니다. -->
+  <div id="sleep-fade" aria-hidden="true"></div> <!-- [NEW] 침대에서 잘 때 화면이 까맣게 어두워졌다 밝아집니다. -->
+  <div id="lightning-flash" aria-hidden="true"></div> <!-- [NEW] 번개가 칠 때 화면이 하얗게 번쩍입니다. -->
   <p id="game-message" role="status"></p> <!-- 저장 불러옴·초기화 같은 안내가 잠깐 뜨는 자리입니다. -->
   <p id="selected-block-name" aria-live="polite"></p> <!-- 블록을 고르면 이름이 잠깐 보입니다. -->
   <ol id="inventory-bar" aria-label="인벤토리 (숫자키 1~9)"></ol> <!-- 인벤토리 9칸. 칸은 js/inventory.js가 만듭니다. (블록 그림·개수가 바뀌므로) -->
@@ -37,16 +45,37 @@
       <ul class="control-list"> <!-- 조작 방법 목록입니다. -->
         <li><kbd>마우스</kbd> 둘러보기</li> <!-- 시야 회전 안내입니다. -->
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 또는 <kbd>W</kbd> 두 번 달리기</li> <!-- 이동 키 안내입니다. 달리기 -->
-        <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·좀비 때리기 (검은 세게, 곡괭이는 돌을 빨리)</li> <!-- 블록 캐기·공격 안내입니다. [NEW] 무기·도구 -->
-        <li><kbd>우클릭</kbd> 블록 놓기 (꾹 누르면 계속) · 활은 꾹 당겼다 떼서 쏘기</li> <!-- 블록 놓기 안내입니다. [NEW] 활 -->
+        <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·때리기 (곡괭이 돌, 도끼 나무, 삽 흙이 빠름)</li> <!-- 블록 캐기·공격 안내입니다. [NEW] 도끼·삽 -->
+        <li><kbd>우클릭</kbd> 블록 놓기 · 활 쏘기 · 꾹 눌러 먹기 · 작업대·화로 열기 · 침대에서 자기</li> <!-- [NEW] 먹기·작업대·침대 -->
+        <li><kbd>E</kbd> 가방·만들기 (작업대·화로 근처에서 도구·굽기)</li> <!-- [NEW] 가방·만들기 안내 -->
         <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. 수영 -->
-        <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 고르기 (<kbd>7</kbd> 검 · <kbd>8</kbd> 활 · <kbd>9</kbd> 곡괭이)</li> <!-- 인벤토리 안내입니다. 9칸 [NEW] 무기 칸 -->
-        <li><kbd>F5</kbd> 또는 <kbd>V</kbd> 시점 바꾸기 (1인칭 · 3인칭)</li> <!-- [NEW] 시점 안내입니다. -->
-        <li><kbd>M</kbd> 소리 · <kbd>F3</kbd> 정보 · <kbd>R</kbd> 두 번 처음 세계로</li> <!-- 소리·정보 화면·초기화 안내입니다. -->
+        <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 고르기 (<kbd>7</kbd> 검 · <kbd>8</kbd> 활 · <kbd>9</kbd> 곡괭이)</li> <!-- 인벤토리 안내입니다. 9칸 무기 칸 -->
+        <li><kbd>F5</kbd> 또는 <kbd>V</kbd> 시점 바꾸기 (1인칭 · 3인칭)</li> <!-- 시점 안내입니다. -->
+        <li><kbd>M</kbd> 소리 · <kbd>B</kbd> 음악 · <kbd>F3</kbd> 정보 · <kbd>R</kbd> 두 번 처음 세계로</li> <!-- 소리·정보 화면·초기화 안내입니다. [NEW] 음악 -->
         <li><kbd>Esc</kbd> 일시정지</li> <!-- 멈춤 안내입니다. -->
       </ul> <!-- 조작 방법 목록을 마칩니다. -->
     </div> <!-- 안내 상자를 마칩니다. -->
   </div> <!-- 시작 안내 화면을 마칩니다. -->
+
+  <!-- [NEW] 가방·만들기 화면: E 키로 엽니다. 칸과 제작법 버튼은 js/crafting.js가 만듭니다. -->
+  <div id="inventory-screen" class="is-hidden" role="dialog" aria-label="가방과 만들기">
+    <div class="inventory-panel"> <!-- [NEW] 가운데 판 -->
+      <section class="bag-section"> <!-- [NEW] 왼쪽: 가방 -->
+        <h2 class="panel-title">가방</h2> <!-- [NEW] 제목 -->
+        <ol id="bag-grid" class="bag-grid" aria-label="가방 27칸"></ol> <!-- [NEW] 가방 27칸 -->
+        <h3 class="panel-subtitle">아래 칸 (1~9)</h3> <!-- [NEW] 작은 제목 -->
+        <ol id="bag-hotbar" class="bag-grid" aria-label="아래 칸 9칸"></ol> <!-- [NEW] 아래 9칸 -->
+        <p class="panel-help">클릭 집기·놓기 · 우클릭 반 나누기 · <kbd>Shift</kbd>+클릭 옮기기 · 칸 위에서 <kbd>1</kbd>~<kbd>9</kbd> 바꾸기</p> <!-- [NEW] 사용법 -->
+      </section>
+      <section class="craft-section"> <!-- [NEW] 오른쪽: 만들기 -->
+        <h2 class="panel-title">만들기</h2> <!-- [NEW] 제목 -->
+        <p id="station-info" class="station-info"></p> <!-- [NEW] 작업대·화로가 근처에 있는지 -->
+        <ul id="recipe-list" class="recipe-list"></ul> <!-- [NEW] 제작법 버튼 목록 (Shift+클릭이면 여러 개) -->
+        <p class="panel-help"><kbd>E</kbd> 또는 <kbd>Esc</kbd> 닫기 · <kbd>Shift</kbd>+클릭 여러 개 만들기</p> <!-- [NEW] 닫기 안내 -->
+      </section>
+    </div>
+    <div id="cursor-item" class="is-hidden" aria-hidden="true"></div> <!-- [NEW] 집은 물건이 마우스를 따라다니는 자리 -->
+  </div>
 
   <!-- 게임 오버 화면: 체력이 0이 되면 나옵니다. 누르거나 Enter로 다시 시작합니다. -->
   <div id="game-over-screen" class="overlay is-hidden">

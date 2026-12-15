@@ -1,6 +1,6 @@
 /**
  * player.js
- * 역할: 플레이어 시작 위치, 이동·점프·중력·충돌을 맡는다. [NEW] 카메라 맞추기는 view.js로 옮김. 달리기·수영·낙하 피해·발소리·걸을 때 화면 흔들림.
+ * 역할: 플레이어 시작 위치, 이동·점프·중력·충돌을 맡는다. 카메라 맞추기는 view.js로 옮김. 달리기·수영·낙하 피해·발소리·걸을 때 화면 흔들림.
  * 사용처: 다른 js 파일이 import 해서 쓴다. (시작은 main.js)
  */
 
@@ -85,7 +85,7 @@ export function updatePlayer(dt) {
   if (isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) state.position.y = Math.floor(state.position.y) + 1; // 블록 안에 끼었으면(나무 속에서 시작 등) 위로 빼 줍니다.
   const isForward = state.pressedKeys.has('KeyW');         // 앞으로 가는 중인지
   if (!isForward) state.isDoubleTapSprint = false;         // W를 떼면 두 번 누름 달리기는 끝
-  state.isSprinting = isForward && (state.isDoubleTapSprint || state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight')); // Shift 또는 W 두 번
+  state.isSprinting = isForward && state.hunger > 6 && (state.isDoubleTapSprint || state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight')); // Shift 또는 W 두 번 [NEW] 배가 많이 고프면 못 달림
   const wasInWater = state.isInWater;                      // 지난 프레임에 물속이었는지
   const isHeadOut = !isPointInWater(state.position, CONFIG.EYE_HEIGHT); // 머리가 물 밖인지
   if (state.pressedKeys.has('Space')) {                    // 스페이스를 누르고 있으면

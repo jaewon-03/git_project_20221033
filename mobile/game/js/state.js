@@ -28,10 +28,12 @@ export const state = {
   bobPhase: 0,                            // 걸을 때 화면 흔들림 진행 정도
   bobAmount: 0,                           // 화면 흔들림 세기 (걸으면 1, 서 있으면 0으로 부드럽게)
   timeOfDay: CONFIG.START_TIME,           // 하루 중 시각 (0~1)
-  hotbar: [],                             // 아래 칸 9개. 칸마다 { id: 블록 번호, count: 개수 } 또는 null
+  slots: [],                              // [NEW] 인벤토리 36칸 (0~8 아래 칸, 9~35 가방). 칸마다 { id: 번호, count: 개수, durability: 남은 내구도(도구만) } 또는 null
+  isInventoryOpen: false,                 // [NEW] E 키 가방·만들기 창을 열었는지
+  furnaceFuel: 0,                         // [NEW] 화로에 남은 연료 (굽기 몇 번 더 할 수 있는지)
   selectedSlot: 0,                        // 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
   target: null,                           // 지금 조준한 블록 { x, y, z, normal } (없으면 null)
-  targetZombie: null,                     // 지금 조준한 좀비 (블록보다 가까울 때만, 없으면 null)
+  targetMob: null,                        // 지금 조준한 몬스터·동물 (블록보다 가까울 때만, 없으면 null) [NEW] 좀비만이 아니라 모두
   isBreakHeld: false,                     // 왼쪽 버튼을 누르고 있는지 (꾹 눌러 캐기)
   isPlaceHeld: false,                     // 오른쪽 버튼을 누르고 있는지 (꾹 눌러 계속 놓기)
   breaking: { key: '', progress: 0, soundTimer: 0 }, // 캐는 중인 블록 키("x,y,z")와 진행도(0~1)
@@ -44,9 +46,20 @@ export const state = {
   invincibleUntil: 0,                     // 이 시각(초)까지는 맞지 않는다
   isGameOver: false,                      // 체력이 0이 되어 게임이 끝났는지
   surviveTime: 0,                         // 이번 판에서 버틴 시간(초). 게임 오버 화면에 보여 준다
+  hunger: CONFIG.MAX_HUNGER,              // [NEW] 배고픔 (가득이면 배부름, 0이면 굶음)
+  hungerTimer: 0,                         // [NEW] 배고픔이 1 줄기까지 모은 시간
+  starveTimer: 0,                         // [NEW] 굶는 동안 다음 피해까지 시간
+  regenSpent: 0,                          // [NEW] 배고픔을 쓰기 전까지 회복한 체력
+  isEating: false,                        // [NEW] 음식을 먹는 중인지 (우클릭을 꾹)
+  eatProgress: 0,                         // [NEW] 먹은 정도 (0~1)
+  isSleeping: false,                      // [NEW] 침대에서 자는 중인지 (화면이 어두워짐)
+  weather: 'clear',                       // [NEW] 날씨: 'clear' 맑음, 'rain' 비(높은 곳은 눈), 'thunder' 천둥번개
+  weatherTimer: 0,                        // [NEW] 날씨가 바뀌기까지 남은 시간(초)
+  rainLevel: 0,                           // [NEW] 지금 비 세기 (0~1, 천천히 바뀜)
+  isMusicOn: true,                        // [NEW] 배경 음악을 켰는지 (B 키)
   isMuted: false,                         // 소리를 껐는지 (M 키)
   showDebug: false,                       // F3 정보 화면을 보이는지
-  viewMode: 0,                            // [NEW] 시점: 0 1인칭, 1 3인칭(뒤에서), 2 3인칭(앞에서) — F5 또는 V로 바꿈
-  bowCharge: 0,                           // [NEW] 활을 당긴 정도 (0~1, 우클릭을 꾹 누르는 동안 참)
-  isDrawingBow: false,                    // [NEW] 활을 당기는 중인지
+  viewMode: 0,                            // 시점: 0 1인칭, 1 3인칭(뒤에서), 2 3인칭(앞에서) — F5 또는 V로 바꿈
+  bowCharge: 0,                           // 활을 당긴 정도 (0~1, 우클릭을 꾹 누르는 동안 참)
+  isDrawingBow: false,                    // 활을 당기는 중인지
 };

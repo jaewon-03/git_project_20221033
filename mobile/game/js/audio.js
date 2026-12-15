@@ -20,7 +20,7 @@ export function unlockAudio() {
     if (!AudioContextClass) return;                               // 소리를 못 쓰는 브라우저면 조용히 넘어갑니다.
     audioContext = new AudioContextClass();                       // 소리 도구
     masterGain = audioContext.createGain();                       // 전체 크기 조절기
-    masterGain.gain.value = CONFIG.SOUND_VOLUME;                  // 설정한 크기
+    masterGain.gain.value = state.isMuted ? 0 : CONFIG.SOUND_VOLUME; // 설정한 크기 [NEW] 저장된 설정이 꺼짐이면 0
     masterGain.connect(audioContext.destination);                 // 스피커로 연결
     noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate); // 1초짜리 소리 그릇
     const samples = noiseBuffer.getChannelData(0);                // 그릇 안 숫자들
@@ -45,8 +45,8 @@ function canPlay() {
 }
 
 /** 소리 크기를 '빠르게 커졌다가 서서히 작아지게' 만든다. */
-function createEnvelope(volume, duration) {
-  const now = audioContext.currentTime;                           // 지금 시각
+function createEnvelope(volume, duration, delay = 0) {
+  const now = audioContext.currentTime + delay;                   // 지금 시각 [NEW] delay초 뒤에 시작할 수도 있음
   const gain = audioContext.createGain();                         // 크기 조절기
   gain.gain.setValueAtTime(0.0001, now);                          // 거의 0에서 시작해
   gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);    // 아주 빠르게 커지고
@@ -59,7 +59,7 @@ function createEnvelope(volume, duration) {
  * 잡음을 걸러(필터) 짧게 낸다. 걸러 내는 높이에 따라 풀·흙·돌 느낌이 달라진다.
  * @param {{type:string, frequency:number, q:number, duration:number, volume:number}} options - 필터 종류·높이·날카로움·길이·크기
  */
-function playNoise({ type, frequency, q = 1, duration, volume }) {
+function playNoise({ type, frequency, q = 1, duration, volume, delay = 0 }) {
   const source = audioContext.createBufferSource();               // 잡음 재생기
   source.buffer = noiseBuffer;                                    // 잡음 재료
   const filter = audioContext.createBiquadFilter();               // 소리 거르개
@@ -67,22 +67,22 @@ function playNoise({ type, frequency, q = 1, duration, volume }) {
   filter.frequency.value = frequency * (0.9 + Math.random() * 0.2); // 매번 조금씩 다르게 (같은 소리 반복 느낌 줄이기)
   filter.Q.value = q;                                             // 날카로움
   source.connect(filter);                                         // 잡음 → 거르개
-  filter.connect(createEnvelope(volume, duration));               // 거르개 → 크기 조절 → 스피커
-  source.start(audioContext.currentTime, Math.random() * 0.5);    // 잡음 아무 지점부터
-  source.stop(audioContext.currentTime + duration + 0.05);        // 정한 시간 뒤 멈춤
+  filter.connect(createEnvelope(volume, duration, delay));        // 거르개 → 크기 조절 → 스피커 [NEW] 늦게 시작 가능
+  source.start(audioContext.currentTime + delay, Math.random() * 0.5); // 잡음 아무 지점부터 [NEW]
+  source.stop(audioContext.currentTime + delay + duration + 0.05); // 정한 시간 뒤 멈춤 [NEW]
 }
 
 /**
  * 높이가 바뀌는 음(삑·퉁)을 짧게 낸다.
  * @param {{wave:string, from:number, to:number, duration:number, volume:number}} options - 파형·시작 높이·끝 높이·길이·크기
  */
-function playTone({ wave, from, to, duration, volume }) {
+function playTone({ wave, from, to, duration, volume, delay = 0 }) {
   const oscillator = audioContext.createOscillator();             // 음 발생기
   oscillator.type = wave;                                         // 'sine'(맑음), 'square'(삑), 'sawtooth'(거침), 'triangle'(부드러움)
-  const now = audioContext.currentTime;                           // 지금 시각
+  const now = audioContext.currentTime + delay;                   // 지금 시각 [NEW] delay초 뒤
   oscillator.frequency.setValueAtTime(from, now);                 // 시작 높이
   oscillator.frequency.exponentialRampToValueAtTime(to, now + duration); // 끝 높이로 미끄러짐
-  oscillator.connect(createEnvelope(volume, duration));           // 크기 조절 → 스피커
+  oscillator.connect(createEnvelope(volume, duration, delay));    // 크기 조절 → 스피커 [NEW]
   oscillator.start(now);                                          // 시작
   oscillator.stop(now + duration + 0.05);                         // 멈춤
 }
@@ -120,7 +120,7 @@ export function playBlockSound(material, action, volumeScale = 1) {
 
 /**
  * 그 밖의 효과음을 낸다.
- * @param {string} name - 'hurt'(내가 맞음) | 'zombieHurt'(좀비가 맞음) | 'zombieDeath' | 'zombieGroan' | 'splash' | 'pickup' | 'swing' | [NEW] 'bowShoot' | 'arrowHit' | 'bowDraw'
+ * @param {string} name - 'hurt'(내가 맞음) | 'zombieHurt'(좀비가 맞음) | 'zombieDeath' | 'zombieGroan' | 'splash' | 'pickup' | 'swing' | 'bowShoot' | 'arrowHit' | 'bowDraw'
  * @param {number} [volumeScale=1] - 크기 배수
  */
 export function playEffect(name, volumeScale = 1) {
@@ -141,14 +141,61 @@ export function playEffect(name, volumeScale = 1) {
     playNoise({ type: 'lowpass', frequency: 1400, duration: 0.45, volume: 0.4 * volumeScale });   //
   } else if (name === 'pickup') {                                 // 블록 주움: 짧게 올라가는 '뽁'
     playTone({ wave: 'sine', from: 620, to: 1150, duration: 0.07, volume: 0.12 * volumeScale });  //
-  } else if (name === 'bowShoot') {                               // [NEW] 활 쏘기: 시위가 튕기는 '팅' + 바람 소리
-    playTone({ wave: 'triangle', from: 420, to: 180, duration: 0.18, volume: 0.25 * volumeScale }); // [NEW]
-    playNoise({ type: 'highpass', frequency: 2200, duration: 0.12, volume: 0.12 * volumeScale });  // [NEW]
-  } else if (name === 'arrowHit') {                               // [NEW] 화살이 블록에 박힘: 짧은 '탁'
-    playNoise({ type: 'bandpass', frequency: 1200, q: 2, duration: 0.07, volume: 0.3 * volumeScale }); // [NEW]
-  } else if (name === 'bowDraw') {                                // [NEW] 활 당기기: 낮게 끼익
-    playTone({ wave: 'sawtooth', from: 90, to: 140, duration: 0.35, volume: 0.05 * volumeScale }); // [NEW]
+  } else if (name === 'bowShoot') {                               // 활 쏘기: 시위가 튕기는 '팅' + 바람 소리
+    playTone({ wave: 'triangle', from: 420, to: 180, duration: 0.18, volume: 0.25 * volumeScale }); //
+    playNoise({ type: 'highpass', frequency: 2200, duration: 0.12, volume: 0.12 * volumeScale });  //
+  } else if (name === 'arrowHit') {                               // 화살이 블록에 박힘: 짧은 '탁'
+    playNoise({ type: 'bandpass', frequency: 1200, q: 2, duration: 0.07, volume: 0.3 * volumeScale }); //
+  } else if (name === 'bowDraw') {                                // 활 당기기: 낮게 끼익
+    playTone({ wave: 'sawtooth', from: 90, to: 140, duration: 0.35, volume: 0.05 * volumeScale }); //
   } else if (name === 'swing') {                                  // 허공에 휘두름: 짧은 '슉'
     playNoise({ type: 'highpass', frequency: 1800, duration: 0.07, volume: 0.08 * volumeScale }); //
+  } else if (name === 'skeletonRattle') {                         // [NEW] 해골 궁수: 뼈가 달그락
+    for (let i = 0; i < 4; i++) playNoise({ type: 'bandpass', frequency: 2400, q: 4, duration: 0.04, volume: 0.16 * volumeScale, delay: i * 0.07 }); // [NEW] 짧은 딸깍 네 번
+  } else if (name === 'skeletonHurt') {                           // [NEW] 해골이 맞음: 마른 '딱'
+    playNoise({ type: 'bandpass', frequency: 1900, q: 3, duration: 0.1, volume: 0.3 * volumeScale }); // [NEW] 딱딱한 껍질 부딪히는 소리
+    playTone({ wave: 'square', from: 520, to: 260, duration: 0.1, volume: 0.1 * volumeScale }); // [NEW] 짧게 내려가는 음
+  } else if (name === 'spiderHiss') {                             // [NEW] 거미: 쉬익
+    playNoise({ type: 'highpass', frequency: 3200, duration: 0.5, volume: 0.1 * volumeScale }); // [NEW] 쉬익 하는 잡음
+  } else if (name === 'spiderHurt') {                             // [NEW] 거미가 맞음: 날카로운 '찍'
+    playTone({ wave: 'sawtooth', from: 900, to: 400, duration: 0.15, volume: 0.15 * volumeScale }); // [NEW] 날카롭게 내려가는 음
+    playNoise({ type: 'highpass', frequency: 2500, duration: 0.12, volume: 0.15 * volumeScale }); // [NEW] 까슬한 잡음을 더함
+  } else if (name === 'pigOink') {                                // [NEW] 돼지: 꿀꿀 (짧은 낮은 소리 두 번)
+    [0, 0.16].forEach((delay) => playTone({ wave: 'sawtooth', from: 210, to: 150, duration: 0.1, volume: 0.13 * volumeScale, delay })); // [NEW] 시간 차를 두고 여러 번 냅니다.
+  } else if (name === 'chickenCluck') {                           // [NEW] 닭: 꼬꼭 (높고 짧게)
+    [0, 0.12, 0.2].forEach((delay, i) => playTone({ wave: 'square', from: 900 + i * 120, to: 700, duration: 0.05, volume: 0.07 * volumeScale, delay })); // [NEW] 시간 차를 두고 여러 번 냅니다.
+  } else if (name === 'sheepBaa') {                               // [NEW] 양: 메에 (흔들리는 소리)
+    playTone({ wave: 'sawtooth', from: 420, to: 380, duration: 0.55, volume: 0.1 * volumeScale }); // [NEW] 낮게 길게 우는 소리
+    playTone({ wave: 'sawtooth', from: 432, to: 372, duration: 0.55, volume: 0.08 * volumeScale }); // [NEW] 살짝 다른 높이를 겹쳐 떨리게
+  } else if (name === 'animalHurt') {                             // [NEW] 동물이 맞음: 짧게 높아지는 '끽'
+    playTone({ wave: 'triangle', from: 480, to: 760, duration: 0.14, volume: 0.2 * volumeScale }); // [NEW] 위로 올라가는 짧은 음
+  } else if (name === 'mobDeath') {                               // [NEW] 쓰러짐: '펑' 연기
+    playNoise({ type: 'lowpass', frequency: 700, duration: 0.4, volume: 0.35 * volumeScale }); // [NEW] 낮은 쿵 소리
+  } else if (name === 'eat') {                                    // [NEW] 먹는 중: 우물우물
+    playNoise({ type: 'bandpass', frequency: 1100, q: 1.5, duration: 0.09, volume: 0.22 * volumeScale }); // [NEW] 짧은 바스락 소리
+  } else if (name === 'burp') {                                   // [NEW] 다 먹음: 꺽
+    playTone({ wave: 'sawtooth', from: 120, to: 80, duration: 0.25, volume: 0.15 * volumeScale }); // [NEW] 낮게 떨어지는 음
+  } else if (name === 'toolBreak') {                              // [NEW] 도구가 부서짐: 쨍그랑
+    playNoise({ type: 'highpass', frequency: 3000, duration: 0.3, volume: 0.3 * volumeScale }); // [NEW] 치익 하는 잡음
+    playTone({ wave: 'square', from: 1200, to: 500, duration: 0.25, volume: 0.1 * volumeScale }); // [NEW] 높은 데서 떨어지는 음
+  } else if (name === 'craft') {                                  // [NEW] 만들기: 통통 두드림
+    [0, 0.1].forEach((delay) => playNoise({ type: 'bandpass', frequency: 700, q: 2, duration: 0.07, volume: 0.3 * volumeScale, delay })); // [NEW] 시간 차를 두고 여러 번 냅니다.
+  } else if (name === 'smelt') {                                  // [NEW] 굽기: 불이 화르르
+    playNoise({ type: 'lowpass', frequency: 1200, duration: 0.5, volume: 0.25 * volumeScale }); // [NEW] 둔한 잡음
+  } else if (name === 'click') {                                  // [NEW] 가방 칸 누름: 딸깍
+    playTone({ wave: 'sine', from: 1300, to: 1000, duration: 0.03, volume: 0.06 * volumeScale }); // [NEW] 아주 짧은 딸깍 음
+  } else if (name === 'fizz') {                                   // [NEW] 햇빛에 타는 소리: 치익
+    playNoise({ type: 'highpass', frequency: 4000, duration: 0.25, volume: 0.1 * volumeScale }); // [NEW] 가는 쉬익 소리
+  } else if (name === 'thunder') {                                // [NEW] 천둥: 우르릉 (낮은 잡음 길게)
+    playNoise({ type: 'lowpass', frequency: 180, duration: 2.8, volume: 0.9 * volumeScale }); // [NEW] 낮게 길게
+    playNoise({ type: 'lowpass', frequency: 420, duration: 0.6, volume: 0.6 * volumeScale }); // [NEW] 처음 '쾅'
   }
+}
+
+/**
+ * [NEW] 배경 음악·빗소리가 쓸 소리 도구를 돌려준다. 아직 소리를 켜지 않았으면 null.
+ * @returns {{context: AudioContext, master: GainNode, noise: AudioBuffer}|null}
+ */
+export function getAudioParts() {
+  return audioContext ? { context: audioContext, master: masterGain, noise: noiseBuffer } : null; // [NEW] 결과를 돌려줍니다.
 }

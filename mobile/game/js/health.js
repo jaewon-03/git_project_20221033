@@ -7,11 +7,11 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { healthBar, healthFill, healthText, damageFlash, gameOverScreen, gameOverDetail, gameOverReason } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { healthBar, healthFill, healthText, damageFlash, gameOverScreen, gameOverDetail, gameOverReason, hungerBar, hungerFill, hungerText, showMessage } from './ui.js'; // [NEW] 배고픔 막대·안내 글 // 화면 요소(ui.js)에서 가져옵니다.
 import { clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { moveBodyAlongAxis } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { reviveZombie, zombies } from './zombies.js'; // 좀비(zombies.js)에서 가져옵니다.
+import { removeHostileMobs } from './mobs.js'; // [NEW] 몬스터·동물(mobs.js)에서 가져옵니다.
 import { handleStartClick, setPlaying } from './input.js'; // 입력(input.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
@@ -27,12 +27,14 @@ export function updateHealthBar() {
 }
 
 /**
- * 좀비에게 맞았을 때: 무적 시간이 아니면 체력을 줄이고, 뒤로 밀려나고, 0이면 게임 오버.
- * @param {object} zombie - 때린 좀비 (밀려날 방향을 정한다)
+ * 몬스터에게 맞았을 때: 무적 시간이 아니면 체력을 줄이고, 뒤로 밀려나고, 0이면 게임 오버. [NEW] 좀비만이 아니라 모든 몬스터·화살
+ * @param {number} amount - [NEW] 줄어드는 체력
+ * @param {THREE.Vector3} from - [NEW] 때린 곳 (밀려날 방향을 정한다)
+ * @param {string} reason - [NEW] 게임 오버 화면에 보일 이유
  */
-export function damagePlayer(zombie) {
+export function damagePlayer(amount, from, reason) {
   if (clock.elapsedTime < state.invincibleUntil) return;                       // 무적 시간이면 무시합니다.
-  hurtPlayer(CONFIG.ZOMBIE_DAMAGE, zombie.position, '좀비에게 쓰러졌어요');     // 공통 함수로 다칩니다.
+  hurtPlayer(amount, from, reason);                                            // 공통 함수로 다칩니다. [NEW] 몬스터마다 다른 피해
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
 
@@ -68,14 +70,58 @@ export function hurtPlayer(amount, from, reason) {
  * @param {number} dt - 흐른 시간(초)
  */
 export function updateHealth(dt) {
-  if (!state.isPlaying || state.health >= CONFIG.MAX_HEALTH) return;          // 멈췄거나 가득이면 끝
+  if (!state.isPlaying) return;                                                // [NEW] 멈췄으면 끝
+  updateHunger(dt);                                                            // [NEW] 배고픔이 줄고, 0이면 굶습니다.
+  if (state.health >= CONFIG.MAX_HEALTH) return;                               // 가득이면 끝
+  if (state.hunger < CONFIG.REGEN_MIN_HUNGER) return;                          // [NEW] 배가 고프면 체력이 차지 않습니다.
   if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // 다친 지 얼마 안 됐으면 기다립니다.
   state.regenAmount += CONFIG.REGEN_PER_SECOND * dt;                           // 회복량을 모으고
   if (state.regenAmount < 1) return;                                           // 1이 안 되면 다음 프레임에
   const gain = Math.floor(state.regenAmount);                                  // 정수만큼
   state.regenAmount -= gain;                                                   // 쓰고
   state.health = Math.min(CONFIG.MAX_HEALTH, state.health + gain);             // 체력을 채웁니다.
+  state.regenSpent += gain;                                                    // [NEW] 회복한 만큼 모아서
+  if (state.regenSpent >= CONFIG.REGEN_HUNGER_COST) { state.regenSpent -= CONFIG.REGEN_HUNGER_COST; changeHunger(-1); } // [NEW] 정한 만큼 차면 배고픔이 1 줍니다.
   updateHealthBar();                                                           // 체력바를 맞춥니다.
+}
+
+/** [NEW] 배고픔 막대를 지금 값에 맞춘다. */
+export function updateHungerBar() {
+  const ratio = state.hunger / CONFIG.MAX_HUNGER;                              // [NEW] 배부른 비율 (0~1)
+  hungerFill.style.width = `${ratio * 100}%`;                                  // [NEW] 그만큼 막대를 채웁니다.
+  hungerText.textContent = String(Math.ceil(state.hunger));                    // [NEW] 숫자
+  hungerBar.setAttribute('aria-valuenow', String(Math.ceil(state.hunger)));    // [NEW] 화면 읽기 프로그램에도
+  hungerBar.classList.toggle('is-low', state.hunger <= 6);                     // [NEW] 많이 고프면 깜빡임
+}
+
+/**
+ * [NEW] 배고픔을 더하거나 뺀다. (먹으면 +, 시간이 지나면 -)
+ * @param {number} amount - 바뀌는 양
+ */
+export function changeHunger(amount) {
+  state.hunger = Math.max(0, Math.min(CONFIG.MAX_HUNGER, state.hunger + amount)); // [NEW] 0~최대 사이로
+  updateHungerBar();                                                           // [NEW] 막대를 맞춥니다.
+}
+
+/**
+ * [NEW] 시간이 지나면 배가 고파진다. 걷거나 달리면 더 빨리. 0이 되면 체력이 조금씩 준다.
+ * @param {number} dt - 흐른 시간(초)
+ */
+function updateHunger(dt) {
+  const isMoving = state.bobAmount > 0.3;                                      // [NEW] 걷는 중인지 (걸음 흔들림으로 판단)
+  const pace = state.isSprinting ? 3 : isMoving ? 1 : 0.5;                     // [NEW] 달리면 3배, 서 있으면 절반
+  state.hungerTimer += dt * pace;                                              // [NEW] 시간을 모으고
+  if (state.hungerTimer >= CONFIG.HUNGER_SECONDS) {                            // [NEW] 정한 시간이 차면
+    state.hungerTimer -= CONFIG.HUNGER_SECONDS;                                // [NEW] 한 번 쓴 시간만큼 빼고
+    changeHunger(-1);                                                          // [NEW] 배고픔 1 감소
+    if (state.hunger === 6) showMessage('배가 고파요. 음식을 먹어요 (우클릭 꾹)'); // [NEW] 한 번 알려 줍니다.
+  }
+  if (state.hunger > 0) { state.starveTimer = 0; return; }                     // [NEW] 아직 배고픔이 남았으면 끝
+  state.starveTimer += dt;                                                     // [NEW] 굶는 시간
+  if (state.starveTimer < CONFIG.STARVE_SECONDS) return;                       // [NEW] 아직이면 기다림
+  state.starveTimer = 0;                                                       // [NEW] 굶는 타이머를 처음으로
+  const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - CONFIG.STARVE_MIN_HEALTH); // [NEW] 정한 체력 아래로는 안 내려감
+  if (damage > 0) hurtPlayer(damage, null, '굶주려 쓰러졌어요');                 // [NEW] 체력이 줄어듭니다.
 }
 
 /**
@@ -108,9 +154,12 @@ export function restartGame() {
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 시작하자마자 맞지 않게 잠깐 무적
   state.surviveTime = 0;                                                       // 버틴 시간을 처음부터 셉니다.
   state.regenAmount = 0;                                                       // 모으던 회복량도 비웁니다.
+  state.hunger = CONFIG.MAX_HUNGER;                                            // [NEW] 배고픔도 가득 채웁니다.
+  state.hungerTimer = 0;                                                       // [NEW] 배고픔 타이머도 처음으로
   updateHealthBar();                                                           // 체력바를 맞춥니다.
+  updateHungerBar();                                                           // [NEW] 배고픔 막대도
   gameOverScreen.classList.add('is-hidden');                                   // 게임 오버 화면을 숨깁니다.
   placePlayerAtSpawn();                                                        // 시작 위치로 돌아갑니다.
-  zombies.forEach(reviveZombie);                                               // 좀비도 다시 멀리 놓습니다. 쓰러진 좀비도 되살림
+  removeHostileMobs();                                                         // [NEW] 주변 몬스터를 모두 치웁니다. (다시 시작하자마자 맞지 않게)
   handleStartClick();                                                          // 시작 화면을 누른 것처럼 게임을 이어 갑니다. (클릭이라 마우스 잠금도 됨)
 }

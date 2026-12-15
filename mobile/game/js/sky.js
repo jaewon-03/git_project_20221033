@@ -9,6 +9,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene, camera, skyLight, sunLight, FOG_NEAR, FOG_FAR } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { underwaterTint, timeIndicator } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js'; // [NEW] 날씨(weather.js)에서 가져옵니다.
 
 const SKY_DISTANCE = 170;                                   // 해·달·별을 카메라에서 이만큼 떨어진 곳에 둡니다. (안개 영향 없음)
 const dayColor = new THREE.Color(CONFIG.DAY_SKY_COLOR);     // 낮 하늘색
@@ -16,6 +17,9 @@ const sunsetColor = new THREE.Color(CONFIG.SUNSET_SKY_COLOR); // 노을색
 const nightColor = new THREE.Color(CONFIG.NIGHT_SKY_COLOR); // 밤 하늘색
 const waterColor = new THREE.Color(0x1f4f8f);               // 물속 안개색
 const skyColor = new THREE.Color();                         // 이번 프레임 하늘색 (계속 다시 씀)
+const stormColor = new THREE.Color(0x5d6670);               // [NEW] 비 올 때 섞는 잿빛
+const flashColor = new THREE.Color(0xdfe6ff);               // [NEW] 번개가 칠 때 섞는 흰빛
+const stormMix = new THREE.Color();                         // [NEW] 이번 프레임 잿빛 (계속 다시 씀)
 const sunDirection = new THREE.Vector3();                   // 해가 있는 방향 (계속 다시 씀)
 
 /**
@@ -127,6 +131,9 @@ export function updateSky(dt) {
   const daylight = smoothStep(-0.18, 0.22, sunHeight);       // 낮 정도 (밤 0 ~ 낮 1)
   const sunset = Math.max(0, 1 - Math.abs(sunHeight) / 0.28) * 0.75; // 해가 지평선 근처일 때 노을 정도
   skyColor.copy(nightColor).lerp(dayColor, daylight).lerp(sunsetColor, sunset); // 밤 → 낮 색을 섞고 노을을 더합니다.
+  const darkness = getWeatherDarkness();                     // [NEW] 비·천둥으로 어두운 정도 (0~0.6)
+  skyColor.lerp(stormMix.copy(stormColor).multiplyScalar(0.25 + daylight * 0.75), state.rainLevel * 0.7).multiplyScalar(1 - darkness * 0.5); // [NEW] 비가 오면 잿빛으로 어둡게
+  skyColor.lerp(flashColor, getLightningGlow() * 0.8);       // [NEW] 번개가 치면 순간 하얗게
   scene.background.copy(skyColor);                           // 하늘색
   const eye = camera.position;                               // 카메라 위치 (해·달·별·구름이 따라다님)
   underwaterTint.classList.toggle('is-active', state.isHeadInWater); // 물속이면 화면을 파랗게 덮습니다.
@@ -136,14 +143,14 @@ export function updateSky(dt) {
     scene.fog.far = 14;                                      // 14칸 너머는 안 보입니다.
   } else {                                                   // 물 밖이면
     scene.fog.color.copy(skyColor);                          // 안개는 하늘색 (먼 땅이 하늘에 녹아듦)
-    scene.fog.near = FOG_NEAR;                               // 원래 안개 거리
-    scene.fog.far = FOG_FAR;                                 //
+    scene.fog.near = FOG_NEAR * (1 - state.rainLevel * 0.6); // 원래 안개 거리 [NEW] 비가 오면 가까이부터 뿌옇게
+    scene.fog.far = FOG_FAR * (1 - state.rainLevel * 0.3);   // [NEW] 안개 끝도 가까이
   }
-  skyLight.intensity = CONFIG.NIGHT_AMBIENT + (CONFIG.DAY_AMBIENT - CONFIG.NIGHT_AMBIENT) * daylight; // 은은한 빛 세기
+  skyLight.intensity = (CONFIG.NIGHT_AMBIENT + (CONFIG.DAY_AMBIENT - CONFIG.NIGHT_AMBIENT) * daylight) * (1 - darkness * 0.45) + getLightningGlow() * 0.8; // 은은한 빛 세기 [NEW] 비가 오면 어둡게, 번개는 밝게
   const lightDirection = sunHeight > -0.05 ? sunDirection : sunDirection.clone().negate(); // 낮엔 해, 밤엔 반대편 달에서 빛이 옵니다.
   sunLight.position.copy(eye).addScaledVector(lightDirection, 100); // 빛 위치
   sunLight.target.position.copy(eye);                        // 카메라 쪽을 비춥니다.
-  sunLight.intensity = sunHeight > -0.05 ? CONFIG.SUN_INTENSITY * Math.max(0.15, daylight) : CONFIG.MOON_INTENSITY; // 해/달 빛 세기
+  sunLight.intensity = (sunHeight > -0.05 ? CONFIG.SUN_INTENSITY * Math.max(0.15, daylight) : CONFIG.MOON_INTENSITY) * (1 - darkness * 1.2); // 해/달 빛 세기 [NEW] 구름에 가려 약해짐
   sunLight.color.set(sunHeight > -0.05 ? 0xfff1dc : 0xb8c8ff); // 햇빛은 따뜻하게, 달빛은 푸르게
   sun.position.copy(eye).addScaledVector(sunDirection, SKY_DISTANCE); // 해를 해 방향 먼 곳에
   sun.lookAt(eye);                                           // 판이 카메라를 보게 합니다.
@@ -151,10 +158,13 @@ export function updateSky(dt) {
   moon.lookAt(eye);                                          //
   stars.position.copy(eye);                                  // 별은 카메라를 따라다닙니다. (아무리 걸어도 멀리 있는 것처럼)
   stars.rotation.z = angle;                                  // 시간에 따라 하늘이 천천히 돕니다.
-  stars.material.opacity = 1 - smoothStep(-0.25, 0.05, sunHeight); // 밤에만 보입니다.
+  stars.material.opacity = (1 - smoothStep(-0.25, 0.05, sunHeight)) * (1 - state.rainLevel); // 밤에만 보입니다. [NEW] 비 오면 구름에 가림
+  sun.material.opacity = 1 - state.rainLevel * 0.9;          // [NEW] 비 오면 해·달도 흐리게
+  moon.material.opacity = 1 - state.rainLevel * 0.9;         // [NEW] 투명도를 맞춥니다.
   clouds.position.set(eye.x, CONFIG.CLOUD_HEIGHT, eye.z);    // 구름 판은 머리 위를 따라다니고
   const wind = performance.now() / 1000 * CONFIG.CLOUD_SPEED; // 바람에 흘러간 거리
   cloudTexture.offset.set((eye.x + wind) / CLOUD_TILE, -eye.z / CLOUD_TILE); // 무늬는 세계에 고정된 채 바람에만 움직입니다.
-  cloudMaterial.color.setScalar(0.14 + daylight * 0.86);     // 밤에는 구름도 어둡게
-  timeIndicator.textContent = `${isNight() ? '🌙' : '☀️'} ${formatTimeOfDay(state.timeOfDay)}`; // 오른쪽 위 시계
+  cloudMaterial.color.setScalar((0.14 + daylight * 0.86) * (1 - darkness * 0.9)); // 밤에는 구름도 어둡게 [NEW] 비구름은 잿빛
+  cloudMaterial.opacity = 0.85 + state.rainLevel * 0.13;     // [NEW] 비가 오면 구름이 짙게
+  timeIndicator.textContent = `${getWeatherIcon() || (isNight() ? '🌙' : '☀️')} ${formatTimeOfDay(state.timeOfDay)}`; // 오른쪽 위 시계 [NEW] 비·눈·천둥이면 날씨 그림
 }
