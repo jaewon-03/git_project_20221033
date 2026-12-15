@@ -123,7 +123,7 @@ let cursorSlot = null;        // 집은 물건을 그리는 칸 요소 (마우�
  * 가방 화면 칸을 만들고 마우스 이벤트를 연결한다. (처음 한 번)
  */
 export function createInventoryScreen() {
-  createPalette(handlePaletteClick);                            // [NEW] 크리에이티브 물건 목록
+  createPalette(handlePaletteClick, () => closeInventory(true));                            // [NEW] 크리에이티브 물건 목록
   const makeSlot = (area, index, parent, list) => {                 // 칸 하나를 만들고 이벤트를 다는 함수 (가방·갑옷·상자 같이 씀)
     const slot = createSlotElement(BAG_ICON);                      // 칸 하나
     slot.dataset.index = String(index);                            // 몇 번 칸인지

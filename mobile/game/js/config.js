@@ -286,7 +286,9 @@ export const CONFIG = {
   GLIDE_SPEED: 13,          // [NEW] 활공할 때 앞으로 가는 속도(블록/초)
   HELL_MOB_CAP: 10,         // [NEW] 지옥에 같이 있을 수 있는 몬스터 수
   VOID_MOB_CAP: 7,          // [NEW] 공허의 섬에 같이 있을 수 있는 그림자 방랑자 수
-  BOSS_HEALTH: 260,         // [NEW] 공허 가오리(보스) 체력
+  BOSS_HEALTH: 260,         // [NEW] 공허 용(보스) 체력
+  MANTA_HEALTH: 180,        // [NEW] 공허 가오리(바깥 섬 보스) 체력
+  BOSS_LEAVE_DISTANCE: 90,  // [NEW] 이보다 멀어지면 떠돌이 보스가 사라짐
   BOSS_HEAL: 6,             // [NEW] 회복 수정 하나가 1초에 채워 주는 보스 체력
   BOSS_XP: 400,             // [NEW] 보스를 쓰러뜨리면 나오는 경험치
 };

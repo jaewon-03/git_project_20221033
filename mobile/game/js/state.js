@@ -81,5 +81,6 @@ export const state = {
   burnTime: 0,                                                  // [NEW] 몸에 붙은 불이 꺼질 때까지 남은 시간(초)
   portalTime: 0,                                                // [NEW] 지옥문 안에 서 있던 시간(초)
   needsPortalExit: false,                                       // [NEW] 방금 이동해서, 문 밖으로 한 번 나가야 다시 이동할 수 있는지
-  isBossDefeated: false,                                        // [NEW] 공허 가오리를 이겼는지
+  isBossDefeated: false,                                        // [NEW] 공허 용을 이겼는지
+  isMantaDefeated: false,                                       // [NEW] 공허 가오리를 이겼는지
 };

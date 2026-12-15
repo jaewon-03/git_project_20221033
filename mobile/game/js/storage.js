@@ -146,7 +146,7 @@ export function savePlayer() {
     health: state.isGameOver ? CONFIG.MAX_HEALTH : Math.ceil(state.health), // [NEW] 체력
     hunger: round(state.hunger), time: round(state.timeOfDay),  // [NEW] 배고픔과 시각
     isCreative: state.isCreative, isFlying: state.isFlying,     // [NEW] 모드
-    spawnPoint: state.spawnPoint, isBossDefeated: state.isBossDefeated, // [NEW] 침대 자리와 보스
+    spawnPoint: state.spawnPoint, isBossDefeated: state.isBossDefeated, isMantaDefeated: state.isMantaDefeated, // [NEW] 침대 자리와 보스
   };
   try {                                                         // [NEW] 저장 공간이 꽉 찼을 수도 있어서
     localStorage.setItem(CONFIG.PLAYER_STORAGE_KEY, JSON.stringify(data)); // [NEW] 저장
@@ -167,6 +167,7 @@ export function loadPlayer() {
   if (saved && typeof saved === 'object') {                     // [NEW] 있으면
     state.isCreative = saved.isCreative === true;               // [NEW] 모드
     state.isBossDefeated = saved.isBossDefeated === true;       // [NEW] 보스
+    state.isMantaDefeated = saved.isMantaDefeated === true;     // [NEW] 바깥 섬 보스
     state.health = readNumber(saved.health, 1, CONFIG.MAX_HEALTH, CONFIG.MAX_HEALTH); // [NEW] 체력
     state.hunger = readNumber(saved.hunger, 0, CONFIG.MAX_HUNGER, CONFIG.MAX_HUNGER); // [NEW] 배고픔
     state.timeOfDay = readNumber(saved.time, 0, 1, state.timeOfDay); // [NEW] 시각
@@ -238,6 +239,7 @@ export function resetWorld() {
   clearTimeout(saveTimer);                                      // 남은 저장 예약을 취소합니다.
   Object.values(worldChanges).forEach((changes) => changes.clear()); // [NEW] 세 세계의 바꾼 블록을 모두 지우고
   state.isBossDefeated = false;                                 // [NEW] 보스도 다시 나타나게
+  state.isMantaDefeated = false;                                // [NEW] 가오리도
   chestContents.clear();                                        // 상자 안 물건도 잊고
   growingBlocks.clear();                                        // 자라는 묘목·밀도 잊고
   state.armor = [null, null, null, null];                       // 갑옷도 벗고

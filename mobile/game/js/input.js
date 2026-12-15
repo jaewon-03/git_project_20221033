@@ -9,7 +9,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { startScreen, startHint, gameOverScreen, modeButton, showMessage } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
 import { camera, renderer, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { handlePrimaryPress, handleSecondaryPress, handlePickPress } from './interaction.js'; // [NEW] 블록 조준(interaction.js)에서 가져옵니다.
-import { toggleCreative } from './creative.js'; // [NEW] 크리에이티브 모드(creative.js)에서 가져옵니다.
+import { toggleCreative, showWarpTab } from './creative.js'; // [NEW] 크리에이티브 모드(creative.js)에서 가져옵니다.
 import { hasPendingSave, saveGame, savePlayer, handleResetKey } from './storage.js'; // [NEW] 저장(storage.js)에서 가져옵니다.
 import { handleForwardTap, handleSpaceTap } from './player.js'; // [NEW] 플레이어(player.js)에서 가져옵니다.
 import { cycleViewMode } from './view.js'; // 시점(view.js)에서 가져옵니다.
@@ -117,7 +117,7 @@ export function handleKeyDown(event) {
     return;                                                     // 다른 키는 무시합니다.
   }
   if (state.isInventoryOpen) {                                  // 가방 화면이 열려 있으면
-    if (event.code === 'KeyE' && !event.repeat) closeInventory(true); // E: 닫고 바로 이어서
+    if ((event.code === 'KeyE' || event.code === 'KeyT') && !event.repeat) closeInventory(true); // [NEW] E·T: 닫고 바로 이어서
     else if (event.code === 'Escape') closeInventory(false);    // Esc: 닫고 일시정지 화면
     else handleInventoryKey(event);                             // 숫자키: 칸 바꾸기
     return;                                                     // 다른 키는 받지 않습니다.
@@ -137,6 +137,10 @@ export function handleKeyDown(event) {
   if (event.code === 'KeyM' && !event.repeat) { showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); saveSettings(); } // M: 소리 끄기·켜기 설정 저장
   if (event.code === 'KeyB' && !event.repeat) showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // B: 배경 음악 끄기·켜기
   if (event.code === 'KeyG' && !event.repeat) toggleCreative();              // [NEW] 크리에이티브 ↔ 서바이벌
+  if (event.code === 'KeyT' && !event.repeat) {                  // [NEW] T: 다른 세계로 이동·보스 부르기
+    if (state.isCreative) { showWarpTab(); openInventory(); }   // [NEW] 이동 탭을 바로 엶
+    else showMessage('이동 메뉴는 크리에이티브 모드(G)에서 쓸 수 있어요'); // [NEW] 서바이벌에서는 문으로
+  }
   if (event.code === 'KeyE' && !event.repeat) openInventory();  // E: 가방·만들기 화면
   if (event.code === 'KeyQ') dropSelectedItem();                // Q: 든 물건 하나 버리기 (꾹 누르면 계속)
 }

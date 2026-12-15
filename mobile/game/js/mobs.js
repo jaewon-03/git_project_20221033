@@ -29,7 +29,7 @@ import { updateBodyLight } from './lighting.js'; // 칸마다 빛(lighting.js)�
 import { getLightLevels } from './lighting.js'; // 칸의 빛(lighting.js)에서 가져옵니다.
 import { explode } from './explosions.js'; // 폭발(explosions.js)에서 가져옵니다.
 import { shootBall, teleportRandomly } from './projectiles.js'; // [NEW] 불덩이·순간 이동(projectiles.js)에서 가져옵니다.
-import { buildManta, updateManta } from './boss.js'; // [NEW] 보스(boss.js)에서 가져옵니다.
+import { buildDragon, buildManta, updateBoss } from './boss.js'; // [NEW] 보스(boss.js)에서 가져옵니다.
 
 // 종류별 성질. hostile: 몬스터인지 / neutralByDay: 낮에는 먼저 때리지 않음 / burns: 햇빛에 탐 / drops: [이름, 최소, 최대, 확률]
 const MOB_TYPES = {
@@ -41,7 +41,8 @@ const MOB_TYPES = {
   ember: { name: '불씨 정령', hostile: true, fireproof: true, attack: 'fireball', flies: true, health: 20, speed: 1.8, damage: 10, width: 0.7, height: 1.6, color: 0xffa52a, sounds: { idle: 'emberHum', hurt: 'emberHurt', death: 'mobDeath' }, drops: [['flameRod', 0, 2, 1], ['glowDust', 0, 2, 0.6]], build: buildEmber }, // [NEW] 떠다니며 불덩이를 세 발씩 쏨
   lavablob: { name: '용암 방울', hostile: true, fireproof: true, attack: 'melee', hops: true, health: 18, speed: 4.2, damage: 10, reach: 1.15, stop: 0.3, width: 0.9, height: 0.85, color: 0xd2480e, sounds: { idle: 'blobSquish', hurt: 'blobSquish', death: 'mobDeath' }, drops: [['emberJelly', 0, 2, 1]], build: buildLavablob }, // [NEW] 통통 튀며 다가옴
   wanderer: { name: '그림자 방랑자', hostile: true, neutral: true, teleports: true, attack: 'melee', health: 40, speed: 3.6, damage: 16, reach: 1.6, stop: 1.1, width: 0.6, height: 2.75, color: 0x2a2440, sounds: { idle: 'wandererHum', hurt: 'wandererHurt', death: 'mobDeath' }, drops: [['voidPearl', 0, 1, 1]], build: buildWanderer }, // [NEW] 눈을 마주치면 화를 냄. 순간 이동함
-  manta: { name: '공허 가오리', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.BOSS_HEALTH, speed: 0, damage: 20, width: 3.6, height: 1.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildManta }, // [NEW] 공허의 섬 보스 (움직임은 boss.js)
+  dragon: { name: '공허 용', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.BOSS_HEALTH, speed: 0, damage: 20, width: 4, height: 2.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildDragon }, // [NEW] 공허의 섬 보스 (움직임은 boss.js)
+  manta: { name: '공허 가오리', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.MANTA_HEALTH, speed: 0, damage: 16, width: 3.6, height: 1.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildManta }, // [NEW] 바깥 섬 보스 (움직임은 boss.js)
   pig: { name: '돼지', hostile: false, health: 10, speed: 1.1, fleeSpeed: 2.8, width: 0.8, height: 0.9, color: 0xf0a3ab, sounds: { idle: 'pigOink', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['rawMeat', 1, 3, 1]], build: buildPig }, // 날고기
   chicken: { name: '닭', hostile: false, slowFall: true, health: 4, speed: 1, fleeSpeed: 2.6, width: 0.45, height: 0.7, color: 0xf4f4f0, sounds: { idle: 'chickenCluck', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['feather', 0, 2, 1], ['rawMeat', 1, 1, 1]], build: buildChicken }, // 깃털·날고기
   cow: { name: '소', hostile: false, health: 10, speed: 0.95, fleeSpeed: 2.4, width: 0.9, height: 1.4, color: 0x4a3426, sounds: { idle: 'cowMoo', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['leather', 0, 2, 1], ['rawMeat', 1, 3, 1]], build: buildCow }, // 가죽·날고기
@@ -430,7 +431,7 @@ function findCaveSpot(needDark = true) {
 /** 정한 수보다 적으면 몬스터나 동물을 하나 내보낸다. (MOB_SPAWN_SECONDS마다) */
 function trySpawn() {
   if (state.dimension !== 'over') {                             // [NEW] 다른 세계는 그 세계 몬스터만
-    const count = mobs.filter((mob) => mob.kind !== 'manta').length; // [NEW] 보스는 빼고 셈
+    const count = mobs.filter((mob) => mob.type.attack !== 'boss').length; // [NEW] 보스는 빼고 셈
     const isHell = state.dimension === 'hell';                  // [NEW] 지옥인지
     if (count >= (isHell ? CONFIG.HELL_MOB_CAP : CONFIG.VOID_MOB_CAP)) return; // [NEW] 꽉 참
     const spot = isHell ? findCaveSpot(false) : findSpawnSpot(false); // [NEW] 지옥은 동굴 바닥, 공허는 섬 위
@@ -755,7 +756,7 @@ function animateMob(mob, isMoving, distance, dt, moved) {
 
 /** 몹 하나를 한 프레임 움직인다. */
 function updateMob(mob, dt) {
-  if (mob.kind === 'manta') { updateManta(mob, dt); updateBodyLight(mob.position, mob.height, mob.light, dt); return; } // [NEW] 보스는 boss.js가 움직임
+  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob.position, mob.height, mob.light, dt); return; } // [NEW] 보스는 boss.js가 움직임
   const type = mob.type;                                                  // 종류
   if (mob.dyingTime >= 0) {                                               // 쓰러지는 중이면
     mob.dyingTime += dt;                                                  // 쓰러진 뒤 지난 시간

@@ -39,7 +39,7 @@
   <div id="sleep-fade" aria-hidden="true"></div> <!-- 침대에서 잘 때 화면이 까맣게 어두워졌다 밝아집니다. -->
   <div id="lightning-flash" aria-hidden="true"></div> <!-- 번개가 칠 때 화면이 하얗게 번쩍입니다. -->
   <!-- [NEW] 공허의 섬 보스의 체력 막대: 보스가 있을 때만 보입니다. -->
-  <div id="boss-bar" class="is-hidden" role="meter" aria-label="보스 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="boss-name">공허 가오리</span><div class="boss-track"><div id="boss-fill"></div></div></div> <!-- [NEW] 이름과 막대 -->
+  <div id="boss-bar" class="is-hidden" role="meter" aria-label="보스 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="boss-name" class="boss-name">공허 용</span><div class="boss-track"><div id="boss-fill"></div></div></div> <!-- [NEW] 이름과 막대 -->
   <div id="portal-overlay" aria-hidden="true"></div> <!-- [NEW] 지옥문 안에 서 있을 때 보랏빛으로 물드는 화면 -->
   <div id="lava-tint" aria-hidden="true"></div> <!-- [NEW] 용암에 잠기면 주황으로 덮는 막 -->
   <div id="burn-overlay" aria-hidden="true"></div> <!-- [NEW] 몸에 불이 붙으면 화면 아래에 이는 불길 -->
@@ -63,7 +63,7 @@
         <li><kbd>우클릭</kbd> 블록 놓기 · 활 쏘기 · 꾹 눌러 먹기 · 갑옷 입기 · 괭이로 밭 갈기</li> <!-- 손에 든 물건 쓰기 안내 -->
         <li><kbd>우클릭</kbd> 작업대·화로·상자·마법부여대 열기 · 문 여닫기 · 침대 · 폭약 불붙이기</li> <!-- 놓인 블록 쓰기 안내를 한 줄로 나눔 -->
         <li><kbd>Q</kbd> 든 물건 하나 버리기 · 사다리에서 <kbd>W</kbd>·<kbd>Space</kbd> 오르기</li> <!-- 버리기·사다리 -->
-        <li><kbd>G</kbd> 크리에이티브 모드 · <kbd>Space</kbd> 두 번 날기 · <kbd>휠 클릭</kbd> 블록 고르기</li> <!-- [NEW] 크리에이티브 조작 -->
+        <li><kbd>G</kbd> 크리에이티브 모드 · <kbd>Space</kbd> 두 번 날기 · <kbd>휠 클릭</kbd> 블록 고르기 · <kbd>T</kbd> 다른 세계로 이동·보스 부르기</li> <!-- [NEW] 크리에이티브 조작 -->
         <li>🔥 흑요석 틀에 <b>점화석</b> → 지옥 · 🌌 <b>별의 눈</b>을 던져 제단 찾기 → 공허의 섬</li> <!-- [NEW] 다른 세계로 가는 법 -->
         <li><kbd>E</kbd> 가방·만들기 (작업대·화로 근처에서 도구·굽기)</li> <!-- 가방·만들기 안내 -->
         <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. 수영 -->
@@ -101,7 +101,8 @@
         <h2 class="panel-title">모든 물건</h2> <!-- [NEW] 제목 -->
         <div id="palette-tabs" class="palette-tabs" role="group" aria-label="물건 종류"></div> <!-- [NEW] 탭 단추는 creative.js가 넣습니다 -->
         <ol id="palette-grid" class="bag-grid palette-grid" aria-label="모든 블록과 물건"></ol> <!-- [NEW] 칸도 creative.js가 넣습니다 -->
-        <p class="panel-help">클릭 한 묶음 집기 · 우클릭 하나 · <kbd>Shift</kbd>+클릭 가방에 넣기 · 든 채로 목록을 누르면 버리기 · <kbd>E</kbd> 닫기</p> <!-- [NEW] 사용법 -->
+        <div id="warp-panel" class="warp-panel is-hidden"></div> <!-- [NEW] 이동·보스 단추는 warp.js가 넣습니다 -->
+        <p id="palette-help" class="panel-help">클릭 한 묶음 집기 · 우클릭 하나 · <kbd>Shift</kbd>+클릭 가방에 넣기 · 든 채로 목록을 누르면 버리기 · <kbd>E</kbd> 닫기</p> <!-- [NEW] 사용법 -->
       </section>
       <section id="craft-section" class="craft-section"> <!-- 오른쪽: 만들기 상자를 열면 숨김 -->
         <h2 class="panel-title">만들기</h2> <!-- 제목 -->

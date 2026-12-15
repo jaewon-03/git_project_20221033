@@ -13,9 +13,9 @@ import { scene, camera, renderer, clock } from './scene.js'; // 3D 무대(scene.
 import { loadBlockTextures } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { chunks, worldChanges, changedBlocks, getBlock, updateChunks, setBlock, fillWaterAround } from './world.js'; // [NEW] 월드(world.js)에서 가져옵니다.
-import { updateTravel, changeWorld, lightPortal, openAltarPortal, travelThroughStarPortal } from './travel.js'; // [NEW] 다른 세계로 가기(travel.js)에서 가져옵니다.
+import { updateTravel, warpTo, changeWorld, lightPortal, openAltarPortal, travelThroughStarPortal } from './travel.js'; // [NEW] 다른 세계로 가기(travel.js)에서 가져옵니다.
 import { shots, updateProjectiles } from './projectiles.js'; // [NEW] 날아가는 것(projectiles.js)에서 가져옵니다.
-import { updateBossBar, getCrystals, shatterCrystal } from './boss.js'; // [NEW] 보스(boss.js)에서 가져옵니다.
+import { updateBossBar, updateBossSpawns, summonBoss, getCrystals, shatterCrystal } from './boss.js'; // [NEW] 보스(boss.js)에서 가져옵니다.
 import { toggleCreative, getPaletteIds } from './creative.js'; // [NEW] 크리에이티브(creative.js)에서 가져옵니다.
 import { getAltar } from './dimensions.js'; // [NEW] 세계 정보(dimensions.js)에서 가져옵니다.
 import { updatePlayer } from './player.js'; // [NEW] 플레이어(player.js)에서 가져옵니다.
@@ -63,6 +63,7 @@ function gameLoop() {
   updateProjectiles(dt);                                        // [NEW] 불덩이·공허 구슬
   updateMobs(dt);                                       // 갱신: 몬스터·동물이 움직이고 새로 나타납니다.
   updateExplosions(dt);                                              // 불붙은 폭약·폭발 불덩이
+  updateBossSpawns();                                           // [NEW] 바깥 섬의 가오리 나타나기·멀어진 보스 정리
   updateBossBar();                                              // [NEW] 보스 체력 막대
   updateDrops(dt);                                      // 갱신: 떨어진 물건이 돌고, 가까우면 주워집니다.
   updateHealth(dt);                                     // 갱신: 체력이 천천히 찹니다. 배고픔도
@@ -102,4 +103,4 @@ updateCamera();                         // 시작 화면 뒤로 보이는 풍경
 renderer.setAnimationLoop(gameLoop);    // 화면이 다시 그려질 때마다(보통 1초에 60번) gameLoop를 부릅니다.
 if (loadedCount > 0) showMessage(`저장된 블록 ${loadedCount}개를 불러왔어요`); // 이어서 하는 중이라고 알려 줍니다.
 // NOTE: F12 콘솔에서 game.state 처럼 지금 상태를 들여다보는 용도입니다. (모듈 안 변수는 원래 콘솔에서 안 보임)
-window.game = { state, CONFIG, chunks, worldChanges, get changedBlocks() { return changedBlocks; }, changeWorld, lightPortal, openAltarPortal, travelThroughStarPortal, getAltar, getCrystals, shatterCrystal, shots, toggleCreative, getPaletteIds, savePlayer, particles, mobs, arrows, drops, getBlock, setBlock, fillWaterAround, getTerrainHeight, spawnMob, spawnDrop, setWeather, openInventory, RECIPES, craftOnce, addItem, getIdByKey, tick: gameLoop, chestContents, spawnXpOrbs, addXp, litBlasts, igniteBlast, explode, closeInventory }; // 상자·경험치도 확인용으로 // [NEW] 물 채우기도 확인용으로 화살 목록도 몹·물건·날씨·만들기도 확인용으로
+window.game = { state, CONFIG, chunks, worldChanges, get changedBlocks() { return changedBlocks; }, changeWorld, lightPortal, openAltarPortal, travelThroughStarPortal, getAltar, getCrystals, summonBoss, warpTo, shatterCrystal, shots, toggleCreative, getPaletteIds, savePlayer, particles, mobs, arrows, drops, getBlock, setBlock, fillWaterAround, getTerrainHeight, spawnMob, spawnDrop, setWeather, openInventory, RECIPES, craftOnce, addItem, getIdByKey, tick: gameLoop, chestContents, spawnXpOrbs, addXp, litBlasts, igniteBlast, explode, closeInventory }; // 상자·경험치도 확인용으로 // [NEW] 물 채우기도 확인용으로 화살 목록도 몹·물건·날씨·만들기도 확인용으로

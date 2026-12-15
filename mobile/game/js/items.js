@@ -142,6 +142,7 @@ const SPAWN_EGGS = [
   ['spider', '동굴 거미', '#3a2f2a', '#ff3030'], ['boomcap', '폭탄 버섯', '#c0392b', '#fff4dc'], // [NEW] 지상 몬스터
   ['goblin', '도깨비', '#b8443a', '#f0c040'], ['ember', '불씨 정령', '#ffb040', '#e0501a'],   // [NEW] 지옥 몬스터
   ['lavablob', '용암 방울', '#5a1e14', '#ff8a20'], ['wanderer', '그림자 방랑자', '#1c1a2c', '#5af0d0'], // [NEW] 지옥·공허 몬스터
+  ['dragon', '공허 용', '#2f5c8c', '#5af0d0'], ['manta', '공허 가오리', '#232046', '#8f88c8'], // [NEW] 보스
 ];
 SPAWN_EGGS.forEach(([kind, name, main, dots], index) => { // [NEW] 하나씩
   ITEM_TYPES[200 + index] = { key: `${kind}Egg`, name: `${name} 소환 알`, kind: 'egg', spawns: kind, eggColors: [main, dots] }; // [NEW] 200번부터 물건으로 등록

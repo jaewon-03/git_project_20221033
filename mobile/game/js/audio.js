@@ -263,9 +263,10 @@ export function playEffect(name, volumeScale = 1) {
   } else if (name === 'wandererAngry') {                        // [NEW] 방랑자가 화냄
     playTone({ wave: 'sawtooth', from: 240, to: 980, duration: 0.7, volume: 0.16 * volumeScale }); // [NEW] 높아지는 비명
     playNoise({ type: 'bandpass', frequency: 1500, q: 2, duration: 0.7, volume: 0.18 * volumeScale }); // [NEW] 거친 숨
-  } else if (name === 'bossRoar') {                             // [NEW] 공허 가오리의 울음 (고래처럼)
+  } else if (name === 'bossRoar') {                             // [NEW] 공허 용의 울음 (낮게 으르렁)
     playTone({ wave: 'sine', from: 160, to: 70, duration: 1.8, volume: 0.4 * volumeScale }); // [NEW] 깊은 울림
     playTone({ wave: 'triangle', from: 330, to: 120, duration: 1.5, volume: 0.16 * volumeScale, delay: 0.1 }); // [NEW] 위쪽 소리
+    playTone({ wave: 'sawtooth', from: 95, to: 42, duration: 1.4, volume: 0.2 * volumeScale }); // [NEW] 으르렁거리는 낮은 소리
   } else if (name === 'bossHurt') {                             // [NEW] 보스가 아픔
     playTone({ wave: 'triangle', from: 300, to: 130, duration: 0.35, volume: 0.3 * volumeScale }); // [NEW] 짧은 울음
   } else if (name === 'bubble') {                                 // 숨 방울이 줄어듦: 뽀글

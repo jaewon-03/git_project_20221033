@@ -11,7 +11,8 @@ import { ITEM_TYPES, isItem, getItemName } from './items.js'; // 물건(items.js
 import { createSlotElement, drawSlotIcon, renderHotbar } from './inventory.js'; // 칸 그림(inventory.js)에서 가져옵니다.
 import { savePlayer } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { showMessage, modeButton, paletteTabs, paletteGrid, creativeSection } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { renderWarpPanel } from './warp.js'; // 이동·보스 탭(warp.js)에서 가져옵니다.
+import { showMessage, modeButton, paletteTabs, paletteGrid, paletteHelp, warpPanel, creativeSection } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
 // 손에 들 수 없는 블록 (물·용암은 양동이로, 문·사다리·밀은 물건으로 놓음)
 const HIDDEN_BLOCKS = new Set(['air', 'water', 'lava', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hellPortalX', 'hellPortalZ', 'starPortal']);
@@ -30,8 +31,10 @@ function getTab(id) {
   return TOOL_KINDS.has(type.kind) ? 'tool' : 'material';       // 도구 또는 재료·음식
 }
 
-const TABS = [['build', '건축'], ['nature', '자연·광석'], ['tool', '도구·갑옷'], ['material', '재료·음식'], ['egg', '소환 알']]; // 탭 순서와 이름
+const TABS = [['build', '건축'], ['nature', '자연·광석'], ['tool', '도구·갑옷'], ['material', '재료·음식'], ['egg', '소환 알'], ['warp', '🌀 이동·보스']]; // 탭 순서와 이름
 let activeTab = 'build';                                        // 지금 탭
+let lastItemTab = 'build';                                      // 마지막으로 본 물건 탭 (이동한 뒤에는 이 탭으로 돌아옴)
+let closeScreen = () => {};                                     // 가방 화면을 닫는 함수 (crafting.js가 넣어 줌)
 
 /** 탭에 들어갈 번호 목록 */
 export function getPaletteIds(tab) {
@@ -42,15 +45,17 @@ export function getPaletteIds(tab) {
 /**
  * 고르는 목록을 만든다.
  * @param {(event: MouseEvent, id: number) => void} onPick - 칸을 눌렀을 때 부를 함수 (crafting.js)
+ * @param {() => void} onClose - 가방 화면을 닫고 게임으로 돌아가는 함수 (crafting.js)
  */
-export function createPalette(onPick) {
+export function createPalette(onPick, onClose) {
+  closeScreen = onClose;                                        // 이동 단추가 씀
   TABS.forEach(([tab, label]) => {                              // 탭마다
     const button = document.createElement('button');            // 탭 단추
     button.type = 'button';                                     // 보통 단추
     button.className = 'palette-tab';                           // 모양
     button.textContent = label;                                 // 이름
     button.dataset.tab = tab;                                   // 어느 탭인지
-    button.addEventListener('click', () => { activeTab = tab; paletteGrid.scrollTop = 0; renderPalette(); playEffect('click'); }); // 누르면 바꿈
+    button.addEventListener('click', () => { selectTab(tab); paletteGrid.scrollTop = 0; renderPalette(); playEffect('click'); }); // 누르면 바꿈
     paletteTabs.appendChild(button);                            // 화면에 넣음
   });
   paletteGrid.addEventListener('mousedown', (event) => {        // 목록을 누르면
@@ -59,9 +64,25 @@ export function createPalette(onPick) {
   });
 }
 
+/** 탭을 고른다 */
+function selectTab(tab) {
+  activeTab = tab;                                              // 바꾸고
+  if (tab !== 'warp') lastItemTab = tab;                        // 물건 탭이면 기억
+}
+
+/** 다음에 열 때 이동·보스 탭이 먼저 보이게 한다 (T 키) */
+export function showWarpTab() {
+  selectTab('warp');                                            // 이동 탭
+}
+
 /** 지금 탭의 목록을 그린다 */
 export function renderPalette() {
   [...paletteTabs.children].forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.tab === activeTab))); // 고른 탭 표시
+  const isWarp = activeTab === 'warp';                          // 이동·보스 탭인지
+  paletteGrid.classList.toggle('is-hidden', isWarp);            // 물건 칸은 숨기고
+  paletteHelp.classList.toggle('is-hidden', isWarp);            // 물건 설명도
+  warpPanel.classList.toggle('is-hidden', !isWarp);             // 이동 단추를 보임
+  if (isWarp) { renderWarpPanel(() => { closeScreen(); selectTab(lastItemTab); }); return; } // 누르면 닫고 물건 탭으로 되돌림
   if (paletteGrid.dataset.tab === activeTab) return;            // 이미 그렸으면 끝 (PERF)
   paletteGrid.dataset.tab = activeTab;                          // 그린 탭을 기억
   paletteGrid.innerHTML = '';                                   // 비우고

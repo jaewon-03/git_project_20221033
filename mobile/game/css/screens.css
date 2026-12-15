@@ -80,5 +80,10 @@ kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6
 .palette-tab { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 0.82rem; cursor: pointer; } /* [NEW] 탭 단추 */
 .palette-tab[aria-pressed="true"] { border-color: #ffd23a; background: rgba(255, 210, 58, 0.28); font-weight: 700; } /* [NEW] 고른 탭 */
 .palette-grid { grid-template-columns: repeat(7, 46px); max-height: 330px; overflow-y: auto; align-content: start; padding-right: 6px; } /* [NEW] 7칸씩, 넘치면 스크롤 */
+#palette-grid.is-hidden, #palette-help.is-hidden, .warp-panel.is-hidden { display: none; } /* [NEW] 고르지 않은 탭은 숨김 */
+.warp-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 6px; } /* [NEW] 이동·보스 단추 (넓으면 두 줄로) */
+.warp-panel .station-info { grid-column: 1 / -1; margin: 0; } /* [NEW] 지금 있는 곳은 한 줄 전체 */
+.warp-button { min-height: 48px; } /* [NEW] 누르기 쉬운 높이 */
+.warp-icon { flex: none; width: 32px; font-size: 1.4rem; text-align: center; } /* [NEW] 단추 왼쪽 그림 글자 */
 @media (max-width: 860px) { .palette-grid { grid-template-columns: repeat(9, 46px); max-height: 230px; } } /* [NEW] 세로로 쌓이면 가방과 같은 폭 */
 @media (max-width: 520px) { .palette-grid { grid-template-columns: repeat(8, 32px); max-height: 190px; } .palette-tab { padding: 5px 8px; font-size: 0.75rem; } } /* [NEW] 폰 */

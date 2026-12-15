@@ -24,6 +24,7 @@ import { getEyePosition, getLookDirection } from './view.js'; // 시점(view.js)
 import { lightPortal, breakPortalsNear, fillStarFrame } from './travel.js'; // [NEW] 다른 세계로 가는 문(travel.js)에서 가져옵니다.
 import { throwItem, teleportRandomly } from './projectiles.js'; // [NEW] 던지기·순간 이동(projectiles.js)에서 가져옵니다.
 import { shatterCrystal } from './boss.js'; // [NEW] 회복 수정(boss.js)에서 가져옵니다.
+import { toggleBoss } from './warp.js'; // [NEW] 보스 부르기(warp.js)에서 가져옵니다.
 import { getPickId } from './creative.js'; // [NEW] 가운데 클릭(creative.js)에서 가져옵니다.
 import { getAltar } from './dimensions.js'; // [NEW] 별의 제단 자리(dimensions.js)에서 가져옵니다.
 import { mobs, hitMob, findMobByObject, spawnMob, offerGold } from './mobs.js'; // [NEW] 몬스터·동물(mobs.js)에서 가져옵니다.
@@ -465,6 +466,7 @@ function useSpecialItem(itemId, kind, target, targetId) {
   else if (kind === 'pearl') { throwItem('pearl', getEyePosition(), getLookDirection()); useSelectedItem(); swingHand(); } // [NEW] 공허 구슬
   else if (kind === 'egg') {                                    // [NEW] 소환 알
     if (!target) return true;                                   // [NEW] 조준한 블록이 없음
+    if (['dragon', 'manta'].includes(ITEM_TYPES[itemId].spawns)) { if (toggleBoss(ITEM_TYPES[itemId].spawns)) useSelectedItem(); swingHand(); return true; } // [NEW] 보스는 하늘에서 나타남
     spawnMob(ITEM_TYPES[itemId].spawns, target.x + target.normal.x + 0.5, target.y + target.normal.y + (target.normal.y < 0 ? -1 : 0), target.z + target.normal.z + 0.5); // [NEW] 그 자리에
     useSelectedItem(); swingHand(); playEffect('pickup');       // [NEW] 하나 씀
   } else return false;                                          // [NEW] 특별한 물건이 아님

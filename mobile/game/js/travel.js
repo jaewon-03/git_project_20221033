@@ -9,7 +9,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
 import { BLOCK_TYPES, BLOCK_ID, isOpaque, isReplaceable, isLiquid, isLava } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { worldChanges, switchWorld, updateChunks, getBlock, setBlock, setBlocks, findSurfaceY } from './world.js'; // 월드(world.js)에서 가져옵니다.
-import { getDimension, getAltar, ALTAR_FRAMES } from './dimensions.js'; // 세계 정보(dimensions.js)에서 가져옵니다.
+import { getDimension, getAltar, ALTAR_FRAMES, getVoidColumn } from './dimensions.js'; // 세계 정보(dimensions.js)에서 가져옵니다.
 import { getPortalAt } from './physics.js'; // 문 안에 있는지(physics.js)에서 가져옵니다.
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
 import { removeAllMobs } from './mobs.js'; // 몬스터(mobs.js)에서 가져옵니다.
@@ -23,11 +23,14 @@ import { savePlayer } from './storage.js'; // 저장(storage.js)에서 가져옵
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { showMessage, portalOverlay } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
+let lastOverSpot = null;                                        // 지상을 마지막으로 떠난 자리 { x, z } (순간 이동으로 돌아올 때)
+
 /**
  * 세계를 바꾸고 (x, z) 둘레 지형을 만든다. 몬스터·화살 같은 떠다니는 것은 치운다. 높이(y)는 부른 쪽이 정한다.
  * @param {string} name - 'over' | 'hell' | 'void'
  */
 export function changeWorld(name, x, z) {
+  if (state.dimension === 'over' && name !== 'over') lastOverSpot = { x: Math.floor(state.position.x), z: Math.floor(state.position.z) }; // 지상을 떠난 자리를 기억
   removeAllMobs();                                              // 몬스터·동물
   clearArrows();                                                // 화살
   clearShots();                                                 // 불덩이·구슬
@@ -230,6 +233,11 @@ export function travelThroughStarPortal() {
     showMessage('🌳 집으로 돌아왔어요');                         // 안내
     return;                                                     // 끝
   }
+  arriveAtVoid();                                               // 공허의 섬으로
+}
+
+/** 공허의 섬 가장자리의 흑요석 발판에 도착한다 */
+function arriveAtVoid() {
   const x = CONFIG.VOID_ARRIVE_X;                               // 도착 자리
   const y = CONFIG.VOID_SURFACE_Y + 1;                          // 발판 높이
   changeWorld('void', x, 0);                                    // 세계를 바꿈
@@ -244,6 +252,55 @@ export function travelThroughStarPortal() {
   spawnBossIfNeeded();                                          // 보스가 남아 있으면 나타남
   playEffect('portalTravel');                                   // 이동 소리
   showMessage(state.isBossDefeated ? '🌌 공허의 섬이에요' : '🌌 공허의 섬 · 기둥 위 회복 수정을 먼저 깨요!'); // 안내
+}
+
+/** 바깥 작은 섬 가운데 설 만큼 넓은 곳을 찾는다 { x, y, z } (가까운 곳부터) */
+function findOuterIsland() {
+  for (let distance = CONFIG.VOID_OUTER_START + 18; distance < CONFIG.VOID_OUTER_START + 160; distance += 6) { // 점점 멀리
+    for (let step = 0; step < 48; step++) {                     // 한 바퀴
+      const x = Math.round(Math.cos(step / 48 * Math.PI * 2) * distance); // 자리 x
+      const z = Math.round(Math.sin(step / 48 * Math.PI * 2) * distance); // 자리 z
+      const isWide = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([dx, dz]) => getVoidColumn(x + dx, z + dz)); // 둘레 5칸도 땅인지
+      if (isWide) return { x, y: getVoidColumn(x, z).top + 1, z }; // 찾음
+    }
+  }
+  return null;                                                  // 없음
+}
+
+/**
+ * 문 없이 바로 이동한다. (크리에이티브 이동 메뉴)
+ * @param {string} place - 'over' 지상 | 'home' 시작 자리 | 'altar' 별의 제단 | 'hell' 지옥 | 'void' 공허의 섬 | 'outer' 공허의 바깥 섬
+ */
+export function warpTo(place) {
+  const from = state.dimension;                                 // 떠나는 세계
+  const here = { x: Math.floor(state.position.x), z: Math.floor(state.position.z) }; // 떠나는 자리
+  if (place === 'void') { arriveAtVoid(); return; }             // 섬 가장자리 발판으로
+  const island = place === 'outer' ? findOuterIsland() : null;  // 가오리가 사는 바깥 섬
+  if (place === 'outer' && !island) { arriveAtVoid(); return; } // 못 찾으면 가운데 섬으로
+  if (island) {                                                 // 바깥 섬
+    changeWorld('void', island.x, island.z);                    // 세계를 바꿈
+    placeAt(island.x + 0.5, findSurfaceY(island.x, island.z), island.z + 0.5); // 섬 위에 섬
+    showMessage('🏝️ 공허의 바깥 섬이에요');                       // 안내 (가오리가 나타나면 바뀜)
+  } else if (place === 'hell') {                                // 지옥
+    const scale = from === 'over' ? 1 / CONFIG.HELL_SCALE : 0;  // 지상에서 가면 자리도 맞추고, 아니면 가운데로
+    const x = Math.floor(here.x * scale);                       // 도착 x
+    const z = Math.floor(here.z * scale);                       // 도착 z
+    changeWorld('hell', x, z);                                  // 세계를 바꿈
+    const spot = findPortalSpot(x, z);                          // 용암에서 떨어진 평평한 자리
+    const cell = spot ? { x: spot[0] + 1, y: spot[1], z: spot[2] } : buildPortal(x, z); // 없으면 문을 세워 발판을 만듦
+    placeAt(cell.x + 0.5, cell.y, cell.z + 0.5);                // 그 자리에 섬
+    showMessage('🔥 지옥에 왔어요 · 용암을 조심해요');             // 안내
+  } else {                                                      // 지상의 어딘가
+    const altar = getAltar();                                   // 별의 제단
+    const spot = place === 'altar' ? { x: altar.x, z: altar.z + 3 } : place === 'over' && from !== 'over' ? lastOverSpot : null; // 갈 자리 (없으면 시작 자리)
+    changeWorld('over', spot ? spot.x : 0, spot ? spot.z : 0);  // 세계를 바꿈 (지상 안에서도 둘레 청크를 새로 만듦)
+    if (!spot) placePlayerAtSpawn();                            // 시작 자리
+    else placeAt(spot.x + 0.5, place === 'altar' ? altar.y + 1 : findSurfaceY(spot.x, spot.z), spot.z + 0.5); // 그 자리
+    if (place === 'altar') { state.yaw = 0; state.pitch = -0.35; } // 제단 가운데(-Z)를 내려다봄
+    showMessage(place === 'altar' ? '✨ 별의 제단이에요' : spot ? '🌳 지상으로 돌아왔어요' : '🏠 시작 자리예요'); // 안내
+  }
+  playEffect('portalTravel');                                   // 이동 소리
+  savePlayer();                                                 // 자리를 기억
 }
 
 /**
