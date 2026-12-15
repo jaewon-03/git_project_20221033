@@ -70,11 +70,12 @@ let messageTimer = null;                                       // 안내 글을 
 
 /**
  * 화면 위쪽에 안내 글을 잠깐 보여 준다.
- * @param {string} text - 보여 줄 글
+ * @param {string} text - 보여 줄 글 (\n이면 줄을 바꿈)
+ * @param {number} [seconds] - 보여 줄 시간(초)
  */
-export function showMessage(text) {
+export function showMessage(text, seconds = CONFIG.MESSAGE_SECONDS) { // [NEW] 긴 안내는 오래 보여 줌
   gameMessage.textContent = text;                              // 글을 바꾸고
   gameMessage.classList.add('is-showing');                     // 보이게 합니다.
   clearTimeout(messageTimer);                                  // 앞 글의 숨기기 예약은 취소합니다.
-  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), CONFIG.MESSAGE_SECONDS * 1000); // 정한 시간 뒤에 숨깁니다.
+  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), seconds * 1000); // [NEW] 정한 시간 뒤에 숨깁니다.
 }

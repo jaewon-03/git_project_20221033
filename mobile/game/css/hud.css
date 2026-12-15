@@ -18,7 +18,7 @@
 @media (max-width: 400px) { .inventory-slot { width: 30px; height: 30px; padding: 2px; } .slot-number { display: none; } } /* 아주 좁으면 칸을 더 작게 하고 숫자키 표시를 숨깁니다. (320px에서도 양옆이 남게) */
 
 /* ===== 안내 글 (위쪽 가운데) ===== */
-#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* 평소엔 투명하게 숨겨 둡니다. */
+#game-message { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: 20px; background: rgba(0, 0, 0, 0.6); font-weight: 700; text-align: center; word-break: keep-all; white-space: pre-line; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 6; } /* [NEW] 평소엔 투명하게 숨겨 둡니다. 줄바꿈(\n)도 그대로 보입니다. */
 #game-message.is-showing { opacity: 1; transform: translate(-50%, 0); } /* 보일 때는 살짝 내려오며 나타납니다. */
 @media (prefers-reduced-motion: reduce) { #game-message { transition: none; } } /* 움직임 줄이기 설정이면 효과 없이 바로 보입니다. */
 

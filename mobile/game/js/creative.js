@@ -11,6 +11,7 @@ import { ITEM_TYPES, isItem, getItemName } from './items.js'; // 물건(items.js
 import { createSlotElement, drawSlotIcon, renderHotbar } from './inventory.js'; // 칸 그림(inventory.js)에서 가져옵니다.
 import { savePlayer } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
+import { getBoss, getBossWords } from './boss.js'; // 보스(boss.js)에서 가져옵니다.
 import { renderWarpPanel } from './warp.js'; // 이동·보스 탭(warp.js)에서 가져옵니다.
 import { showMessage, modeButton, paletteTabs, paletteGrid, paletteHelp, warpPanel, creativeSection } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
@@ -109,11 +110,15 @@ export function toggleCreative() {
   state.isCreative = !state.isCreative;                         // 바꾸고
   state.isFlying = false;                                       // 날기는 끔
   state.fallStartY = state.position.y;                          // 바꾼 순간 높이에서 떨어진 것으로
+  state.isSafeLanding = !state.isCreative && !state.isOnGround; // 날다가 서바이벌로 바꾸면 첫 착지는 안전
   applyMode();                                                  // 화면에 반영
   renderHotbar();                                               // 아래 칸도
   savePlayer();                                                 // 기억
   playEffect('levelUp');                                        // 소리
-  showMessage(state.isCreative ? '크리에이티브 모드 · E로 물건 고르기 · Space 두 번 날기' : '서바이벌 모드'); // 안내
+  const boss = getBoss();                                       // 가까이 있는 보스
+  if (state.isCreative) showMessage('크리에이티브 모드 · E로 물건 고르기 · Space 두 번 날기'); // 안내
+  else if (boss) showMessage(`⚔️ 서바이벌 모드 · ${getBossWords(boss.kind).subject} 덤벼요!${boss.isGuardian ? '\n기둥 위 회복 수정을 먼저 깨요' : ''}`, 4); // 보스가 있으면 싸움 시작
+  else showMessage('서바이벌 모드');                              // 보통 안내
 }
 
 /** 가운데 클릭: 조준한 블록을 손에 든다 (크리에이티브) */

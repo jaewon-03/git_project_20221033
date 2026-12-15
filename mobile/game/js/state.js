@@ -82,5 +82,6 @@ export const state = {
   portalTime: 0,                                                // [NEW] 지옥문 안에 서 있던 시간(초)
   needsPortalExit: false,                                       // [NEW] 방금 이동해서, 문 밖으로 한 번 나가야 다시 이동할 수 있는지
   isBossDefeated: false,                                        // [NEW] 공허 용을 이겼는지
+  isSafeLanding: false,                                         // [NEW] 날다가 서바이벌로 바꿨으면 첫 착지는 다치지 않음
   isMantaDefeated: false,                                       // [NEW] 공허 가오리를 이겼는지
 };

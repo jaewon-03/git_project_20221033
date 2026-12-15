@@ -29,7 +29,7 @@ export function toggleBoss(kind) {
   if (boss) { dismissBoss(boss); showMessage(`${words.object} 돌려보냈어요`); return false; } // 있으면 없앰
   const made = summonBoss(kind);                                // 불러냄
   if (made.isGuardian) restoreCrystals();                       // 공허의 섬이면 회복 수정도 되살려 보스전을 처음부터
-  showMessage(`${words.subject} 나타났어요!${state.isCreative ? ' G로 서바이벌로 바꾸면 덤벼요' : ''}`); // 안내
+  showMessage(`${words.subject} 나타났어요!`);              // 안내 (크리에이티브면 boss.js의 싸우는 방법 안내로 바뀜)
   return true;                                                  // 부름
 }
 

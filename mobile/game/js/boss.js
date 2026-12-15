@@ -182,6 +182,14 @@ export function spawnBossIfNeeded() {
   if (Math.hypot(state.position.x, state.position.z) < CONFIG.VOID_OUTER_START) summonBoss('dragon'); // 가운데 섬에 있을 때만
 }
 
+/** 크리에이티브에서 보스를 만나면 한 번만 안내한다 (보스가 공격하지 않는 이유와 싸우는 방법) */
+function noticeBoss() {
+  const boss = mobs.find((mob) => mob.type.attack === 'boss' && !mob.isNoticed); // 아직 안내하지 않은 보스
+  if (!boss) return;                                            // 없으면 끝
+  boss.isNoticed = true;                                        // 보스마다 한 번만
+  if (state.isCreative) showMessage(`${boss.type.name} · 크리에이티브에서는 공격하지 않아요\nG를 누르면 서바이벌로 바뀌어 싸울 수 있어요`, CONFIG.BOSS_NOTICE_SECONDS); // 안내
+}
+
 /** 매 프레임: 바깥 섬에 가면 공허 가오리가 나타나고, 너무 멀어진 보스는 사라진다 */
 export function updateBossSpawns() {
   if (state.dimension !== 'void') { isWildMantaDone = false; isDragonAway = false; } // 공허를 떠나면 다음에 다시 나타날 수 있음
@@ -190,6 +198,7 @@ export function updateBossSpawns() {
     removeMob(boss);                                            // 멀어지면 사라짐
     if (boss.kind === 'manta') isWildMantaDone = false;         // 다시 가면 또 만남
   });
+  if (state.isPlaying) noticeBoss();                            // 크리에이티브면 싸우는 방법을 한 번 알려 줌
   if (!state.isPlaying || state.dimension !== 'void') return;   // 공허의 섬에서만
   const distance = Math.hypot(state.position.x, state.position.z); // 가운데에서 거리
   if (distance < CONFIG.VOID_OUTER_START) { spawnBossIfNeeded(); return; } // 가운데 섬: 용

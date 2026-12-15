@@ -176,7 +176,8 @@ export function updatePlayer(dt) {
   if (state.isFlying || state.isGliding) state.fallStartY = state.position.y; // [NEW] 날던 동안은 떨어진 높이로 세지 않음
   if (state.isInWater && !wasInWater && fallSpeed < -4) playEffect('splash', Math.min(1, -fallSpeed / 15)); // 세게 떨어져 물에 들어가면 풍덩
   if (state.isOnGround || state.isInWater) {               // 땅에 있거나 물속이면
-    if (state.isOnGround && !wasOnGround) checkFallDamage(); // 막 내려앉았으면 낙하 피해를 확인하고
+    if (state.isOnGround && !wasOnGround && !state.isSafeLanding) checkFallDamage(); // [NEW] 막 내려앉았으면 낙하 피해를 확인하고 (모드를 바꾼 직후는 빼고)
+    state.isSafeLanding = false;                           // [NEW] 한 번만 봐줌
     if (state.isOnGround && !wasOnGround && fallSpeed < -3) state.landingDip = Math.min(0.22, -fallSpeed * 0.011); // 세게 내려앉을수록 화면이 살짝 내려앉음 (view.js가 되돌림)
     state.fallStartY = state.position.y;                   // 떨어지기 시작하는 높이를 지금으로 맞춥니다.
   } else {                                                 // 공중이면
