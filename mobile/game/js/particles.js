@@ -9,6 +9,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
 
 export const particles = [];                                           // 지금 날아다니는 조각 목록입니다.
 // PERF: 조각 모양(상자)은 하나를 만들어 모든 조각이 같이 씁니다. 계속 쓰므로 지우지(dispose) 않습니다.
@@ -35,6 +36,7 @@ export function spawnColorParticles(x, y, z, color, count) {
   for (let i = 0; i < count; i++) {                             // 정한 개수만큼
     const color = baseColor.clone().multiplyScalar(0.75 + Math.random() * 0.4); // 조각마다 밝기를 조금씩 다르게 해서 자연스럽게
     const material = new THREE.MeshLambertMaterial({ color });  // 조각 재질입니다. (조각이 사라질 때 같이 지웁니다)
+    useEntityLight(material, playerLight);                                                       // [NEW] 동굴에서는 조각도 어둡게
     const mesh = new THREE.Mesh(particleGeometry, material);    // 조각 하나입니다.
     mesh.position.set(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6); // 블록 안 아무 곳에서 시작합니다.
     const velocity = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 + 0.4, Math.random() - 0.5); // 사방으로, 주로 위로

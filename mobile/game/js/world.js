@@ -10,13 +10,14 @@ import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다
 import { BLOCK_ID, BLOCK_TYPES, isSolid, isLiquid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight, getGeneratedBlock, getBlockInColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { buildChunkMesh } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
+import { lightInfoChanged } from './lighting.js'; // [NEW] 칸마다 빛(lighting.js)에서 가져옵니다.
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 
 // 블록 수천 개를 하나씩 물체로 만들면 매우 느리므로, 16×16 기둥 묶음(청크)마다 숫자 배열에 담습니다.
 export const chunks = new Map(); // 청크 키("cx,cz") → 청크 정보 { cx, cz, blocks, mesh, waterMesh }
 // 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
 export const changedBlocks = new Map(); // 블록 좌표 키("x,y,z") → 블록 번호
-export const lightBlocks = new Set();   // 빛을 내는 블록(횃불) 좌표 키 목록. 횃불은 사람이 놓은 것뿐이라 바꾼 블록에서만 생깁니다.
+const lightDirtyKeys = new Set(); // [NEW] 빛이 달라져서 다시 그려야 하는 청크 키 목록 (조금씩 나눠 그림)
 export const growingBlocks = new Set(); // 자라는 블록(묘목·밀) 좌표 키 목록. 심은 것뿐이라 바꾼 블록에서만 생깁니다. (plants.js가 씀)
 const flowerNoise = createNoise2D(CONFIG.WORLD_SEED + 7); // 꽃밭이 모여 피는 곳을 정하는 노이즈
 
@@ -88,7 +89,7 @@ export function createChunk(cx, cz) {
   plantTrees(cx, cz, blocks);                                                // 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
   plantDecorations(cx, cz, blocks, heights);                                 // 잔디 위에 풀·꽃·버섯을 심습니다.
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
-  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null };             // 청크 정보입니다. 물은 따로 반투명 그림(waterMesh)
+  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null, isMeshed: false }; // [NEW] 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
   return chunk;                                                              // 만든 청크를 돌려줍니다.
 }
@@ -159,7 +160,6 @@ export function applyChangedBlocks(cx, cz, blocks) {
     const coords = toChunkCoords(x, z);                         // 어느 청크에 속하는지 봅니다.
     if (coords.cx !== cx || coords.cz !== cz) return;           // 이 청크가 아니면 건너뜁니다.
     blocks[getBlockIndex(coords.localX, y, coords.localZ)] = blockId; // 바꾼 블록으로 덮어씁니다.
-    if (BLOCK_TYPES[blockId].light) lightBlocks.add(key);       // 저장된 횃불도 빛 목록에 넣습니다.
     if (BLOCK_TYPES[blockId].grows) growingBlocks.add(key);     // 심어 둔 묘목·밀도 자라는 목록에 넣습니다.
   });
 }
@@ -174,33 +174,84 @@ export function removeChunk(chunk) {
     scene.remove(mesh);                                         // 무대에서 빼고
     mesh.geometry.dispose();                                    // 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
   });
+  lightDirtyKeys.delete(`${chunk.cx},${chunk.cz}`);             // [NEW] 다시 그릴 목록에서도 뺍니다.
   chunks.delete(`${chunk.cx},${chunk.cz}`);                     // 목록에서 지웁니다.
 }
 
 /**
+ * [NEW] 청크 하나를 그리기 전에 둘레 8칸 청크의 블록 데이터를 먼저 만든다.
+ * NOTE: 빛과 가장자리 면은 옆 청크를 봐야 맞게 계산되므로, 이웃이 모두 있어야 그린다. (그래야 한 번만 그려도 됨)
+ * @param {number} limit - 이번에 새로 만들 수 있는 청크 데이터 수
+ * @returns {number} 새로 만든 수. 다 만들지 못했으면 -1
+ */
+function prepareNeighbors(cx, cz, limit) {
+  let made = 0;                                                 // [NEW] 새로 만든 수
+  for (let dz = -1; dz <= 1; dz++) {                            // [NEW] 앞뒤
+    for (let dx = -1; dx <= 1; dx++) {                          // [NEW] 좌우
+      if (chunks.has(`${cx + dx},${cz + dz}`)) continue;        // [NEW] 이미 있으면 넘어감
+      if (made >= limit) return -1;                             // [NEW] 이번 몫을 다 썼으면 다음 프레임에 이어서
+      createChunk(cx + dx, cz + dz);                            // [NEW] 블록 데이터만 만듦 (그리지는 않음)
+      made += 1;                                                // [NEW] 만든 수를 셉니다.
+    }
+  }
+  return made;                                                  // [NEW] 이웃이 모두 준비됨
+}
+
+/** [NEW] (x, z)의 빛이 닿는 거리 안에 있는 청크를 모두 '다시 그릴 목록'에 넣는다. */
+function markLightDirty(x, z) {
+  const reach = CONFIG.LIGHT_PADDING;                           // [NEW] 빛을 계산할 때 둘레로 보는 거리
+  const from = toChunkCoords(x - reach, z - reach);             // [NEW] 왼쪽 위 청크
+  const to = toChunkCoords(x + reach, z + reach);               // [NEW] 오른쪽 아래 청크
+  for (let cz = from.cz; cz <= to.cz; cz++) {                   // [NEW] 앞뒤로
+    for (let cx = from.cx; cx <= to.cx; cx++) lightDirtyKeys.add(`${cx},${cz}`); // [NEW] 좌우로 모두 넣습니다.
+  }
+}
+
+/**
  * 플레이어 주변에 필요한 청크는 만들고, 멀어진 청크는 정리한다. (매 프레임)
- * 가까운 청크부터 한 프레임에 CHUNKS_PER_FRAME개씩만 만들어 화면이 멈추지 않게 한다.
- * @param {number} budget - 이번에 새로 만들 수 있는 청크 수
+ * 가까운 청크부터 한 프레임에 CHUNKS_PER_FRAME개씩만 그려 화면이 멈추지 않게 한다. 블록 데이터는 보이는 범위보다 한 청크 넓게 만든다.
+ * @param {number} budget - 이번에 새로 그릴 수 있는 청크 수
  */
 export function updateChunks(budget = CONFIG.CHUNKS_PER_FRAME) {
   const center = toChunkCoords(Math.floor(state.position.x), Math.floor(state.position.z)); // 플레이어가 있는 청크입니다.
   const distance = CONFIG.RENDER_DISTANCE;                      // 보여 줄 범위(청크)입니다.
-  const missing = [];                                           // 아직 없는 청크 목록입니다.
+  const missing = [];                                           // [NEW] 아직 안 그린 청크 목록입니다.
   for (let dz = -distance; dz <= distance; dz++) {              // 주변 청크를 모두 봅니다.
     for (let dx = -distance; dx <= distance; dx++) {            // (좌우)
       if (dx * dx + dz * dz > distance * distance + 1) continue; // 네모 대신 둥글게 만들어 모서리 낭비를 줄입니다.
-      const cx = center.cx + dx;                                // 청크 번호입니다.
-      const cz = center.cz + dz;                                // (앞뒤)
-      if (!chunks.has(`${cx},${cz}`)) missing.push({ cx, cz, order: dx * dx + dz * dz }); // 이미 있으면 다시 만들지 않습니다. (중복 방지)
+      const chunk = chunks.get(`${center.cx + dx},${center.cz + dz}`); // [NEW] 있는 청크인지 봅니다.
+      if (!chunk || !chunk.isMeshed) missing.push({ cx: center.cx + dx, cz: center.cz + dz, order: dx * dx + dz * dz }); // [NEW] 아직 안 그렸으면 목록에 (중복 방지)
     }
   }
   missing.sort((a, b) => a.order - b.order);                   // 가까운 청크부터 만듭니다.
-  missing.slice(0, budget).forEach(({ cx, cz }) => buildChunkMesh(createChunk(cx, cz))); // 정해진 개수만 만들고 그립니다.
-  const unloadDistance = distance + CONFIG.UNLOAD_MARGIN;      // 이보다 멀면 정리합니다.
+  let dataBudget = budget * 3;                                  // [NEW] 이번에 만들 수 있는 블록 데이터 수
+  if (budget > CONFIG.CHUNKS_PER_FRAME) dataBudget = Infinity;  // [NEW] 시작할 때는 한꺼번에 다 만듭니다.
+  for (const { cx, cz } of missing.slice(0, budget)) {          // [NEW] 정해진 개수만
+    const made = prepareNeighbors(cx, cz, dataBudget);          // [NEW] 이웃 데이터부터 준비
+    if (made < 0) break;                                        // [NEW] 아직 준비 중이면 다음 프레임에 이어서
+    dataBudget -= made;                                         // [NEW] 쓴 만큼 뺍니다.
+    buildChunkMesh(chunks.get(`${cx},${cz}`));                  // [NEW] 빛을 계산하고 그립니다.
+    lightDirtyKeys.delete(`${cx},${cz}`);                       // [NEW] 방금 그렸으니 다시 그릴 필요 없음
+  }
+  redrawLightDirtyChunks(CONFIG.LIGHT_UPDATES_PER_FRAME);       // [NEW] 빛이 바뀐 청크를 조금씩 다시 그립니다.
+  const unloadDistance = distance + 1 + CONFIG.UNLOAD_MARGIN;   // [NEW] 이보다 멀면 정리합니다. (데이터는 한 청크 넓게 만들므로 1을 더함)
   chunks.forEach((chunk) => {                                   // 있는 청크마다
     const far = Math.max(Math.abs(chunk.cx - center.cx), Math.abs(chunk.cz - center.cz)); // 몇 청크 떨어졌는지
     if (far > unloadDistance) removeChunk(chunk);               // 멀어졌으면 정리합니다.
   });
+}
+
+/** [NEW] 빛이 달라진 청크를 정한 수만큼만 다시 그린다. (한꺼번에 그리면 화면이 멈칫하므로) */
+function redrawLightDirtyChunks(limit) {
+  let left = limit;                                             // [NEW] 이번에 그릴 수 있는 수
+  for (const key of lightDirtyKeys) {                           // [NEW] 목록 앞에서부터
+    if (left <= 0) break;                                       // [NEW] 다 썼으면 다음 프레임에
+    lightDirtyKeys.delete(key);                                 // [NEW] 목록에서 뺍니다.
+    const chunk = chunks.get(key);                              // [NEW] 청크를 찾습니다.
+    if (!chunk || !chunk.isMeshed) continue;                    // [NEW] 아직 안 그린 청크는 나중에 그릴 때 빛도 계산됨
+    buildChunkMesh(chunk);                                      // [NEW] 빛을 다시 계산해 그립니다.
+    left -= 1;                                                  // [NEW] 쓴 만큼 줄임
+  }
 }
 
 /**
@@ -216,8 +267,7 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
   const index = getBlockIndex(coords.localX, y, coords.localZ);  // 배열 칸 번호
   const oldId = chunk.blocks[index];                            // 바꾸기 전 블록
   chunk.blocks[index] = blockId;                                // 블록 번호를 바꿉니다.
-  if (BLOCK_TYPES[oldId].light) lightBlocks.delete(toBlockKey(x, y, z)); // 횃불을 치웠으면 빛 목록에서 빼고
-  if (BLOCK_TYPES[blockId].light) lightBlocks.add(toBlockKey(x, y, z)); // 횃불을 놓았으면 넣습니다.
+  if (lightInfoChanged(oldId, blockId)) markLightDirty(x, z);   // [NEW] 빛을 막거나 내는 정도가 바뀌면 빛이 닿는 이웃 청크도 다시 그릴 목록에
   if (BLOCK_TYPES[oldId].grows) growingBlocks.delete(toBlockKey(x, y, z)); // 묘목·밀을 치웠으면 자라는 목록에서 빼고
   if (BLOCK_TYPES[blockId].grows) growingBlocks.add(toBlockKey(x, y, z)); // 심었으면 넣습니다.
   // NOTE: 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
@@ -234,7 +284,9 @@ function writeBlock(x, y, z, blockId, touchedKeys) {
 function rebuildTouchedChunks(touchedKeys) {
   touchedKeys.forEach((key) => {                                // 모은 청크마다
     const touchedChunk = chunks.get(key);                       // 청크를 꺼내서
-    if (touchedChunk) buildChunkMesh(touchedChunk);             // 있으면 다시 그립니다.
+    if (!touchedChunk || !touchedChunk.isMeshed) return;       // [NEW] 아직 화면에 없는 청크는 그릴 때 반영됨
+    buildChunkMesh(touchedChunk);                               // [NEW] 바로 다시 그립니다.
+    lightDirtyKeys.delete(key);                                 // [NEW] 빛도 같이 계산했으니 목록에서 뺍니다.
   });
   if (touchedKeys.size > 0) scheduleSave();                     // 조금 뒤에 저장합니다.
 }

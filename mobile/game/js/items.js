@@ -8,6 +8,8 @@
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { CONFIG } from './config.js'; // [NEW] 설정 값(config.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
 
 export const FIRST_ITEM_ID = 100;   // 물건 번호는 100부터 (100 미만은 블록)
 const SPRITE_SIZE = 16;             // 물건 그림 크기 (16×16 픽셀)
@@ -19,6 +21,7 @@ const TIER_COLORS = {
   3: { light: '#eef1f5', dark: '#a3abb6' },   // 철 등급 (밝은 은색)
   4: { light: '#7cf0e2', dark: '#2a9e98' },   // 다이아몬드 등급 (밝은 청록)
   leather: { light: '#b0703e', dark: '#6e3f1e' }, // 가죽 갑옷 (갈색)
+  gold: { light: '#ffe070', dark: '#c9932a' },               // [NEW] 금
 };
 
 // 물건 종류: kind(sword 검 / bow 활 / pickaxe 곡괭이 / axe 도끼 / shovel 삽 / material 재료 / food 음식 / ammo 화살)
@@ -46,6 +49,11 @@ export const ITEM_TYPES = {
   117: { key: 'woodHoe', name: '나무 괭이', kind: 'hoe', tier: 1, damage: 2, durability: 60 },                 // 흙·잔디를 농지로 감
   118: { key: 'stoneHoe', name: '돌 괭이', kind: 'hoe', tier: 2, damage: 2, durability: 130 },                 // 돌 괭이
   119: { key: 'ironHoe', name: '철 괭이', kind: 'hoe', tier: 3, damage: 2, durability: 250 },                  // 철 괭이
+  156: { key: 'goldSword', name: '금 검', kind: 'sword', tier: 1, colorTier: 'gold', damage: 6, durability: 33 }, // [NEW] 금 도구: 아주 빨리 캐지만 잘 부서지고, 단단한 광석은 못 얻음(tier 1)
+  157: { key: 'goldPickaxe', name: '금 곡괭이', kind: 'pickaxe', tier: 1, colorTier: 'gold', damage: 3, mineSpeed: 8, durability: 33 }, // [NEW] 가장 빠른 곡괭이
+  158: { key: 'goldAxe', name: '금 도끼', kind: 'axe', tier: 1, colorTier: 'gold', damage: 5, mineSpeed: 8, durability: 33 }, // [NEW] 가장 빠른 도끼
+  159: { key: 'goldShovel', name: '금 삽', kind: 'shovel', tier: 1, colorTier: 'gold', damage: 3, mineSpeed: 8, durability: 33 }, // [NEW] 가장 빠른 삽
+  160: { key: 'goldHoe', name: '금 괭이', kind: 'hoe', tier: 1, colorTier: 'gold', damage: 2, durability: 33 }, // [NEW] 금 괭이
   120: { key: 'stick', name: '막대기', kind: 'material' },                // 판자 2개로 만듦 (도구 손잡이)
   121: { key: 'coal', name: '석탄', kind: 'material' },                   // 석탄 광석에서 나옴 (횃불·화로 연료)
   122: { key: 'ironIngot', name: '철 주괴', kind: 'material' },           // 철 광석을 화로에서 녹임
@@ -62,6 +70,10 @@ export const ITEM_TYPES = {
   133: { key: 'bread', name: '빵', kind: 'food', food: 6 },               // 밀 3개로 만듦
   134: { key: 'door', name: '나무 문', kind: 'material', places: 'door' }, // 두 칸 높이로 놓임, 우클릭으로 여닫음
   135: { key: 'ladder', name: '사다리', kind: 'material', places: 'ladder' }, // 벽에 붙여 놓고 타고 오름
+  136: { key: 'goldIngot', name: '금 주괴', kind: 'material' }, // [NEW] 금 광석을 화로에 구워서
+  137: { key: 'goldenApple', name: '황금 사과', kind: 'food', food: 4, heal: CONFIG.GOLDEN_APPLE_HEAL }, // [NEW] 먹으면 바로 체력이 참 (배불러도 먹을 수 있음)
+  138: { key: 'fenceGate', name: '울타리 문', kind: 'material', places: 'gate' }, // [NEW] 울타리 사이에 놓는 문
+  139: { key: 'blastPowder', name: '불꽃 가루', kind: 'material' }, // [NEW] 폭탄 버섯이 떨어뜨림 (폭약 재료)
   140: { key: 'leatherHelmet', name: '가죽 모자', kind: 'armor', tier: 'leather', armorSlot: 0, armor: 1, durability: 55 },  // 가죽 갑옷 4종
   141: { key: 'leatherChestplate', name: '가죽 옷', kind: 'armor', tier: 'leather', armorSlot: 1, armor: 3, durability: 80 }, // 가죽 웃옷
   142: { key: 'leatherLeggings', name: '가죽 바지', kind: 'armor', tier: 'leather', armorSlot: 2, armor: 2, durability: 75 }, // 가죽 바지
@@ -74,8 +86,35 @@ export const ITEM_TYPES = {
   149: { key: 'diamondChestplate', name: '다이아몬드 갑옷', kind: 'armor', tier: 4, armorSlot: 1, armor: 8, durability: 528 }, // 다이아몬드 갑옷
   150: { key: 'diamondLeggings', name: '다이아몬드 바지', kind: 'armor', tier: 4, armorSlot: 2, armor: 6, durability: 495 }, // 다이아몬드 바지
   151: { key: 'diamondBoots', name: '다이아몬드 신발', kind: 'armor', tier: 4, armorSlot: 3, armor: 3, durability: 429 },   // 다이아몬드 신발
+  152: { key: 'goldHelmet', name: '금 투구', kind: 'armor', tier: 'gold', armorSlot: 0, armor: 2, durability: 77 }, // [NEW] 금 갑옷
+  153: { key: 'goldChestplate', name: '금 갑옷', kind: 'armor', tier: 'gold', armorSlot: 1, armor: 5, durability: 112 }, // [NEW]
+  154: { key: 'goldLeggings', name: '금 바지', kind: 'armor', tier: 'gold', armorSlot: 2, armor: 3, durability: 105 }, // [NEW]
+  155: { key: 'goldBoots', name: '금 신발', kind: 'armor', tier: 'gold', armorSlot: 3, armor: 1, durability: 91 }, // [NEW]
 };
 export const ARMOR_SLOT_NAMES = ['머리', '몸', '다리', '발']; // 갑옷 칸 이름 (가방 화면)
+/**
+ * [NEW] 마법부여 종류. fits: 걸 수 있는 물건인지 (물건 정보를 받아 true/false), max: 가장 높은 단계
+ * NOTE: 마법은 물건 종류가 아니라 '칸에 든 물건 하나'(stack.enchants)에 붙습니다. 예: { sharpness: 2 }
+ */
+export const ENCHANTMENTS = {
+  sharpness: { name: '날카로움', max: 3, fits: (type) => type.kind === 'sword' || type.kind === 'axe' }, // [NEW] 더 아프게
+  efficiency: { name: '빠른 손', max: 3, fits: (type) => Boolean(type.mineSpeed) }, // [NEW] 더 빨리 캐기
+  unbreaking: { name: '튼튼함', max: 3, fits: () => true },       // [NEW] 덜 닳음 (모든 도구·갑옷)
+  protection: { name: '보호', max: 3, fits: (type) => type.kind === 'armor' }, // [NEW] 피해를 더 막음
+  power: { name: '힘', max: 3, fits: (type) => type.kind === 'bow' }, // [NEW] 화살이 셈
+  featherFalling: { name: '가벼운 착지', max: 3, fits: (type) => type.armorSlot === 3 }, // [NEW] 떨어질 때 덜 다침 (신발)
+  respiration: { name: '물속 호흡', max: 3, fits: (type) => type.armorSlot === 0 }, // [NEW] 숨을 오래 참음 (투구)
+};
+/** [NEW] 칸에 든 물건의 마법 단계를 돌려준다. 없으면 0 */
+export function getEnchantLevel(stack, key) {
+  return (stack && stack.enchants && stack.enchants[key]) || 0;    // [NEW]
+}
+
+/** [NEW] 물건 이름에 걸린 마법까지 붙인 글을 돌려준다. (예: 철 검 · 날카로움 2) */
+export function getStackLabel(stack) {
+  const names = Object.entries(stack.enchants || {}).map(([key, level]) => `${ENCHANTMENTS[key].name} ${level}`); // [NEW] 마법 이름과 단계
+  return [getItemName(stack.id), ...names].join(' · ');           // [NEW] 점으로 이어 줍니다.
+}
 export const ITEM_ID = {};                                                       // 이름 → 번호 (예: ITEM_ID.bow → 101)
 Object.entries(ITEM_TYPES).forEach(([id, type]) => { ITEM_ID[type.key] = Number(id); }); // 표를 채웁니다.
 
@@ -301,6 +340,29 @@ function drawDoorIcon() {
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
+/** [NEW] 울타리 문: 양쪽 기둥과 가로대 두 줄 */
+function drawGateIcon() {
+  const { grid, line } = createSprite();                        // [NEW] 그림 도구
+  [2, 3, 12, 13].forEach((x) => line(x, 3, x, 13, x % 2 ? '#8a6436' : '#b08652')); // [NEW] 기둥 두 개
+  [5, 6, 10, 11].forEach((y) => line(4, y, 11, y, y % 2 ? '#b08652' : '#8a6436')); // [NEW] 가로대 두 줄
+  line(7, 7, 7, 9, '#b08652'); line(8, 7, 8, 9, '#8a6436');      // [NEW] 가운데 이음
+  return grid;                                                  // [NEW]
+}
+
+/** [NEW] 불꽃 가루: 주황·노랑 알갱이 더미 */
+function drawPowder() {
+  const { grid, dot } = createSprite();                         // [NEW] 그림 도구
+  for (let y = 8; y <= 13; y++) {                               // [NEW] 아래로 갈수록 넓은 더미
+    for (let x = 8 - (y - 7); x <= 7 + (y - 7); x++) dot(x, y, ['#e2622a', '#ffb13a', '#8a3a1c'][(x * 7 + y * 5) % 3]); // [NEW] 세 가지 색 섞기
+  }
+  [[5, 4], [10, 5], [8, 2]].forEach(([x, y]) => dot(x, y, '#ffd86a')); // [NEW] 튀는 불티
+  return grid;                                                  // [NEW]
+}
+/** [NEW] 물건 재질의 밝은색·어두운색을 돌려준다. (3인칭 캐릭터가 입은 갑옷 색) */
+export function getTierColors(itemId) {
+  const type = ITEM_TYPES[itemId];                              // [NEW] 물건 정보
+  return TIER_COLORS[type.colorTier ?? type.tier];              // [NEW] 재질 색
+}
 /** 사다리 아이콘: 양쪽 기둥과 가로대 */
 function drawLadderIcon() {
   const { grid, line } = createSprite();                                        // 빈 16×16 그림판
@@ -332,10 +394,10 @@ function drawLump(cx, cy, rx, ry, main, shade, light) {
 }
 
 /** 철 주괴: 납작한 사다리꼴 */
-function drawIngot() {
+function drawIngot(light = '#eef1f5', middle = '#c3c9d2', dark = '#8e96a1') {
   const { grid, line } = createSprite();                                        // 빈 16×16 그림판
-  for (let y = 6; y <= 10; y++) line(4 - (y - 6), y, 12 - (y - 6) + 2, y, y < 8 ? '#eef1f5' : '#c3c9d2'); // 윗면은 밝고 옆면은 어둡게
-  line(1, 11, 11, 11, '#8e96a1');                                               // 바닥 그림자
+  for (let y = 6; y <= 10; y++) line(4 - (y - 6), y, 12 - (y - 6) + 2, y, y < 8 ? light : middle); // [NEW] 윗면은 밝고 옆면은 어둡게
+  line(1, 11, 11, 11, dark);                                               // [NEW] 바닥 그림자
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
@@ -377,8 +439,8 @@ function drawMeat(main, shade, fat) {
 }
 
 /** 사과: 빨간 공·꼭지·잎 */
-function drawApple() {
-  const { grid, dot } = drawLump(8, 9.5, 5.5, 5, '#d0302a', '#9a1e1a', '#ff8a7a'); // 빨간 몸
+function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a') {
+  const { grid, dot } = drawLump(8, 9.5, 5.5, 5, main, shade, light); // [NEW] 빨간 몸
   dot(8, 3, COLORS.woodDark); dot(8, 4, COLORS.woodDark);                       // 꼭지
   dot(9, 3, '#4c9a2a'); dot(10, 3, '#4c9a2a'); dot(10, 2, '#4c9a2a');           // 잎
   return grid;                                                                  // 결과를 돌려줍니다.
@@ -404,11 +466,15 @@ const OTHER_DRAWERS = {                                                         
   bread: drawBread,                                                             // 빵
   door: drawDoorIcon,                                                           // 나무 문
   ladder: drawLadderIcon,                                                       // 사다리
+  goldIngot: () => drawIngot('#ffe884', '#f0c040', '#b98a24'),  // [NEW] 금 주괴
+  goldenApple: () => drawApple('#f2c53a', '#b98420', '#fff3b0'), // [NEW] 황금 사과
+  fenceGate: drawGateIcon,                                      // [NEW] 울타리 문
+  blastPowder: drawPowder,                                      // [NEW] 불꽃 가루
 };
 const SPRITES = {};                                                             // 물건 번호 → 그림 (처음 한 번만 그림)
 Object.entries(ITEM_TYPES).forEach(([id, type]) => {                            // 물건마다
   if (type.kind === 'armor') { SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); return; } // 갑옷은 칸 모양 + 등급 색
-  SPRITES[id] = TOOL_DRAWERS[type.kind] ? TOOL_DRAWERS[type.kind](TIER_COLORS[type.tier]) : OTHER_DRAWERS[type.key](); // 그림을 한 번 그려 둡니다.
+  SPRITES[id] = TOOL_DRAWERS[type.kind] ? TOOL_DRAWERS[type.kind](TIER_COLORS[type.colorTier ?? type.tier]) : OTHER_DRAWERS[type.key](); // [NEW] 그림을 한 번 그려 둡니다.
 });
 
 /**
@@ -429,6 +495,16 @@ export function drawItemIcon(ctx, itemId, size) {
 
 // 물건 입체 모양 재질: 꼭짓점마다 색을 넣으므로 하나를 모든 물건이 같이 씁니다.
 export const toolMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+useEntityLight(toolMaterial, playerLight);                  // [NEW] 동굴에 들어가면 손에 든 도구도 같이 어두워짐
+export const enchantedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x7a3cff }); // [NEW] 마법이 걸린 물건: 보라색으로 반짝임
+useEntityLight(enchantedMaterial, playerLight);             // [NEW] 빛은 보통 물건과 똑같이 받음
+enchantedMaterial.emissiveIntensity = 0.3;                  // [NEW] 반짝임 세기 (updateEnchantGlow가 물결치게 함)
+let glowTime = 0;                                           // [NEW] 반짝임 시간(초)
+/** [NEW] 마법 걸린 물건의 보라색 반짝임을 천천히 물결치게 한다. (매 프레임) */
+export function updateEnchantGlow(dt) {
+  glowTime += dt;                                           // [NEW] 시간을 모읍니다.
+  enchantedMaterial.emissiveIntensity = 0.28 + Math.sin(glowTime * 3) * 0.16; // [NEW] 0.12~0.44
+}
 const geometryCache = new Map();    // 물건 번호 → 입체 모양 (한 번 만들면 다시 씀)
 const PIXEL_FACES = [               // 픽셀 상자의 6면: 방향과 꼭짓점 4개 (0~1)
   { dir: [0, 0, 1], shade: 1.0, corners: [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]] },   // 앞

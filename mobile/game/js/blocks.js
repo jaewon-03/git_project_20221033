@@ -55,6 +55,15 @@ export const BLOCK_TYPES = [
   { key: 'ladderE', name: '사다리', color: 0x9c6c3a, faces: { top: 'ladder', side: 'ladder', bottom: 'ladder' }, shape: 'box', box: [0.875, 0, 0, 1, 1, 1], solid: false, opaque: false, cutout: true, hardness: 0.4, sound: 'wood', tool: 'axe', drop: 'ladder', climbable: true }, // 37: 사다리 (오른쪽 벽)
   { key: 'ladderN', name: '사다리', color: 0x9c6c3a, faces: { top: 'ladder', side: 'ladder', bottom: 'ladder' }, shape: 'box', box: [0, 0, 0, 1, 1, 0.125], solid: false, opaque: false, cutout: true, hardness: 0.4, sound: 'wood', tool: 'axe', drop: 'ladder', climbable: true }, // 38: 사다리 (뒤쪽 벽)
   { key: 'ladderS', name: '사다리', color: 0x9c6c3a, faces: { top: 'ladder', side: 'ladder', bottom: 'ladder' }, shape: 'box', box: [0, 0, 0.875, 1, 1, 1], solid: false, opaque: false, cutout: true, hardness: 0.4, sound: 'wood', tool: 'axe', drop: 'ladder', climbable: true }, // 39: 사다리 (앞쪽 벽)
+  // [NEW] 4단계 새 블록. shape 'fence'는 기둥+가로대, 'gate'는 여닫는 울타리 문 / gate: 우클릭하면 바뀔 블록 / collisionHeight: 부딪히는 높이 (1보다 크면 뛰어넘을 수 없음)
+  { key: 'goldOre', name: '금 광석', color: 0xe0b93a, faces: { top: 'gold-ore', side: 'gold-ore', bottom: 'gold-ore' }, solid: true, opaque: true, hardness: 2.2, sound: 'stone', tool: 'pickaxe', needsTool: 3 }, // [NEW] 40: 금 광석 (땅속 깊은 곳, 철 곡괭이 필요, 화로에서 금 주괴로)
+  { key: 'fence', name: '나무 울타리', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, shape: 'fence', box: [0.375, 0, 0.375, 0.625, 1, 0.625], solid: true, opaque: false, hardness: 1, sound: 'wood', tool: 'axe' }, // [NEW] 41: 울타리 (옆 울타리·블록과 이어짐, 동물이 못 넘음)
+  { key: 'gateClosedX', name: '울타리 문', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, shape: 'gate', box: [0, 0.3125, 0.375, 1, 1, 0.625], gateAxis: 'x', gate: 'gateOpenX', solid: true, opaque: false, hardness: 1, sound: 'wood', tool: 'axe', drop: 'fenceGate' }, // [NEW] 42: 닫힌 울타리 문 (좌우로 놓임)
+  { key: 'gateClosedZ', name: '울타리 문', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, shape: 'gate', box: [0.375, 0.3125, 0, 0.625, 1, 1], gateAxis: 'z', gate: 'gateOpenZ', solid: true, opaque: false, hardness: 1, sound: 'wood', tool: 'axe', drop: 'fenceGate' }, // [NEW] 43: 닫힌 울타리 문 (앞뒤로 놓임)
+  { key: 'gateOpenX', name: '울타리 문', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, shape: 'gate', box: [0, 0.3125, 0.375, 1, 1, 0.9375], gateAxis: 'x', gate: 'gateClosedX', open: true, solid: false, opaque: false, hardness: 1, sound: 'wood', tool: 'axe', drop: 'fenceGate' }, // [NEW] 44: 열린 울타리 문 (좌우)
+  { key: 'gateOpenZ', name: '울타리 문', color: 0xb08652, faces: { top: 'planks', side: 'planks', bottom: 'planks' }, shape: 'gate', box: [0.375, 0.3125, 0, 0.9375, 1, 1], gateAxis: 'z', gate: 'gateClosedZ', open: true, solid: false, opaque: false, hardness: 1, sound: 'wood', tool: 'axe', drop: 'fenceGate' }, // [NEW] 45: 열린 울타리 문 (앞뒤)
+  { key: 'enchantingTable', name: '마법부여대', color: 0x5b3f8c, faces: { top: 'enchant-top', side: 'enchant-side', bottom: 'brick' }, shape: 'slab', height: 0.75, solid: true, opaque: false, light: 7, hardness: 2.5, sound: 'stone', tool: 'pickaxe', needsTool: 1, enchants: true }, // [NEW] 46: 마법부여대 (우클릭하면 경험치 레벨로 도구를 강하게, 은은하게 빛남)
+  { key: 'blastBlock', name: '폭약', color: 0xd9a53a, faces: { top: 'blast-top', side: 'blast-side', bottom: 'blast-top' }, solid: true, opaque: true, hardness: 0.2, sound: 'wood', explosive: true }, // [NEW] 47: 폭약 (우클릭하면 3초 뒤 폭발)
 ];
 export const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -152,6 +161,11 @@ export const TEXTURE_TILES = [
   { name: 'wheat-3',    fallbackColor: '#d6ba4a' }, // 다 자란 밀
   { name: 'door',       fallbackColor: '#a07440' }, // 나무 문 (위쪽 창)
   { name: 'ladder',     fallbackColor: '#9c6c3a' }, // 사다리 (구멍 난 그림)
+  { name: 'gold-ore',   fallbackColor: '#b59a4a' }, // [NEW] 금 광석
+  { name: 'enchant-top', fallbackColor: '#5b3f8c' }, // [NEW] 마법부여대 윗면
+  { name: 'enchant-side', fallbackColor: '#4a3a6a' }, // [NEW] 마법부여대 옆면
+  { name: 'blast-top',  fallbackColor: '#8a6234' }, // [NEW] 폭약 윗면
+  { name: 'blast-side', fallbackColor: '#d9a53a' }, // [NEW] 폭약 옆면
 ];
 export const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.

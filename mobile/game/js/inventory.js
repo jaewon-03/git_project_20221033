@@ -10,7 +10,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { inventoryBar, selectedBlockName, showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다. 안내 글
 import { BLOCK_TYPES, BLOCK_ID, atlasCanvas, TILE_INDEX, TILE_SIZE_PX, getBlockShape } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다. 모양
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
-import { ITEM_ID, isItem, isTool, getItemName, drawItemIcon, getStackLimit, getMaxDurability, getIdByKey } from './items.js'; // 무기·도구(items.js)에서 가져옵니다. 내구도·이름으로 번호 찾기
+import { ITEM_ID, isItem, isTool, getItemName, drawItemIcon, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다. 내구도·이름으로 번호 찾기
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다. (도구가 부서지는 소리)
 
 const ICON_SIZE = 48;          // 칸 그림 그림판 크기(픽셀)
@@ -22,9 +22,10 @@ let slotElements = [];         // 칸 HTML 요소 목록 (createHotbar가 채움
  * @param {number} count - 개수
  * @param {number} [durability] - 남은 내구도 (없으면 새 것)
  */
-export function makeStack(id, count, durability) {
+export function makeStack(id, count, durability, enchants) {
   const stack = { id, count };                                            // 번호와 개수
   if (isTool(id)) stack.durability = durability ?? getMaxDurability(id);  // 도구는 내구도도 (없으면 새 것)
+  if (enchants && Object.keys(enchants).length > 0) stack.enchants = { ...enchants }; // [NEW] 걸린 마법도 같이 담습니다.
   return stack;                                                           // 결과를 돌려줍니다.
 }
 
@@ -118,7 +119,9 @@ export function paintSlot(slot, item) {
   wear.classList.toggle('is-shown', Boolean(max) && ratio < 1);           // 닳은 도구만 막대를 보입니다.
   wear.firstChild.style.width = `${Math.round(ratio * 100)}%`;            // 남은 만큼 길이
   wear.firstChild.style.background = `hsl(${Math.round(ratio * 120)}, 85%, 50%)`; // 많으면 초록 → 적으면 빨강
-  slot.dataset.label = item ? getItemName(item.id) : '빈 칸';             // 이름
+  slot.classList.toggle('is-enchanted', Boolean(item && item.enchants)); // [NEW] 마법이 걸린 물건은 보라색으로 반짝임
+  slot.dataset.label = item ? getStackLabel(item) : '빈 칸'; // [NEW] 이름과 마법 (마우스를 올리면 나오는 설명)
+  slot.title = item ? slot.dataset.label : ''; // [NEW] 마우스를 올리면 이름이 보임
 }
 
 /**
@@ -130,7 +133,19 @@ export function paintSlot(slot, item) {
 export function drawSlotIcon(ctx, itemId, size = ICON_SIZE) {
   if (isItem(itemId)) drawItemIcon(ctx, itemId, size);                    // 무기·도구 그림 재료·음식도
   else if (getBlockShape(itemId) === 'cross') drawFlatTile(ctx, BLOCK_TYPES[itemId].faces.side, size); // 풀·꽃·횃불은 납작한 그림
-  else drawBlockIcon(ctx, itemId, size);                                  // 블록 입체 그림
+  else if (getBlockShape(itemId) === 'fence') drawFenceIcon(ctx, size); // [NEW] 울타리는 기둥과 가로대 그림 (판자 블록과 헷갈리지 않게)
+  else drawBlockIcon(ctx, itemId, size);                  // [NEW] 나머지 블록은 입체 그림
+}
+
+/** [NEW] 울타리 아이콘: 판자 그림을 잘라 기둥 두 개와 가로대 두 줄을 그린다. */
+function drawFenceIcon(ctx, size) {
+  ctx.clearRect(0, 0, size, size);                        // [NEW] 지우고
+  ctx.imageSmoothingEnabled = false;                      // [NEW] 픽셀을 또렷하게
+  const tileX = TILE_INDEX.planks * TILE_SIZE_PX;         // [NEW] 판자 그림 위치
+  const unit = size / 16;                                 // [NEW] 16칸으로 나눈 한 칸
+  [[0, 5, 16, 2], [0, 10, 16, 2], [2, 2, 3, 13], [11, 2, 3, 13]].forEach(([x, y, w, h]) => { // [NEW] 가로대 두 줄, 기둥 두 개
+    ctx.drawImage(atlasCanvas, tileX + (x / 16) * TILE_SIZE_PX, (y / 16) * TILE_SIZE_PX, (w / 16) * TILE_SIZE_PX, (h / 16) * TILE_SIZE_PX, x * unit, y * unit, w * unit, h * unit); // [NEW] 같은 자리 그림을 잘라 씀
+  });
 }
 
 /**
@@ -229,6 +244,7 @@ export function useSelectedItem() {
 export function wearSelectedTool(amount = 1) {
   const item = state.slots[state.selectedSlot];                       // 고른 칸
   if (CONFIG.CREATIVE_MODE || !item || !isTool(item.id)) return;      // 도구가 아니면 끝
+  if (Math.random() < 1 - 1 / (getEnchantLevel(item, 'unbreaking') + 1)) return; // [NEW] 튼튼함: 1단계면 절반, 2단계면 3번에 2번은 안 닳음
   item.durability -= amount;                                          // 닳고
   if (item.durability <= 0) {                                         // 다 닳았으면
     state.slots[state.selectedSlot] = null;                           // 사라지고
@@ -251,7 +267,7 @@ function getFillOrder() {
  * @param {number} [durability] - 도구의 남은 내구도
  * @returns {number} 자리가 없어 못 넣은 개수 (0이면 모두 넣음)
  */
-export function addItem(id, count = 1, durability) {
+export function addItem(id, count = 1, durability, enchants) {
   if (CONFIG.CREATIVE_MODE) return 0;                                 // 무한 모드면 모을 필요가 없습니다.
   const limit = getStackLimit(id, CONFIG.STACK_SIZE);                 // 한 칸에 쌓이는 수 (도구는 1)
   let left = count;                                                   // 아직 못 넣은 개수
@@ -267,7 +283,7 @@ export function addItem(id, count = 1, durability) {
     if (left <= 0) break;                                             // 다 넣었으면 멈춥니다.
     if (state.slots[index] !== null) continue;                        // 빈 칸만
     const moved = Math.min(limit, left);                              // 한 칸에 들어갈 만큼
-    state.slots[index] = makeStack(id, moved, durability);            // 새로 넣고
+    state.slots[index] = makeStack(id, moved, durability, enchants);            // [NEW] 새로 넣고
     left -= moved;                                                    // 넣은 만큼 남은 수가 줄어듭니다.
   }
   if (left < count) { renderHotbar(); scheduleSave(); }               // 하나라도 넣었으면 다시 그리고 저장

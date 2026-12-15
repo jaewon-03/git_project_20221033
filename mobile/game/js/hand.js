@@ -8,10 +8,11 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { renderer, skyLight } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { blockMaterial, buildBlockGeometry } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
+import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // [NEW] 청크 그리기(mesher.js)에서 가져옵니다.
 import { getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. 무기도 들 수 있게
-import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
+import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial, updateEnchantGlow } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다. (3인칭 캐릭터와 같은 팔 색)
+import { useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
 
 const handScene = new THREE.Scene();                                       // 손만 있는 작은 무대
 const handCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 10); // 손을 찍는 카메라 (세계 카메라와 따로)
@@ -28,9 +29,10 @@ sleeve.position.z = 0.47;                                                  // �
 const fist = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.2), new THREE.MeshLambertMaterial({ color: CONFIG.AVATAR_COLORS.skin })); // 손(주먹)
 fist.position.z = 0.06;                                                    // 원점 근처
 arm.add(sleeve, fist);                                                     // 묶고
+[sleeve, fist].forEach((part) => useEntityLight(part.material, playerLight)); // [NEW] 팔도 플레이어 자리의 빛만큼만 밝음
 arm.rotation.set(0.35, 0.25, 0);                                           // 비스듬히 (팔꿈치가 오른쪽 아래)
 holder.add(arm);                                                           // 손 묶음에 넣습니다.
-const blockMesh = new THREE.Mesh(new THREE.BufferGeometry(), blockMaterial); // 손에 든 블록 (모양은 블록이 바뀔 때 만듦)
+const blockMesh = new THREE.Mesh(new THREE.BufferGeometry(), itemBlockMaterial); // [NEW] 손에 든 블록 (모양은 블록이 바뀔 때 만듦)
 blockMesh.scale.setScalar(0.3);                                            // 작게
 blockMesh.position.set(-0.06, 0.16, -0.08);                                // 주먹 위에 올려 쥔 것처럼
 blockMesh.rotation.set(0.1, Math.PI / 4 + 0.2, 0);                         // 모서리가 앞을 보게 돌려 입체감을 줍니다.
@@ -98,6 +100,9 @@ export function updateHand(dt) {
     equipTime = 0;                                                         // 내렸다 올리는 효과를 시작합니다.
     equipItem(itemId);                                                     // 모양을 바꿉니다.
   }
+  const held = state.slots[state.selectedSlot];                           // [NEW] 든 물건
+  toolMesh.material = held && held.enchants ? enchantedMaterial : toolMaterial; // [NEW] 마법이 걸렸으면 보라색으로 반짝임
+  updateEnchantGlow(dt);                                                  // [NEW] 반짝임 물결
   swingTime = Math.min(1, swingTime + dt / 0.28);                          // 휘두르기는 0.28초
   equipTime = Math.min(1, equipTime + dt / 0.22);                          // 바꿔 들기는 0.22초
   const swing = getSwingAmount();                                          // 0 → 1 → 0으로 갔다 오는 값

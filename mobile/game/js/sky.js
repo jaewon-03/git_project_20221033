@@ -10,9 +10,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { scene, camera, skyLight, sunLight, FOG_NEAR, FOG_FAR } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { underwaterTint, timeIndicator } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js';
-import { isOpaque } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다. (땅속인지 확인)
-import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { getTerrainHeight } from './terrain.js'; // 지형 높이(terrain.js)에서 가져옵니다. // 날씨(weather.js)에서 가져옵니다.
+import { getLightLevels } from './lighting.js'; // [NEW] 칸마다 빛(lighting.js)에서 가져옵니다.
 
 const SKY_DISTANCE = 170;                                   // 해·달·별을 카메라에서 이만큼 떨어진 곳에 둡니다. (안개 영향 없음)
 const dayColor = new THREE.Color(CONFIG.DAY_SKY_COLOR);     // 낮 하늘색
@@ -24,29 +22,18 @@ const stormColor = new THREE.Color(0x5d6670);               // 비 올 때 섞�
 const flashColor = new THREE.Color(0xdfe6ff);               // 번개가 칠 때 섞는 흰빛
 const stormMix = new THREE.Color();                         // 이번 프레임 잿빛 (계속 다시 씀)
 const sunDirection = new THREE.Vector3();                   // 해가 있는 방향 (계속 다시 씀)
-let caveLight = 1;                                          // 하늘이 보이는 정도 (1 밖, 0 깊은 동굴). 천천히 바뀜
-let caveTarget = 1;                                         // 맞춰 갈 값
-let caveCheckTimer = 0;                                     // 다음 확인까지 시간 (PERF: 0.25초마다만 확인)
-const CAVE_COLUMNS = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]; // 머리 위 하늘을 확인할 기둥 (가운데와 둘레 4곳)
+let caveLight = 1; // [NEW] 1이면 하늘이 잘 보이는 곳, 0에 가까우면 깊은 동굴 (안개 색을 어둡게 할 때 씀)
+let caveTarget = 1; // [NEW] 마지막으로 확인한 하늘빛 정도 (caveLight가 천천히 따라감)
+let caveCheckTimer = 0; // [NEW] 다음 확인까지 남은 시간(초)
 
 /**
- * 플레이어가 땅속(동굴)에 있는지 보고, 하늘이 보이는 정도(0~1)를 계산한다.
- * 머리 위 기둥 5곳이 블록으로 막혀 있고 원래 땅보다 깊을수록 어둡다. (집 안은 조금만 어둡게)
+ * [NEW] 눈이 있는 칸에 하늘빛이 얼마나 드는지 0~1로 돌려준다. (나무 그늘·처마 밑은 1에 가깝고, 깊은 동굴은 0)
  */
 function measureSkyOpenness() {
-  const eyeY = Math.floor(state.position.y + CONFIG.EYE_HEIGHT); // 눈 높이 칸
-  let open = 0;                                             // 하늘이 뚫린 기둥 수
-  CAVE_COLUMNS.forEach(([dx, dz]) => {                      // 기둥마다
-    const x = Math.floor(state.position.x) + dx;            // 기둥 x
-    const z = Math.floor(state.position.z) + dz;            // 기둥 z
-    for (let y = eyeY + 1; y < CONFIG.WORLD_HEIGHT; y++) {  // 위로 올라가며
-      if (isOpaque(getBlock(x, y, z))) return;              // 막혔으면 이 기둥은 어두움
-    }
-    open += 1;                                              // 끝까지 뚫렸으면 하늘이 보임
-  });
-  const depth = getTerrainHeight(Math.floor(state.position.x), Math.floor(state.position.z)) - eyeY; // 원래 땅보다 얼마나 깊은지
-  const deepness = Math.min(1, Math.max(0.35, depth / 6));  // 깊을수록 1 (지붕 밑은 0.35만큼만 어둡게)
-  return 1 - (1 - open / CAVE_COLUMNS.length) * deepness;   // 하늘이 보이는 정도
+  const x = Math.floor(state.position.x);                   // [NEW] 눈이 있는 칸 x
+  const y = Math.floor(state.position.y + CONFIG.EYE_HEIGHT); // [NEW] 눈 높이 칸
+  const z = Math.floor(state.position.z);                   // [NEW] 눈이 있는 칸 z
+  return smoothStep(1, 11, getLightLevels(x, y, z) >> 4);   // [NEW] 하늘빛 단계(0~15)를 부드럽게 0~1로
 }
 
 /**
@@ -169,19 +156,19 @@ export function updateSky(dt) {
     scene.fog.near = 0.5;                                    // 가까이부터
     scene.fog.far = 14;                                      // 14칸 너머는 안 보입니다.
   } else {                                                   // 물 밖이면
-    scene.fog.color.copy(skyColor).multiplyScalar(0.12 + 0.88 * caveLight); // 안개는 하늘색 (먼 땅이 하늘에 녹아듦) 동굴 안에서는 어두운 안개
+    scene.fog.color.copy(skyColor).multiplyScalar(1 - CONFIG.CAVE_FOG_DARKNESS * (1 - caveLight)); // [NEW] 안개는 하늘색 (먼 땅이 하늘에 녹아듦) 동굴 안에서는 어두운 안개
     scene.fog.near = FOG_NEAR * (1 - state.rainLevel * 0.6); // 원래 안개 거리 비가 오면 가까이부터 뿌옇게
     scene.fog.far = FOG_FAR * (1 - state.rainLevel * 0.3);   // 안개 끝도 가까이
   }
   caveCheckTimer -= dt;                                      // 동굴 확인 간격
   if (caveCheckTimer <= 0) { caveCheckTimer = 0.25; caveTarget = measureSkyOpenness(); } // 0.25초마다 하늘이 보이는지 확인
   caveLight += (caveTarget - caveLight) * Math.min(1, dt * 1.5); // 눈이 적응하듯 천천히 어두워지고 밝아짐
-  const caveDim = 1 - CONFIG.CAVE_DARKNESS * (1 - caveLight); // 동굴이면 해·하늘 빛을 줄이는 배수 (횃불 빛은 그대로라 횃불이 중요해짐)
-  skyLight.intensity = ((CONFIG.NIGHT_AMBIENT + (CONFIG.DAY_AMBIENT - CONFIG.NIGHT_AMBIENT) * daylight) * (1 - darkness * 0.45) + getLightningGlow() * 0.8) * caveDim; // 은은한 빛 세기 비가 오면 어둡게, 번개는 밝게 동굴이면 어둡게
+  // [NEW] 동굴이 어두운 것은 이제 칸마다 빛(lighting.js)이 맡습니다. 그래서 동굴 안에서 밖을 봐도 바깥은 밝습니다.
+  skyLight.intensity = (CONFIG.NIGHT_AMBIENT + (CONFIG.DAY_AMBIENT - CONFIG.NIGHT_AMBIENT) * daylight) * (1 - darkness * 0.45) + getLightningGlow() * 0.8; // [NEW] 은은한 빛 세기 (비가 오면 어둡게, 번개는 밝게)
   const lightDirection = sunHeight > -0.05 ? sunDirection : sunDirection.clone().negate(); // 낮엔 해, 밤엔 반대편 달에서 빛이 옵니다.
   sunLight.position.copy(eye).addScaledVector(lightDirection, 100); // 빛 위치
   sunLight.target.position.copy(eye);                        // 카메라 쪽을 비춥니다.
-  sunLight.intensity = (sunHeight > -0.05 ? CONFIG.SUN_INTENSITY * Math.max(0.15, daylight) : CONFIG.MOON_INTENSITY) * (1 - darkness * 1.2) * caveDim * caveDim; // 해/달 빛 세기 구름에 가려 약해짐 동굴에서는 햇빛이 더 많이 줄어듦
+  sunLight.intensity = (sunHeight > -0.05 ? CONFIG.SUN_INTENSITY * Math.max(0.15, daylight) : CONFIG.MOON_INTENSITY) * (1 - darkness * 1.2); // [NEW] 해·달 빛 세기 (구름에 가려 약해짐)
   sunLight.color.set(sunHeight > -0.05 ? 0xfff1dc : 0xb8c8ff); // 햇빛은 따뜻하게, 달빛은 푸르게
   sun.position.copy(eye).addScaledVector(sunDirection, SKY_DISTANCE); // 해를 해 방향 먼 곳에
   sun.lookAt(eye);                                           // 판이 카메라를 보게 합니다.

@@ -208,6 +208,19 @@ export function playEffect(name, volumeScale = 1) {
     playTone({ wave: 'triangle', from: 154, to: 116, duration: 0.8, volume: 0.08 * volumeScale }); // 겹쳐서 굵게
   } else if (name === 'till') {                                   // 괭이질: 흙을 사각
     playNoise({ type: 'lowpass', frequency: 900, duration: 0.14, volume: 0.3 * volumeScale }); // 흙 긁는 소리
+  } else if (name === 'explosion') {                            // [NEW] 폭발: 낮은 쿵 + 부서지는 잡음
+    playTone({ wave: 'sine', from: 120, to: 32, duration: 0.7, volume: 0.8 * volumeScale }); // [NEW] 낮은 울림
+    playNoise({ type: 'lowpass', frequency: 500, duration: 1.1, volume: 0.9 * volumeScale }); // [NEW] 쿠웅
+    playNoise({ type: 'bandpass', frequency: 1800, duration: 0.25, volume: 0.45 * volumeScale }); // [NEW] 파편
+  } else if (name === 'fuse') {                                 // [NEW] 심지 타는 소리: 치이익
+    playNoise({ type: 'highpass', frequency: 3600, duration: 1.2, volume: 0.16 * volumeScale }); // [NEW] 높은 잡음
+  } else if (name === 'boomcapHurt') {                          // [NEW] 폭탄 버섯이 맞음: 통통한 소리
+    playTone({ wave: 'sine', from: 300, to: 190, duration: 0.14, volume: 0.3 * volumeScale }); // [NEW]
+    playNoise({ type: 'lowpass', frequency: 900, duration: 0.1, volume: 0.2 * volumeScale }); // [NEW]
+  } else if (name === 'boomcapIdle') {                          // [NEW] 폭탄 버섯이 걷는 소리: 푹푹
+    [0, 0.22].forEach((delay) => playNoise({ type: 'lowpass', frequency: 420, duration: 0.12, volume: 0.16 * volumeScale, delay })); // [NEW]
+  } else if (name === 'enchant') {                              // [NEW] 마법부여: 올라가는 맑은 소리
+    [392, 494, 587, 784, 988].forEach((note, i) => playTone({ wave: 'sine', from: note, to: note * 1.02, duration: 0.35, volume: 0.12 * volumeScale, delay: i * 0.07 })); // [NEW]
   } else if (name === 'bubble') {                                 // 숨 방울이 줄어듦: 뽀글
     playTone({ wave: 'sine', from: 500, to: 900, duration: 0.06, volume: 0.06 * volumeScale }); // 짧게 올라가는 음
   }

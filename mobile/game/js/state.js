@@ -66,6 +66,8 @@ export const state = {
   air: CONFIG.MAX_AIR,                    // 남은 숨 (물속에서 줄고, 0이면 숨이 막혀 다침)
   airTimer: 0,                            // 숨이 막힌 동안 다음 피해까지 시간
   xp: 0,                                  // 모은 경험치 전체 (레벨은 여기서 계산)
+  enchantSeed: 1,            // [NEW] 마법부여 선택지를 정하는 번호 (마법을 걸 때마다 바뀜)
+  shake: 0,                  // [NEW] 폭발 때 화면이 흔들리는 정도 (금방 0으로)
   isOnLadder: false,                      // 사다리에 붙어 있는지 (타고 오름)
   landingDip: 0,                          // 착지할 때 화면이 살짝 내려앉는 정도 (부드럽게 돌아옴)
   hurtTilt: 0,                            // 맞을 때 화면이 살짝 기우는 정도 (부드럽게 돌아옴)

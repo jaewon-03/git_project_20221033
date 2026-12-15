@@ -9,13 +9,18 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { blockMaterial, buildBlockGeometry } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
-import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
+import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // [NEW] 블록 모양(mesher.js)에서 가져옵니다.
+import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial, getTierColors } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다.
 import { getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { getSwingAmount } from './hand.js'; // 1인칭 손(hand.js)과 같은 휘두르기 값을 씁니다.
+import { useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
 
 const colors = CONFIG.AVATAR_COLORS;                                         // 캐릭터 색
-const material = (color) => new THREE.MeshLambertMaterial({ color });        // 색으로 재질을 만드는 짧은 함수
+const material = (color) => {                                                // [NEW] 빛을 받는 단색 재질
+  const made = new THREE.MeshLambertMaterial({ color });                      // [NEW] 색을 정하고
+  useEntityLight(made, playerLight);                                           // [NEW] 플레이어 자리의 빛을 받게 합니다.
+  return made;                                                                 // [NEW] 재질을 돌려줍니다.
+};
 const MATERIALS = {                                                          // 부분별 재질 (캐릭터가 하나라 한 번만 만듦)
   skin: material(colors.skin), hair: material(colors.hair), jacket: material(colors.jacket), // 피부·머리·점퍼
   jacketDark: material(colors.jacketDark), pants: material(colors.pants), shoes: material(colors.shoes), // 점퍼 선·바지·신발
@@ -64,7 +69,7 @@ const arms = [0.37, -0.37].map((x) => {                                      // 
   return pivot;                                                              //
 });
 const rightArm = arms[1];                                                    // 물건을 드는 오른팔
-const heldBlock = new THREE.Mesh(new THREE.BufferGeometry(), blockMaterial); // 손에 든 블록
+const heldBlock = new THREE.Mesh(new THREE.BufferGeometry(), itemBlockMaterial); // [NEW] 손에 든 블록
 heldBlock.scale.setScalar(0.24);                                             // 작게
 heldBlock.position.set(0, -0.7, 0.12);                                       // 손 앞에
 rightArm.add(heldBlock);                                                     // 오른손에 붙입니다.
@@ -77,6 +82,45 @@ const AVATAR_TOOL_POSES = {
   pickaxe: { position: [0, -0.45, 0.31], rotation: [Math.PI / 12, -Math.PI / 2, 0] }, // 곡괭이도 같은 자세
   bow: { position: [0, -0.63, 0.1], rotation: [0, -Math.PI / 2, Math.PI / 4] },      // 활은 세워서 손에
 };
+// ===== 입은 갑옷 (state.armor에 맞춰 보였다 숨김) =====
+// [NEW] 칸(0 투구·1 갑옷·2 바지·3 신발)마다 재질 두 개(밝은색·어두운색)와 상자들을 미리 만들어 둡니다.
+const armorPieces = [0, 1, 2, 3].map(() => ({ light: material(0xffffff), dark: material(0xffffff), meshes: [], shownId: null })); // [NEW]
+/** [NEW] 갑옷 상자 하나를 만들어 몸에 붙인다. tone은 'light'(밝은 판) 또는 'dark'(테두리) */
+function addArmorBox(slot, parent, size, tone, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), armorPieces[slot][tone]); // [NEW] 상자
+  mesh.position.set(x, y, z);                                     // [NEW] 위치
+  mesh.visible = false;                                           // [NEW] 입기 전에는 숨김
+  parent.add(mesh);                                               // [NEW] 몸 부분에 붙여 같이 움직이게 함
+  armorPieces[slot].meshes.push(mesh);                            // [NEW] 목록에 넣음
+}
+addArmorBox(0, neck, [0.56, 0.2, 0.56], 'light', 0, 0.49, 0);     // [NEW] 투구 윗부분
+addArmorBox(0, neck, [0.56, 0.3, 0.14], 'light', 0, 0.26, -0.215); // [NEW] 투구 뒤
+[-0.255, 0.255].forEach((x) => addArmorBox(0, neck, [0.06, 0.3, 0.42], 'dark', x, 0.26, -0.05)); // [NEW] 투구 양옆
+addArmorBox(1, avatar, [0.56, 0.62, 0.36], 'light', 0, 1.17, 0);  // [NEW] 갑옷 몸통
+addArmorBox(1, avatar, [0.34, 0.06, 0.38], 'dark', 0, 1.3, 0);    // [NEW] 가슴 테두리
+addArmorBox(1, avatar, [0.58, 0.07, 0.38], 'dark', 0, 0.89, 0);   // [NEW] 허리 테두리
+arms.forEach((pivot) => addArmorBox(1, pivot, [0.27, 0.26, 0.27], 'light', 0, -0.07, 0)); // [NEW] 어깨 보호대
+addArmorBox(2, avatar, [0.54, 0.12, 0.33], 'dark', 0, 0.79, 0);   // [NEW] 바지 허리띠
+legs.forEach((pivot) => addArmorBox(2, pivot, [0.255, 0.48, 0.28], 'light', 0, -0.25, 0)); // [NEW] 바지 다리
+legs.forEach((pivot) => addArmorBox(3, pivot, [0.275, 0.22, 0.33], 'light', 0, -0.64, 0.015)); // [NEW] 신발
+legs.forEach((pivot) => addArmorBox(3, pivot, [0.285, 0.05, 0.34], 'dark', 0, -0.53, 0.015)); // [NEW] 신발 목 테두리
+
+/** [NEW] 입은 갑옷이 바뀌었으면 색을 바꾸고 보이거나 숨긴다. 마법이 걸렸으면 보라색이 돈다. */
+function updateArmorLook() {
+  armorPieces.forEach((piece, slot) => {                          // [NEW] 네 칸마다
+    const worn = state.armor[slot];                               // [NEW] 입은 갑옷
+    const lookId = worn ? `${worn.id}${worn.enchants ? '*' : ''}` : null; // [NEW] 모양을 정하는 값 (종류와 마법 여부)
+    if (lookId === piece.shownId) return;                         // [NEW] 그대로면 할 일 없음
+    piece.shownId = lookId;                                       // [NEW] 새 값을 기억
+    piece.meshes.forEach((mesh) => { mesh.visible = worn !== null; }); // [NEW] 보이기·숨기기
+    if (!worn) return;                                            // [NEW] 벗었으면 끝
+    const tones = getTierColors(worn.id);                         // [NEW] 재질 색
+    ['light', 'dark'].forEach((tone) => {                         // [NEW] 두 색 모두
+      piece[tone].color.set(tones[tone]);                         // [NEW] 색 바꾸기
+      piece[tone].emissive.set(worn.enchants ? 0x2a1060 : 0x000000); // [NEW] 마법 갑옷은 은은한 보라색
+    });
+  });
+}
 avatar.visible = false;                                                      // 1인칭으로 시작하므로 숨깁니다.
 scene.add(avatar);                                                           // 무대에 넣습니다.
 let shownItemId = undefined;                                                 // 지금 들고 있는 번호
@@ -139,6 +183,9 @@ export function updateAvatar(dt) {
     rightArm.rotation.y = 0;                                                 // 팔 비틀림 없음
     arms[0].rotation.y = 0;                                                  // (왼팔도)
   }
+  updateArmorLook();                                             // [NEW] 입은 갑옷을 보여 줍니다.
+  const held = state.slots[state.selectedSlot];                  // [NEW] 든 물건
+  heldTool.material = held && held.enchants ? enchantedMaterial : toolMaterial; // [NEW] 마법이 걸렸으면 반짝임
   const itemId = getSelectedItemId();                                        // 고른 칸
   if (itemId === shownItemId) return;                                        // 그대로면 끝
   shownItemId = itemId;                                                      // 바뀌었으면 기억하고

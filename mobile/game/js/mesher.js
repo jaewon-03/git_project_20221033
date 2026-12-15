@@ -310,6 +310,7 @@ export function buildChunkMesh(chunk) {
     }
   }
   chunk.mesh = updateChunkPart(chunk, chunk.mesh, solid, blockMaterial);        // 땅 물체를 바꿉니다.
+  chunk.isMeshed = true;                                                                  // [NEW] 화면에 그렸다고 표시합니다. (블록 데이터만 있는 청크와 구분)
   chunk.waterMesh = updateChunkPart(chunk, chunk.waterMesh, water, waterMaterial); // 물 물체를 바꿉니다.
   if (chunk.waterMesh) chunk.waterMesh.renderOrder = 1;                          // 물은 땅을 다 그린 다음에 그려야 비쳐 보입니다.
 }

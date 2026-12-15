@@ -12,6 +12,7 @@ import { getTerrainHeight, isUnderTree } from './terrain.js'; // 지형 생성(t
 import { getBlock, findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { moveBodyWithPhysics, isBodyBlocked, isPointInWater } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
+import { getEnchantLevel } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
 import { playBlockSound, playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 /**
@@ -72,7 +73,8 @@ export function handleForwardTap(now) {
 function checkFallDamage() {
   const fallHeight = state.fallStartY - state.position.y;                    // 떨어진 높이(블록)
   const extra = fallHeight - CONFIG.FALL_DAMAGE_START;                       // 안전한 높이를 넘은 만큼
-  if (extra > 0 && !state.isInWater) hurtPlayer(Math.ceil(extra * CONFIG.FALL_DAMAGE_PER_BLOCK), null, '높은 곳에서 떨어졌어요'); // 넘은 만큼 다칩니다.
+  const softness = Math.max(0.2, 1 - getEnchantLevel(state.armor[3], 'featherFalling') * CONFIG.ENCHANT_FEATHER); // [NEW] 가벼운 착지 신발이면 덜 다침
+  if (extra > 0 && !state.isInWater) hurtPlayer(Math.ceil(extra * CONFIG.FALL_DAMAGE_PER_BLOCK * softness), null, '높은 곳에서 떨어졌어요'); // [NEW] 높을수록 많이 다침
 }
 
 /** 몸(발·허리 높이)이 사다리 칸에 들어가 있는지 */

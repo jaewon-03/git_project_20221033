@@ -88,6 +88,11 @@ export function updateHealth(dt) {
 }
 
 /** 배고픔 막대를 지금 값에 맞춘다. */
+/** [NEW] 체력을 바로 채운다. (황금 사과) */
+export function healPlayer(amount) {
+  state.health = Math.min(CONFIG.MAX_HEALTH, state.health + amount);              // [NEW] 최대 체력까지만
+  updateHealthBar();                                                              // [NEW] 막대를 바꿉니다.
+}
 export function updateHungerBar() {
   const ratio = state.hunger / CONFIG.MAX_HUNGER;                              // 배부른 비율 (0~1)
   hungerFill.style.width = `${ratio * 100}%`;                                  // 그만큼 막대를 채웁니다.

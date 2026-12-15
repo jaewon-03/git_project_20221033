@@ -175,8 +175,8 @@ export const CONFIG = {
   // ----- 칸마다 빛 (lighting.js) -----
   TORCH_LIGHT_LEVEL: 14,    // [NEW] 횃불 빛 세기 (0~15). 한 칸 갈 때마다 1씩 약해져 약 13칸까지 닿는다
   LIGHT_FALLOFF: 0.8,       // [NEW] 빛 단계 하나가 줄 때마다 밝기에 곱하는 값 (15단계면 1, 0단계면 0.8의 15제곱 ≈ 0.035)
-  LIGHT_PADDING: 8,         // [NEW] 청크 빛을 계산할 때 둘레를 몇 칸 더 볼지 (넓을수록 정확하지만 느림, PERF)
-  CAVE_MIN_LIGHT: 0.025,    // [NEW] 빛이 전혀 없는 곳의 최소 밝기 (0이면 완전히 깜깜)
+  LIGHT_PADDING: 14,        // [NEW] 청크 빛을 계산할 때 둘레로 더 보는 칸 수 (횃불빛이 닿는 거리와 같아야 청크 경계에서 빛이 끊기지 않음)
+  CAVE_MIN_LIGHT: 0.045,    // [NEW] 빛이 전혀 없는 곳의 최소 밝기 (0이면 완전히 깜깜, 벽이 겨우 보일 정도)
   ENTITY_LIGHT_SPEED: 6,    // [NEW] 몹·손이 밝은 곳 ↔ 어두운 곳으로 갈 때 밝기가 따라가는 빠르기
   LIGHT_UPDATES_PER_FRAME: 2, // [NEW] 빛이 바뀐 이웃 청크를 한 프레임에 몇 개까지 다시 그릴지 (PERF)
 
@@ -222,6 +222,10 @@ export const CONFIG = {
   GOLDEN_APPLE_HEAL: 40,    // [NEW] 황금 사과를 먹으면 바로 차는 체력
   ENCHANT_COSTS: [1, 2, 3], // [NEW] 마법부여 세 가지 선택지의 레벨 값 (실제로 줄어드는 레벨)
   ENCHANT_MIN_LEVELS: [1, 5, 10], // [NEW] 각 선택지를 고르려면 있어야 하는 레벨
+  ENCHANT_SHARPNESS_DAMAGE: 3, // [NEW] 날카로움 한 단계마다 늘어나는 공격력
+  ENCHANT_PROTECTION: 0.04, // [NEW] 보호 한 단계마다 덜 받는 피해 비율 (갑옷 조각마다 더함)
+  ENCHANT_POWER: 0.25,      // [NEW] 힘 한 단계마다 세지는 화살 비율
+  ENCHANT_FEATHER: 0.2,     // [NEW] 가벼운 착지 한 단계마다 줄어드는 떨어짐 피해 비율
   BOOMCAP_FUSE_SECONDS: 1.5, // [NEW] 폭탄 버섯이 가까이 와서 터질 때까지 걸리는 시간(초)
   BOOMCAP_TRIGGER_DISTANCE: 2.6, // [NEW] 이 거리 안에 들어오면 폭탄 버섯이 부풀기 시작함
   BOOMCAP_CANCEL_DISTANCE: 6, // [NEW] 이 거리 밖으로 도망가면 다시 쪼그라듦
@@ -231,4 +235,9 @@ export const CONFIG = {
   EXPLOSION_MAX_DAMAGE: 60, // [NEW] 폭발 한가운데서 받는 피해 (멀수록 줄어듦, 갑옷이 막아 줌)
   EXPLOSION_DROP_CHANCE: 0.3, // [NEW] 폭발로 부서진 블록이 물건으로 떨어질 확률
   CAVE_SPAWN_TRIES: 4,      // [NEW] 어두운 동굴에서 몬스터 자리를 찾는 횟수 (빛 7단계 이하, 낮에도 나옴)
+  CAVE_SPAWN_MIN: 12,       // [NEW] 동굴 몬스터가 나타나는 가장 가까운 거리(블록)
+  CAVE_SPAWN_HEIGHT: 10,    // [NEW] 플레이어 위아래로 몇 칸까지 동굴 자리를 찾을지
+  CAVE_HOSTILE_CAP: 6,      // [NEW] 동굴에 같이 있을 수 있는 몬스터 수
+  SPAWN_MAX_LIGHT: 7,       // [NEW] 횃불빛이 이보다 밝은 곳에는 몬스터가 생기지 않음 (횃불로 지킬 수 있음)
+  MOB_FOLLOW_HEIGHT: 9,     // [NEW] 위아래로 이보다 멀면 플레이어를 쫓지 않음 (땅 위에서 동굴 몬스터가 몰려드는 것 방지)
 };

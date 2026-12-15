@@ -8,7 +8,7 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { inventoryScreen, bagGrid, bagHotbar, recipeList, stationInfo, cursorItem, showMessage, chestSection, chestGrid, armorGrid } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { inventoryScreen, bagGrid, bagHotbar, recipeList, stationInfo, cursorItem, showMessage, chestSection, chestGrid, armorGrid, enchantSection, enchantSlotBox, enchantOptions } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
 import { BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { getIdByKey, getItemName, getStackLimit, isArmor, ITEM_TYPES, ARMOR_SLOT_NAMES } from './items.js'; // 물건(items.js)에서 가져옵니다.
@@ -18,6 +18,7 @@ import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가�
 import { setPlaying, handleStartClick } from './input.js'; // 입력(input.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { getChestSlots } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
+import { enchantSlots, isEnchantable, renderEnchantOptions, enchantItem } from './enchanting.js'; // [NEW] 마법부여(enchanting.js)에서 가져옵니다.
 
 // 제작법: result [이름, 개수], needs [[이름, 개수], ...], station 'craftingTable'(작업대) | 'furnace'(화로) | 없음(맨손)
 export const RECIPES = [
@@ -43,12 +44,23 @@ export const RECIPES = [
   { result: ['bed', 1], needs: [['planks', 3], ['wool', 3]], station: 'craftingTable' },  // 침대
   { result: ['glass', 1], needs: [['sand', 1]], station: 'furnace' },                     // 모래를 녹여 유리
   { result: ['ironIngot', 1], needs: [['ironOre', 1]], station: 'furnace' },              // 철 광석을 녹여 철 주괴
+  { result: ['goldIngot', 1], needs: [['goldOre', 1]], station: 'furnace' }, // [NEW] 금 광석 → 금 주괴
   { result: ['cookedMeat', 1], needs: [['rawMeat', 1]], station: 'furnace' },             // 고기 굽기
   { result: ['brick', 1], needs: [['dirt', 1]], station: 'furnace' },                     // 흙을 구워 벽돌
   { result: ['coal', 1], needs: [['wood', 1]], station: 'furnace' },                      // 나무를 구워 숯(석탄)
   { result: ['chest', 1], needs: [['planks', 8]], station: 'craftingTable' },             // 상자 (27칸 보관)
   { result: ['door', 3], needs: [['planks', 6]], station: 'craftingTable' },              // 나무 문 3개
   { result: ['ladder', 3], needs: [['stick', 7]], station: 'craftingTable' },             // 사다리 3개
+  { result: ['fence', 3], needs: [['planks', 4], ['stick', 2]], station: 'craftingTable' }, // [NEW] 울타리
+  { result: ['fenceGate', 1], needs: [['planks', 2], ['stick', 4]], station: 'craftingTable' }, // [NEW] 울타리 문
+  { result: ['enchantingTable', 1], needs: [['diamond', 2], ['brick', 4], ['leather', 1]], station: 'craftingTable' }, // [NEW] 마법부여대
+  { result: ['blastBlock', 1], needs: [['blastPowder', 5], ['sand', 4]], station: 'craftingTable' }, // [NEW] 폭약
+  { result: ['goldenApple', 1], needs: [['apple', 1], ['goldIngot', 4]], station: 'craftingTable' }, // [NEW] 황금 사과
+  { result: ['goldSword', 1], needs: [['goldIngot', 2], ['stick', 1]], station: 'craftingTable' }, // [NEW] 금 도구
+  { result: ['goldPickaxe', 1], needs: [['goldIngot', 3], ['stick', 2]], station: 'craftingTable' }, // [NEW]
+  { result: ['goldAxe', 1], needs: [['goldIngot', 3], ['stick', 2]], station: 'craftingTable' }, // [NEW]
+  { result: ['goldShovel', 1], needs: [['goldIngot', 1], ['stick', 2]], station: 'craftingTable' }, // [NEW]
+  { result: ['goldHoe', 1], needs: [['goldIngot', 2], ['stick', 2]], station: 'craftingTable' }, // [NEW]
   { result: ['bread', 1], needs: [['wheat', 3]], station: 'craftingTable' },              // 밀 3개 → 빵
   { result: ['woodHoe', 1], needs: [['planks', 2], ['stick', 2]], station: 'craftingTable' },    // 괭이 (흙을 농지로)
   { result: ['stoneHoe', 1], needs: [['stone', 2], ['stick', 2]], station: 'craftingTable' },    // 돌 괭이
@@ -57,7 +69,7 @@ export const RECIPES = [
   { result: ['diamondPickaxe', 1], needs: [['diamond', 3], ['stick', 2]], station: 'craftingTable' }, // 다이아몬드 곡괭이
   { result: ['diamondAxe', 1], needs: [['diamond', 3], ['stick', 2]], station: 'craftingTable' },     // 다이아몬드 도끼
   { result: ['diamondShovel', 1], needs: [['diamond', 1], ['stick', 2]], station: 'craftingTable' },  // 다이아몬드 삽
-  ...[['leather', 'leather'], ['iron', 'ironIngot'], ['diamond', 'diamond']].flatMap(([prefix, material]) => [ // 갑옷 3등급 × 4종
+  ...[['leather', 'leather'], ['iron', 'ironIngot'], ['gold', 'goldIngot'], ['diamond', 'diamond']].flatMap(([prefix, material]) => [ // [NEW] 갑옷 3등급 × 4종
     { result: [`${prefix}Helmet`, 1], needs: [[material, 5]], station: 'craftingTable' },     // 투구·모자 (재료 5)
     { result: [`${prefix}Chestplate`, 1], needs: [[material, 8]], station: 'craftingTable' }, // 갑옷·옷 (재료 8)
     { result: [`${prefix}Leggings`, 1], needs: [[material, 7]], station: 'craftingTable' },   // 바지 (재료 7)
@@ -71,6 +83,8 @@ const BAG_ICON = 40;          // 가방 칸 그림 크기(픽셀)
 const bagSlots = [];          // 가방 화면 칸 요소 36개 (번호 = 인벤토리 칸 번호)
 const armorSlots = [];        // 갑옷 칸 요소 4개 (0 머리, 1 몸, 2 다리, 3 발)
 const chestSlotElements = []; // 상자 칸 요소 27개
+const enchantSlotElements = []; // [NEW] 마법부여 칸 (1개)
+let isEnchantOpen = false; // [NEW] 마법부여대를 열었는지
 let openChestKey = null;      // 지금 연 상자 좌표 키 (상자를 안 열었으면 null)
 let cursorStack = null;       // 마우스로 집어 든 물건 (없으면 null)
 let hovered = null;           // 마우스를 올린 칸 { area, index } (숫자키로 아래 칸과 바꾸기) 가방·상자 구분
@@ -93,21 +107,26 @@ export function createInventoryScreen() {
   for (let index = 0; index < CONFIG.INVENTORY_SIZE; index++) makeSlot('bag', index, index < CONFIG.HOTBAR_SIZE ? bagHotbar : bagGrid, bagSlots); // 36칸 (0~8은 아래 줄, 나머지는 가방)
   ARMOR_SLOT_NAMES.forEach((label, index) => { makeSlot('armor', index, armorGrid, armorSlots).dataset.label = label; }); // 갑옷 4칸 (빈 칸에 '머리' 같은 글자)
   for (let index = 0; index < CONFIG.CHEST_SIZE; index++) makeSlot('chest', index, chestGrid, chestSlotElements); // 상자 27칸
+  makeSlot('enchant', 0, enchantSlotBox, enchantSlotElements);               // [NEW] 마법부여 칸 하나
   cursorSlot = createSlotElement(BAG_ICON);                        // 집은 물건용 칸 (칸과 같은 모양)
   cursorItem.appendChild(cursorSlot);                              // 따라다니는 상자에 넣습니다.
   inventoryScreen.addEventListener('mousemove', moveCursorItem);   // 집은 물건이 마우스를 따라다닙니다.
   recipeList.addEventListener('click', handleRecipeClick);         // 제작법 버튼
+  enchantOptions.addEventListener('click', handleEnchantClick);              // [NEW] 마법 선택지를 누르면
 }
 
 /**
  * 가방 화면을 연다. (E 키 또는 작업대·화로 우클릭) 상자를 우클릭하면 상자 칸도 함께
  * @param {string|null} [chestKey=null] - 연 상자 좌표 키 (상자가 아니면 null)
  */
-export function openInventory(chestKey = null) {
+export function openInventory(chestKey = null, openEnchant = false) { // [NEW] openEnchant: 마법부여대를 열 때 true
   if (!state.isPlaying || state.isGameOver) return;                // 게임 중일 때만
   openChestKey = typeof chestKey === 'string' ? chestKey : null;   // 상자 키 (이벤트 객체가 들어와도 무시)
   chestSection.classList.toggle('is-hidden', !openChestKey);       // 상자를 열었을 때만 상자 칸을 보이고
   inventoryScreen.querySelector('.inventory-panel').classList.toggle('is-chest', Boolean(openChestKey)); // 상자일 때는 만들기 부분을 숨김
+  isEnchantOpen = openEnchant === true;                                       // [NEW] 마법부여대인지 기억
+  enchantSection.classList.toggle('is-hidden', !isEnchantOpen);               // [NEW] 마법부여 칸 보이기·숨기기
+  inventoryScreen.querySelector('.inventory-panel').classList.toggle('is-enchant', isEnchantOpen); // [NEW] 만들기는 숨김
   if (openChestKey) playEffect('chestOpen');                       // 상자 뚜껑 여는 소리
   state.isInventoryOpen = true;                                    // 열렸다고 기억 (setPlaying이 일시정지 화면을 띄우지 않게 먼저)
   inventoryScreen.classList.remove('is-hidden');                   // 보입니다.
@@ -122,11 +141,14 @@ export function openInventory(chestKey = null) {
  * @param {boolean} [resume=true] - 바로 이어서 할지. Esc로 닫으면 false (브라우저가 Esc 뒤 바로 마우스 잠금을 막아서 일시정지 화면을 보임)
  */
 export function closeInventory(resume = true) {
-  if (cursorStack) {                                               // 집은 물건이 있으면
-    const left = addItem(cursorStack.id, cursorStack.count, cursorStack.durability); // 가방에 되돌리고
-    if (left > 0) dropNearPlayer(cursorStack.id, left, cursorStack.durability); // 자리가 없으면 발밑에 떨어뜨립니다.
-    cursorStack = null;                                            // 비웁니다.
-  }
+  [cursorStack, enchantSlots[0]].forEach((stack) => {                          // [NEW] 집고 있던 물건과 마법부여 칸에 둔 물건은
+    if (!stack) return;                                                       // [NEW] 없으면 넘어감
+    const left = addItem(stack.id, stack.count, stack.durability, stack.enchants); // [NEW] 가방에 돌려놓고
+    if (left > 0) dropNearPlayer(stack.id, left, stack.durability, stack.enchants); // [NEW] 자리가 없으면 발밑에 떨어뜨림
+  });
+  cursorStack = null;                                                         // [NEW] 손을 비움
+  enchantSlots[0] = null;                                                     // [NEW] 칸도 비움
+  isEnchantOpen = false;                                                      // [NEW]
   if (openChestKey) playEffect('chestClose');                      // 상자 닫는 소리
   openChestKey = null;                                             // 상자를 닫습니다.
   state.isInventoryOpen = false;                                   // 닫혔다고 기억
@@ -138,8 +160,8 @@ export function closeInventory(resume = true) {
 }
 
 /** 플레이어 발밑에 물건을 떨어뜨린다. */
-function dropNearPlayer(id, count, durability) {
-  spawnDrop(id, count, state.position.x, state.position.y + 1, state.position.z, durability); // 가슴 높이에서 떨어뜨림
+function dropNearPlayer(id, count, durability, enchants) {
+  spawnDrop(id, count, state.position.x, state.position.y + 1, state.position.z, durability, { enchants }); // [NEW] 가슴 높이에서 떨어뜨림
 }
 
 /** 가방 칸·제작법·집은 물건을 모두 다시 그린다. */
@@ -147,9 +169,11 @@ export function renderInventoryScreen() {
   bagSlots.forEach((slot, index) => paintSlot(slot, state.slots[index])); // 칸마다 그림·개수
   armorSlots.forEach((slot, index) => {                            // 갑옷 칸마다
     paintSlot(slot, state.armor[index]);                           // 그림
+    if (!state.armor[index]) slot.dataset.label = ARMOR_SLOT_NAMES[index];    // [NEW] 빈 칸에는 '머리·몸·다리·발' 글자
     slot.classList.toggle('has-item', Boolean(state.armor[index])); // 입었으면 '머리' 같은 글자를 숨김
   });
   if (openChestKey) chestSlotElements.forEach((slot, index) => paintSlot(slot, getChestSlots(openChestKey)[index])); // 상자 칸
+  if (isEnchantOpen) { paintSlot(enchantSlotElements[0], enchantSlots[0]); renderEnchantOptions(); } // [NEW] 마법부여 칸과 선택지
   paintCursor();                                                   // 집은 물건
   renderRecipes();                                                 // 제작법 목록
   renderHotbar();                                                  // 아래 칸도 같이
@@ -161,12 +185,14 @@ export function renderInventoryScreen() {
 function getAreaSlots(area) {
   if (area === 'armor') return state.armor;                        // 갑옷 칸
   if (area === 'chest') return getChestSlots(openChestKey);        // 연 상자 칸
+  if (area === 'enchant') return enchantSlots;                                // [NEW] 마법부여 칸
   return state.slots;                                              // 가방 칸
 }
 
 /** 이 칸에 그 물건을 놓을 수 있는지 (갑옷 칸에는 맞는 갑옷만) */
 function canPutInto(area, index, stack) {
-  if (area !== 'armor') return true;                               // 가방·상자는 무엇이든
+  if (area === 'enchant') return isEnchantable(stack);                        // [NEW] 도구·갑옷만
+  if (area !== 'armor') return true;                                          // [NEW] 가방·상자는 아무거나
   return isArmor(stack.id) && ITEM_TYPES[stack.id].armorSlot === index; // 갑옷 칸은 부위가 맞는 갑옷만
 }
 
@@ -178,7 +204,7 @@ function handleSlotClick(event, area, index) {
   event.preventDefault();                                          // 글자 선택 같은 기본 동작을 막습니다.
   const slots = getAreaSlots(area);                                // 누른 칸 묶음 가방·갑옷·상자
   const item = slots[index];                                       // 누른 칸의 물건
-  if (cursorStack && !canPutInto(area, index, cursorStack)) { showMessage('그 칸에는 맞는 갑옷만 넣을 수 있어요'); return; } // 갑옷 칸 확인
+  if (cursorStack && !canPutInto(area, index, cursorStack)) { showMessage(area === 'enchant' ? '도구·무기·활·갑옷만 넣을 수 있어요' : '그 칸에는 맞는 갑옷만 넣을 수 있어요'); return; } // [NEW] 갑옷 칸 확인
   if (event.button === 0 && event.shiftKey && item) quickMove(area, index); // Shift: 반대쪽으로 바로 옮기기 묶음까지
   else if (event.button === 0) {                                   // 왼쪽 버튼
     if (!cursorStack) { cursorStack = item; slots[index] = null; } // 손이 비었으면 통째로 집기
@@ -216,6 +242,11 @@ function handleSlotClick(event, area, index) {
 function quickMove(area, index) {
   const from = getAreaSlots(area);                                 // 옮길 물건이 있는 묶음
   const item = from[index];                                        // 옮길 물건
+  if (area === 'bag' && isEnchantOpen && isEnchantable(item) && !enchantSlots[0]) { // [NEW] 마법부여대를 열었으면 Shift+클릭으로 바로 올림
+    enchantSlots[0] = item;                                                   // [NEW]
+    from[index] = null;                                                       // [NEW]
+    return;                                                                   // [NEW]
+  }
   if (area === 'bag' && isArmor(item.id) && !openChestKey && !state.armor[ITEM_TYPES[item.id].armorSlot]) { // 빈 부위의 갑옷이면
     state.armor[ITEM_TYPES[item.id].armorSlot] = item;             // 바로 입고
     from[index] = null;                                            // 가방 칸을 비웁니다.
@@ -247,7 +278,7 @@ function quickMove(area, index) {
  */
 export function handleInventoryKey(event) {
   const slotNumber = Number(event.code.replace('Digit', ''));      // 'Digit3' → 3
-  if (!hovered || hovered.area === 'armor' || !(slotNumber >= 1 && slotNumber <= CONFIG.HOTBAR_SIZE)) return false; // 칸 위가 아니거나 숫자키가 아니면 안 함 갑옷 칸은 제외
+  if (!hovered || hovered.area === 'armor' || hovered.area === 'enchant' || !(slotNumber >= 1 && slotNumber <= CONFIG.HOTBAR_SIZE)) return false; // [NEW] 칸 위가 아니거나 숫자키가 아니면 안 함 갑옷 칸은 제외
   const target = slotNumber - 1;                                   // 아래 칸 번호
   const from = getAreaSlots(hovered.area);                         // 올린 칸 묶음 (가방 또는 상자)
   [from[hovered.index], state.slots[target]] = [state.slots[target], from[hovered.index]]; // 서로 바꿉니다.
@@ -357,6 +388,13 @@ function handleRecipeClick(event) {
   }
   if (made > 0) playEffect(recipe.station === 'furnace' ? 'smelt' : 'craft'); // 만드는 소리
   renderInventoryScreen();                                         // 다시 그리기
+}
+
+/** [NEW] 마법 선택지를 눌렀을 때 */
+function handleEnchantClick(event) {
+  const button = event.target.closest('.enchant-option');        // [NEW] 누른 버튼
+  if (!button || button.disabled) return;                        // [NEW] 못 누르는 버튼이면 끝
+  if (enchantItem(Number(button.dataset.index))) renderInventoryScreen(); // [NEW] 마법을 걸고 화면을 다시 그립니다.
 }
 
 /** 제작법을 한 번 실행한다. (재료 빼기 → 연료 쓰기 → 결과 넣기) */

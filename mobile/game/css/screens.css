@@ -56,3 +56,14 @@ kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6
 .armor-grid .inventory-slot::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: -2px; font-size: 0.6rem; text-align: center; opacity: 0.55; pointer-events: none; } /* 빈 갑옷 칸에 '머리·몸·다리·발' 글자 */
 .armor-grid .inventory-slot.has-item::after { display: none; } /* 갑옷을 입으면 글자를 숨김 */
 .inventory-panel.is-chest .craft-section { display: none; } /* 상자를 열면 만들기는 숨김 */
+
+/* ===== 마법부여 ===== */ /* [NEW] 새 구역 */
+.enchant-section.is-hidden, .inventory-panel.is-enchant #craft-section { display: none; } /* [NEW] 마법부여대를 열면 만들기 대신 마법부여를 보임 */
+.enchant-section .station-info { color: #cdb2ff; } /* [NEW] 보라색 안내 */
+.enchant-slot { margin-bottom: 10px; } /* [NEW] 칸 아래 여백 */
+.enchant-slot .inventory-slot { border-color: #9a6bff; background: rgba(122, 60, 255, 0.18); } /* [NEW] 보라색 칸 */
+.enchant-cost { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #5a2fc2; color: #fff; font-weight: 800; } /* [NEW] 쓰는 레벨 (동그라미) */
+.enchant-option:hover:not(:disabled), .enchant-option:focus-visible { background: rgba(154, 107, 255, 0.28); border-color: #b493ff; } /* [NEW] 올리면 보라색으로 */
+.inventory-slot.is-enchanted .slot-icon { filter: drop-shadow(0 0 3px #a06bff) drop-shadow(0 0 5px #7a3cff); animation: enchant-glow 2.2s ease-in-out infinite; } /* [NEW] 마법 걸린 물건은 보라색 빛 */
+@keyframes enchant-glow { 50% { filter: drop-shadow(0 0 1px #a06bff) drop-shadow(0 0 2px #7a3cff); } } /* [NEW] 빛이 약해졌다 세짐 */
+@media (prefers-reduced-motion: reduce) { .inventory-slot.is-enchanted .slot-icon { animation: none; } } /* [NEW] 움직임 줄이기 설정 */

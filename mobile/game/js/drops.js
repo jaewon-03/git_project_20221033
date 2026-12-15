@@ -12,8 +12,8 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { isSolid, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { blockMaterial, buildBlockGeometry } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
-import { isItem, buildItemGeometry, toolMaterial } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // [NEW] 블록 모양(mesher.js)에서 가져옵니다.
+import { isItem, buildItemGeometry, toolMaterial, enchantedMaterial } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
@@ -36,18 +36,18 @@ export function spawnDrop(id, count, x, y, z, durability, options = {}) {
   if (drops.length >= CONFIG.DROP_LIMIT) removeDrop(0);             // 너무 많으면 가장 오래된 것부터 지웁니다.
   let mesh;                                                          // 보이는 모양
   if (isItem(id)) {                                                  // 물건이면 픽셀 입체
-    mesh = new THREE.Mesh(buildItemGeometry(id), toolMaterial);      // 무기·재료는 납작한 픽셀 모양
+    mesh = new THREE.Mesh(buildItemGeometry(id), options.enchants ? enchantedMaterial : toolMaterial);      // [NEW] 무기·재료는 납작한 픽셀 모양
     mesh.scale.setScalar(0.42);                                      // 작게
   } else {                                                           // 블록이면 작은 블록
     if (!blockGeometryCache.has(id)) blockGeometryCache.set(id, buildBlockGeometry(id)); // 처음 보는 블록이면 모양을 만들고
-    mesh = new THREE.Mesh(blockGeometryCache.get(id), blockMaterial); // 그 모양을 씁니다.
+    mesh = new THREE.Mesh(blockGeometryCache.get(id), itemBlockMaterial); // [NEW] 그 모양을 씁니다.
     mesh.scale.setScalar(0.26);                                      // 4분의 1 크기
   }
   mesh.position.set(x, y, z);                                        // 떨어뜨린 곳
   scene.add(mesh);                                                   // 무대에 넣습니다.
   const angle = Math.random() * Math.PI * 2;                         // 아무 방향으로
   drops.push({                                                       // 목록에 넣습니다.
-    id, count, durability, mesh,                                     // 무엇을 몇 개
+    id, count, durability, enchants: options.enchants, mesh,                                     // [NEW] 무엇을 몇 개
     velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. 던지면 그 속도로
     age: 0, spin: Math.random() * Math.PI * 2,                       // 생긴 지 지난 시간, 도는 각도
     pickupDelay: options.pickupDelay ?? 0.5,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
@@ -86,7 +86,7 @@ export function updateDrops(dt) {
     if (drop.age > drop.pickupDelay && distance < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver) { // 조금 지난 뒤 가까우면 물건마다 기다리는 시간
       position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
       if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
-        const left = addItem(drop.id, drop.count, drop.durability);  // 인벤토리에 넣고
+        const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // [NEW] 인벤토리에 넣고
         if (left < drop.count) playEffect('pickup');                 // 하나라도 들어갔으면 '뽁'
         if (left === 0) { removeDrop(i); continue; }                 // 다 들어가면 사라집니다.
         drop.count = left;                                           // 가방이 꽉 차면 남은 만큼 그대로 둡니다.

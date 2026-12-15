@@ -12,7 +12,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { isSolid, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { ITEM_TYPES, isArmor, getItemName } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { ITEM_TYPES, isArmor, getItemName, getEnchantLevel } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
 import { renderHotbar, getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
@@ -35,16 +35,17 @@ export function getArmorPoints() {
  */
 export function applyArmor(amount) {
   const points = getArmorPoints();                              // 갑옷 점수
+  const protection = state.armor.reduce((sum, piece) => sum + getEnchantLevel(piece, 'protection'), 0); // [NEW] 보호 마법 단계의 합
   if (points === 0) return amount;                              // 안 입었으면 그대로
   state.armor.forEach((piece, slot) => {                        // 입은 갑옷마다
     if (!piece) return;                                         // 빈 칸은 건너뜀
-    piece.durability -= 1;                                      // 조금 닳고
+    if (Math.random() < 1 / (getEnchantLevel(piece, 'unbreaking') + 1)) piece.durability -= 1; // [NEW] 튼튼함이 있으면 덜 닳음
     if (piece.durability > 0) return;                           // 아직 남았으면 끝
     state.armor[slot] = null;                                   // 다 닳으면 부서져 사라짐
     playEffect('toolBreak');                                    // 쨍그랑
     showMessage(`${getItemName(piece.id)}이(가) 부서졌어요`);     // 알림
   });
-  const reduction = Math.min(0.8, points * CONFIG.ARMOR_REDUCTION); // 줄이는 비율 (최대 80%)
+  const reduction = Math.min(0.85, points * CONFIG.ARMOR_REDUCTION + protection * CONFIG.ENCHANT_PROTECTION); // [NEW] 줄이는 비율 (최대 80%)
   return Math.max(1, Math.round(amount * (1 - reduction)));     // 줄어든 피해 (적어도 1)
 }
 
@@ -78,7 +79,7 @@ function updateAir(dt) {
     state.airTimer = 0;                                         // 숨 막힘 타이머를 처음으로
     return;                                                     // 끝
   }
-  state.air = Math.max(0, state.air - dt / CONFIG.AIR_LOSS_SECONDS); // 물속이면 숨이 줄고
+  state.air = Math.max(0, state.air - dt / (CONFIG.AIR_LOSS_SECONDS * (1 + getEnchantLevel(state.armor[0], 'respiration')))); // [NEW] 물속이면 숨이 줄고
   if (Math.ceil(state.air) < before) playEffect('bubble');      // 방울이 하나 줄 때마다 뽀글
   if (state.air > 0) return;                                    // 아직 남았으면 끝
   state.airTimer += dt;                                         // 숨이 막힌 시간
@@ -108,6 +109,18 @@ export function addXp(amount) {
   state.xp += amount;                                           // 더하고
   if (getLevelInfo().level > beforeLevel) { playEffect('levelUp'); showMessage(`레벨 업! ${getLevelInfo().level}레벨`); } // 레벨이 오르면
   scheduleSave();                                               // 저장 예약
+}
+
+/**
+ * [NEW] 레벨을 cost만큼 쓴다. (마법부여) 지금 레벨 안에서 모은 정도(막대)는 그대로 남는다.
+ */
+export function spendLevels(cost) {
+  const { level, progress } = getLevelInfo();              // [NEW] 지금 레벨
+  const next = Math.max(0, level - cost);                  // [NEW] 쓰고 남은 레벨
+  let total = 0;                                           // [NEW] 그 레벨까지 필요한 경험치
+  for (let i = 0; i < next; i++) total += getXpForNextLevel(i); // [NEW] 0레벨부터 더함
+  state.xp = total + Math.floor(progress * getXpForNextLevel(next)); // [NEW] 막대 정도까지 더해 저장
+  scheduleSave();                                          // [NEW]
 }
 
 const orbs = [];                                                // 세계에 떠 있는 경험치 구슬 목록
@@ -180,7 +193,7 @@ export function dropSelectedItem() {
   if (!item || state.isGameOver) return;                        // 빈 손이면 끝
   const direction = getLookDirection();                         // 바라보는 방향
   const velocity = direction.multiplyScalar(CONFIG.THROW_SPEED).add(new THREE.Vector3(0, 1.5, 0)); // 앞으로 살짝 위로
-  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 눈높이 조금 아래에서 던짐
+  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 눈높이 조금 아래에서 던짐
   item.count -= 1;                                              // 하나 줄이고
   if (item.count <= 0) state.slots[state.selectedSlot] = null;  // 다 버리면 빈 칸
   playEffect('swing');                                          // 슉
@@ -193,7 +206,7 @@ export function dropEverythingOnDeath() {
   const { x, y, z } = state.position;                           // 쓰러진 곳
   if (y < CONFIG.FALL_LIMIT_Y + 2) return;                      // 세계 밖으로 떨어졌으면 아무것도 남지 않음 (그래도 아래에서 가방은 비움)
   [...state.slots, ...state.armor].forEach((item) => {          // 가방과 갑옷의 모든 물건
-    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 그 자리에 흩뿌림
+    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 그 자리에 흩뿌림
   });
   spawnXpOrbs(Math.min(100, getLevelInfo().level * 7), x, y + 0.8, z); // 경험치는 레벨 × 7만큼만 남김 (최대 100)
 }

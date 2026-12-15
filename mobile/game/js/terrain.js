@@ -139,6 +139,7 @@ export function getBlockInColumn(x, y, z, height) {
     const chance = hashToUnit(x, y, z, 7);            // 이 칸의 무작위 값입니다.
     if (chance < CONFIG.COAL_CHANCE) return BLOCK_ID.coalOre; // 석탄
     if (y <= CONFIG.IRON_MAX_Y && chance < CONFIG.COAL_CHANCE + CONFIG.IRON_CHANCE) return BLOCK_ID.ironOre; // 깊은 곳이면 철
+    if (y <= CONFIG.GOLD_MAX_Y && y < height - 6 && chance > 0.5 && chance < 0.5 + CONFIG.GOLD_CHANCE) return BLOCK_ID.goldOre; // [NEW] 철보다 드문 금. 다른 광석과 겹치지 않게 가운데 구간을 씁니다.
     if (y <= CONFIG.DIAMOND_MAX_Y && chance > 1 - CONFIG.DIAMOND_CHANCE) return BLOCK_ID.diamondOre; // 아주 깊은 곳이면 아주 가끔 다이아몬드
   }
   return BLOCK_ID.stone;                              // 더 깊은 땅속은 돌입니다.

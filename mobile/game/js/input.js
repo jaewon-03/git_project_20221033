@@ -169,6 +169,6 @@ export function registerInputEvents() {
   document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
   document.addEventListener('wheel', handleWheel);                          // 마우스 휠로 칸을 바꿉니다.
   window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
-  window.addEventListener('pagehide', () => { if (hasPendingSave()) saveGame(); }); // 저장 예약이 남은 채로 창을 닫아도 바로 저장합니다.
+  window.addEventListener('pagehide', () => { if (state.isInventoryOpen) closeInventory(false); if (hasPendingSave()) saveGame(); }); // [NEW] 가방을 연 채 창을 닫아도 집고 있던 물건이 사라지지 않게 먼저 돌려놓고 저장
   window.addEventListener('blur', () => { state.pressedKeys.clear(); state.isBreakHeld = false; state.isPlaceHeld = false; }); // 다른 창으로 가면 눌린 키를 잊습니다. (돌아왔을 때 혼자 걷지 않게)
 }

@@ -17,7 +17,7 @@ const LEVEL_BRIGHTNESS = Array.from({ length: MAX_LIGHT + 1 }, (_, level) => CON
 // [NEW] 블록이 빛을 얼마나 막는지: 꽉 찬 블록은 15(다 막음), 나뭇잎·물은 1(조금 어두워짐), 나머지(공기·유리·풀)는 0
 const LIGHT_FILTER = BLOCK_TYPES.map((type) => (type.opaque ? MAX_LIGHT : (type.liquid || type.key === 'leaves') ? 1 : 0));
 // [NEW] 블록이 내는 빛 단계: 횃불만 (CONFIG.TORCH_LIGHT_LEVEL)
-const LIGHT_EMIT = BLOCK_TYPES.map((type) => (type.light ? CONFIG.TORCH_LIGHT_LEVEL : 0));
+const LIGHT_EMIT = BLOCK_TYPES.map((type) => (type.light === true ? CONFIG.TORCH_LIGHT_LEVEL : type.light || 0)); // [NEW] 블록마다 내는 빛 (true면 횃불 세기, 숫자면 그 세기)
 
 /** [NEW] 빛 단계(0~15)를 밝기(0~1)로 바꾼다. 단계가 하나 줄 때마다 0.8배 */
 export function lightToBrightness(level) {

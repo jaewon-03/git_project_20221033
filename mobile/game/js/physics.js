@@ -5,8 +5,21 @@
  */
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
-import { isSolid, isLiquid, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, isSolid, isLiquid, getBlockHeight } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
+import { getFenceBoxes } from './mesher.js'; // [NEW] 울타리 모양(mesher.js)에서 가져옵니다.
+
+/**
+ * [NEW] 블록이 실제로 막는 상자 목록(칸 안 0~1 좌표)을 돌려준다. 꽉 찬 블록은 null (칸 전체로 보고 빨리 계산)
+ * 울타리는 뛰어넘지 못하게 그림보다 높은 CONFIG.FENCE_HEIGHT까지 막는다.
+ */
+function getCollisionBoxes(blockId, x, y, z) {
+  const type = BLOCK_TYPES[blockId];                              // [NEW] 블록 정보
+  if (type.shape === 'fence') return getFenceBoxes(x, y, z, blockId).map(([x0, , z0, x1, , z1]) => [x0, 0, z0, x1, CONFIG.FENCE_HEIGHT, z1]); // [NEW] 기둥과 이어진 가로대 자리
+  if (type.shape === 'gate') return [[type.box[0], 0, type.box[2], type.box[3], CONFIG.FENCE_HEIGHT, type.box[5]]]; // [NEW] 닫힌 울타리 문
+  if (type.box) return [type.box];                                // [NEW] 상자·닫힌 문은 그려진 모양대로
+  return null;                                                    // [NEW] 나머지는 칸 전체 (낮은 블록은 높이만 다름)
+}
 
 /**
  * 발 위치가 position인 몸(상자)이 블록과 겹치는지 확인한다.
@@ -24,16 +37,26 @@ export function isBodyBlocked(position, width, height) {
   const maxY = Math.floor(position.y + height - EDGE);          // 머리가 있는 블록 y
   const minZ = Math.floor(position.z - half + EDGE);            // 가장 앞쪽 블록 z
   const maxZ = Math.floor(position.z + half - EDGE);            // 가장 뒤쪽 블록 z
-  for (let x = minX; x <= maxX; x++) {                          // 몸이 걸친 블록을 모두 봅니다.
-    for (let y = minY; y <= maxY; y++) {                        // 발부터 머리까지
-      for (let z = minZ; z <= maxZ; z++) {                      // 앞부터 뒤까지
-        const blockId = getBlock(x, y, z);                      // 이 칸의 블록
-        if (!isSolid(blockId)) continue;                        // 공기·물·풀은 지나갈 수 있습니다.
-        if (position.y + EDGE < y + getBlockHeight(blockId)) return true; // 단단한 블록과 겹치면 막힌 것입니다. 낮은 블록(침대)은 그 높이까지만
+  for (let x = minX; x <= maxX; x++) {                            // [NEW] 몸이 걸친 칸을 모두 봅니다.
+    for (let y = minY - 1; y <= maxY; y++) {                      // [NEW] 아래 칸의 울타리가 위로 솟아 있을 수 있어 한 칸 아래부터 봅니다.
+      for (let z = minZ; z <= maxZ; z++) {                        //
+        const blockId = getBlock(x, y, z);                        // [NEW] 그 칸의 블록
+        if (!isSolid(blockId)) continue;                          // [NEW] 빈 칸·물·풀은 지나갈 수 있습니다.
+        const boxes = getCollisionBoxes(blockId, x, y, z);        // [NEW] 꽉 차지 않은 블록의 실제 모양
+        if (!boxes) {                                             // [NEW] 칸 전체를 채우는 블록이면
+          if (y >= minY && position.y + EDGE < y + getBlockHeight(blockId)) return true; // [NEW] 낮은 블록(침대)은 윗면보다 아래일 때만 막힘
+          continue;                                               // [NEW] 다음 칸
+        }
+        for (const [x0, y0, z0, x1, y1, z1] of boxes) {           // [NEW] 작은 상자마다 몸과 겹치는지 봅니다.
+          if (position.x + half - EDGE <= x + x0 || position.x - half + EDGE >= x + x1) continue; // [NEW] 좌우로 안 겹침
+          if (position.z + half - EDGE <= z + z0 || position.z - half + EDGE >= z + z1) continue; // [NEW] 앞뒤로 안 겹침
+          if (position.y + height - EDGE <= y + y0 || position.y + EDGE >= y + y1) continue; // [NEW] 위아래로 안 겹침
+          return true;                                            // [NEW] 겹치면 막힘
+        }
       }
     }
   }
-  return false;                                                 // 모두 공기면 지나갈 수 있습니다.
+  return false;                                                   // [NEW] 아무 데도 안 걸리면 지나갈 수 있습니다.
 }
 
 /**
@@ -60,44 +83,26 @@ export function moveBodyAlongAxis(body, axis, distance) {
 }
 
 /**
- * 막힌 쪽 블록 면에 몸을 딱 붙인다. 잘게 나눈 한 걸음을 통째로 되돌리면 벽·바닥과 최대 한 걸음만큼 틈이 생기기 때문이다.
- * @param {object} body - 몸 { position, width, height }
- * @param {'x'|'y'|'z'} axis - 막힌 축
- * @param {number} stepDistance - 막힌 한 걸음 거리(부호로 방향을 안다)
+ * 막히기 직전까지 몸을 붙인다.
+ * [NEW] 블록 모양이 여러 가지(울타리·문·상자·낮은 블록)라서, 막히는 자리를 '반씩 나눠 찾기'로 어떤 모양이든 똑같이 찾는다.
+ * @param {{position:THREE.Vector3, width:number, height:number}} body - 움직이는 몸
+ * @param {'x'|'y'|'z'} axis - 움직이던 축
+ * @param {number} stepDistance - 막힌 이동 거리 (부호가 방향)
  */
 export function snapBodyToBlockFace(body, axis, stepDistance) {
-  const EDGE = 0.001;                                                // 면에 닿기만 하고 파고들지 않게 남기는 아주 작은 틈입니다.
-  const before = body.position[axis];                                // 붙이기 전 위치입니다. (실패하면 되돌리려고)
-  const half = body.width / 2;                                       // 몸 폭의 절반입니다.
-  const low = axis === 'y' ? 0 : half;                               // 위치에서 몸 아래쪽(뒤쪽) 끝까지 거리입니다. (y는 발이 기준)
-  const high = axis === 'y' ? body.height : half;                    // 위치에서 몸 위쪽(앞쪽) 끝까지 거리입니다.
-  if (stepDistance > 0) {                                            // +방향으로 막혔으면 (오른쪽·위·뒤)
-    body.position[axis] = Math.floor(before + stepDistance + high) - high - EDGE; // 막은 블록의 앞면에 몸 끝을 맞춥니다.
-  } else if (axis === 'y') {                                         // 아래로 막혔으면 (발밑 블록 윗면에 서기)
-    body.position.y = getFloorTop(body, Math.floor(before + stepDistance)) + EDGE; // 발밑 블록 윗면 (침대는 낮음)
-  } else {                                                           // -방향으로 막혔으면 (왼쪽·아래·앞)
-    body.position[axis] = Math.floor(before + stepDistance - low) + 1 + low + EDGE; // 막은 블록의 뒷면(윗면)에 몸 끝을 맞춥니다.
+  const before = body.position[axis];                             // [NEW] 움직이기 전 자리 (막히지 않은 자리)
+  let free = 0;                                                   // [NEW] 여기까지는 갈 수 있음
+  let blocked = stepDistance;                                     // [NEW] 여기는 막힘
+  for (let i = 0; i < 10; i++) {                                  // [NEW] 10번 나누면 0.25칸이 0.0003칸까지 좁혀집니다.
+    const middle = (free + blocked) / 2;                          // [NEW] 가운데를 시험해 보고
+    body.position[axis] = before + middle;                        // [NEW]
+    if (isBodyBlocked(body.position, body.width, body.height)) blocked = middle; // [NEW] 막히면 앞쪽 반
+    else free = middle;                                           // [NEW] 안 막히면 뒤쪽 반
   }
-  if (isBodyBlocked(body.position, body.width, body.height)) body.position[axis] = before; // 붙인 자리가 막혀 있으면 원래대로 둡니다.
-}
-
-/**
- * 몸 아래 칸(cellY)에서 발을 받치는 블록들의 가장 높은 윗면을 구한다. (보통 cellY+1, 침대면 cellY+0.5625)
- */
-function getFloorTop(body, cellY) {
-  const half = body.width / 2 - 0.001;                               // 몸 폭 절반
-  let top = cellY + 1;                                               // 받치는 블록이 없으면 보통 블록 높이
-  let found = false;                                                 // 받치는 블록을 찾았는지
-  for (let x = Math.floor(body.position.x - half); x <= Math.floor(body.position.x + half); x++) { // 발이 걸친 칸마다
-    for (let z = Math.floor(body.position.z - half); z <= Math.floor(body.position.z + half); z++) { // 하나씩 돌며
-      const blockId = getBlock(x, cellY, z);                         // 그 칸 블록
-      if (!isSolid(blockId)) continue;                               // 단단한 블록만
-      const blockTop = cellY + getBlockHeight(blockId);              // 윗면 높이
-      top = found ? Math.max(top, blockTop) : blockTop;              // 가장 높은 윗면
-      found = true;                                                  // 찾았다고 표시
-    }
-  }
-  return top;                                                        // 결과를 돌려줍니다.
+  body.position[axis] = before + free;                            // [NEW] 갈 수 있는 가장 먼 자리
+  if (axis !== 'y' || stepDistance > 0) return;                   // [NEW] 바닥이 아니면 끝
+  body.position.y += 0.002;                                       // [NEW] 발이 바닥 블록 안으로 들어간 것으로 계산되지 않게 아주 조금 띄웁니다.
+  if (isBodyBlocked(body.position, body.width, body.height)) body.position.y = before + free; // [NEW] 천장에 닿으면 그대로
 }
 
 /**
