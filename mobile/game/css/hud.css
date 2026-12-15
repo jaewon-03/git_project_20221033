@@ -85,3 +85,22 @@
 @media (max-width: 640px) { #xp-bar { bottom: 70px; height: 5px; } #selected-block-name { bottom: 96px; } } /* 칸이 작아지면 막대도 내림 */
 @media (max-width: 400px) { #xp-bar { bottom: 58px; } #selected-block-name { bottom: 84px; } } /* 아주 좁은 화면 */
 @media (max-width: 480px) { #status-row { top: 80px; } .status-chip { padding: 2px 8px; font-size: 0.75rem; } #time-indicator { top: 110px; } #debug-info { top: 144px; } } /* 좁은 화면: 체력 → 배고픔 → 갑옷·숨 → 시계 → 정보 */
+
+/* [NEW] ===== 크리에이티브 모드 · 다른 세계 ===== */
+.is-creative #health-bar, .is-creative #hunger-bar, .is-creative #armor-chip, .is-creative #air-chip, .is-creative #xp-bar { display: none; } /* [NEW] 다치지 않으니 막대를 숨김 */
+.is-creative #time-indicator::after { content: " · 🛠️ 크리에이티브"; } /* [NEW] 지금 모드 표시 */
+#compass-needle { display: inline-block; color: #ff5a4a; } /* [NEW] 나침반 바늘 (js가 돌림) */
+#portal-overlay { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 4; background: repeating-radial-gradient(circle at 50% 50%, rgba(255, 110, 60, 0.75) 0 26px, rgba(140, 40, 190, 0.8) 60px, rgba(60, 10, 90, 0.85) 110px); background-size: 180% 180%; background-position: center; } /* [NEW] 지옥문 안의 소용돌이 */
+#lava-tint { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 3; background: rgba(220, 70, 10, 0.72); } /* [NEW] 용암 속 */
+#lava-tint.is-active { opacity: 1; } /* [NEW] 눈이 용암에 잠기면 */
+#burn-overlay { position: fixed; inset: auto 0 0; height: 34vh; opacity: 0; pointer-events: none; z-index: 3; background: linear-gradient(to top, rgba(255, 120, 20, 0.75), rgba(255, 190, 60, 0.28) 55%, transparent); transition: opacity 0.2s; } /* [NEW] 몸에 붙은 불 */
+#burn-overlay.is-active { opacity: 1; animation: burn-flicker 0.35s ease-in-out infinite alternate; } /* [NEW] 타는 동안 일렁임 */
+@keyframes burn-flicker { from { transform: scaleY(0.88); transform-origin: bottom; } to { transform: scaleY(1.06); transform-origin: bottom; } } /* [NEW] 불길 높이가 바뀜 */
+#boss-bar { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); width: min(420px, 46vw); text-align: center; pointer-events: none; z-index: 5; } /* [NEW] 보스 막대: 위 가운데 */
+#boss-bar.is-hidden { display: none; } /* [NEW] 보스가 없으면 숨김 */
+.boss-name { display: block; margin-bottom: 4px; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px #000; } /* [NEW] 이름 */
+.boss-track { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.35); overflow: hidden; } /* [NEW] 막대 바탕 */
+#boss-fill { width: 100%; height: 100%; background: linear-gradient(#9affea, #3bb8a0); transition: width 0.2s ease-out; } /* [NEW] 남은 체력 */
+#boss-bar:not(.is-hidden) ~ #game-message { top: 72px; } /* [NEW] 안내 글은 막대 아래로 */
+@media (max-width: 760px) { #boss-bar { top: 128px; width: min(420px, 84vw); } #boss-bar:not(.is-hidden) ~ #game-message { top: 182px; } } /* [NEW] 좁은 화면에서는 체력 표시 아래로 */
+@media (prefers-reduced-motion: reduce) { #burn-overlay.is-active { animation: none; } #boss-fill { transition: none; } } /* [NEW] 움직임 줄이기 */

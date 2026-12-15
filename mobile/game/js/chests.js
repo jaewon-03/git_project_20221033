@@ -6,15 +6,21 @@
  */
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
+import { state } from './state.js'; // [NEW] 현재 상태(state.js)에서 가져옵니다.
 import { stackToSave, stackFromSave } from './storage.js'; // 칸을 저장 모양으로 바꾸는 함수(storage.js)에서 가져옵니다.
 
 export const chestContents = new Map(); // 상자 좌표 키 → 27칸 목록 (물건 또는 null)
+/** [NEW] 좌표 키에 세계 이름을 붙인다. 지상은 예전 저장과 같게 그대로 둔다 ("hell:1,2,3") */
+function toChestKey(blockKey) {
+  return state.dimension === 'over' ? blockKey : `${state.dimension}:${blockKey}`; // [NEW] 같은 좌표라도 세계마다 다른 상자
+}
 
 /**
  * 그 자리 상자의 27칸을 돌려준다. 처음 여는 상자면 빈 칸 27개를 만든다.
  * @param {string} key - 상자 좌표 키 "x,y,z"
  */
-export function getChestSlots(key) {
+export function getChestSlots(blockKey) {
+  const key = toChestKey(blockKey);                             // [NEW] 세계를 붙인 키
   if (!chestContents.has(key)) chestContents.set(key, Array(CONFIG.CHEST_SIZE).fill(null)); // 없으면 빈 상자
   return chestContents.get(key);                                // 그 상자의 칸 목록
 }
@@ -23,7 +29,8 @@ export function getChestSlots(key) {
  * 상자를 부쉈을 때 안의 물건을 모두 꺼내 목록으로 돌려주고 상자 기억을 지운다.
  * @returns {object[]} 꺼낸 물건들 (빈 칸은 빼고)
  */
-export function takeAllFromChest(key) {
+export function takeAllFromChest(blockKey) {
+  const key = toChestKey(blockKey);                             // [NEW] 세계를 붙인 키
   const slots = chestContents.get(key) || [];                   // 그 상자의 칸 (없으면 빈 목록)
   chestContents.delete(key);                                    // 상자 기억을 지웁니다.
   return slots.filter(Boolean);                                 // 물건이 든 칸만
@@ -49,7 +56,7 @@ export function loadChests() {
   try {                                                         // 망가진 값이면 catch로
     const saved = JSON.parse(localStorage.getItem(CONFIG.CHEST_STORAGE_KEY) || '{}'); // 없으면 빈 묶음
     Object.entries(saved).forEach(([key, list]) => {            // 상자마다
-      if (!/^-?\d+,-?\d+,-?\d+$/.test(key) || !Array.isArray(list)) return; // 좌표 키·목록 모양이 아니면 건너뜀
+      if (!/^((hell|void):)?-?\d+,-?\d+,-?\d+$/.test(key) || !Array.isArray(list)) return; // [NEW] 모양이 다르면 건너뜀 (다른 세계 상자는 앞에 이름이 붙음)
       chestContents.set(key, Array.from({ length: CONFIG.CHEST_SIZE }, (_, index) => stackFromSave(list[index]))); // 칸마다 확인해서 넣음
     });
   } catch (error) {                                             // 읽기에 실패하면

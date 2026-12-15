@@ -10,7 +10,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { inventoryBar, selectedBlockName, showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다. 안내 글
 import { BLOCK_TYPES, BLOCK_ID, atlasCanvas, TILE_INDEX, TILE_SIZE_PX, getBlockShape } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다. 모양
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
-import { ITEM_ID, isItem, isTool, getItemName, drawItemIcon, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다. 내구도·이름으로 번호 찾기
+import { ITEM_ID, isItem, isTool, getItemName, drawItemIcon, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // 무기·도구(items.js)에서 가져옵니다. 내구도·이름으로 번호 찾기
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다. (도구가 부서지는 소리)
 
 const ICON_SIZE = 48;          // 칸 그림 그림판 크기(픽셀)
@@ -25,7 +25,7 @@ let slotElements = [];         // 칸 HTML 요소 목록 (createHotbar가 채움
 export function makeStack(id, count, durability, enchants) {
   const stack = { id, count };                                            // 번호와 개수
   if (isTool(id)) stack.durability = durability ?? getMaxDurability(id);  // 도구는 내구도도 (없으면 새 것)
-  if (enchants && Object.keys(enchants).length > 0) stack.enchants = { ...enchants }; // [NEW] 걸린 마법도 같이 담습니다.
+  if (enchants && Object.keys(enchants).length > 0) stack.enchants = { ...enchants }; // 걸린 마법도 같이 담습니다.
   return stack;                                                           // 결과를 돌려줍니다.
 }
 
@@ -112,16 +112,16 @@ export function paintSlot(slot, item) {
   const icon = slot.querySelector('.slot-icon');                          // 그림판
   const ctx = icon.getContext('2d');                                      // 그리는 도구
   if (item) drawSlotIcon(ctx, item.id, icon.width); else ctx.clearRect(0, 0, icon.width, icon.height); // 물건이 있으면 그리고, 없으면 비웁니다.
-  slot.querySelector('.slot-count').textContent = item && !CONFIG.CREATIVE_MODE && item.count > 1 ? String(item.count) : ''; // 2개 이상이면 개수 (무한 모드면 숨김)
+  slot.querySelector('.slot-count').textContent = item && item.count > 1 ? String(item.count) : ''; // [NEW] 2개 이상이면 개수 (무한 모드면 숨김)
   const wear = slot.querySelector('.slot-durability');                    // 내구도 막대
   const max = item ? getMaxDurability(item.id) : undefined;               // 처음 내구도
   const ratio = max ? item.durability / max : 1;                          // 남은 비율
   wear.classList.toggle('is-shown', Boolean(max) && ratio < 1);           // 닳은 도구만 막대를 보입니다.
   wear.firstChild.style.width = `${Math.round(ratio * 100)}%`;            // 남은 만큼 길이
   wear.firstChild.style.background = `hsl(${Math.round(ratio * 120)}, 85%, 50%)`; // 많으면 초록 → 적으면 빨강
-  slot.classList.toggle('is-enchanted', Boolean(item && item.enchants)); // [NEW] 마법이 걸린 물건은 보라색으로 반짝임
-  slot.dataset.label = item ? getStackLabel(item) : '빈 칸'; // [NEW] 이름과 마법 (마우스를 올리면 나오는 설명)
-  slot.title = item ? slot.dataset.label : ''; // [NEW] 마우스를 올리면 이름이 보임
+  slot.classList.toggle('is-enchanted', Boolean(item && item.enchants)); // 마법이 걸린 물건은 보라색으로 반짝임
+  slot.dataset.label = item ? getStackLabel(item) : '빈 칸'; // 이름과 마법 (마우스를 올리면 나오는 설명)
+  slot.title = item ? slot.dataset.label : ''; // 마우스를 올리면 이름이 보임
 }
 
 /**
@@ -133,18 +133,18 @@ export function paintSlot(slot, item) {
 export function drawSlotIcon(ctx, itemId, size = ICON_SIZE) {
   if (isItem(itemId)) drawItemIcon(ctx, itemId, size);                    // 무기·도구 그림 재료·음식도
   else if (getBlockShape(itemId) === 'cross') drawFlatTile(ctx, BLOCK_TYPES[itemId].faces.side, size); // 풀·꽃·횃불은 납작한 그림
-  else if (getBlockShape(itemId) === 'fence') drawFenceIcon(ctx, size); // [NEW] 울타리는 기둥과 가로대 그림 (판자 블록과 헷갈리지 않게)
-  else drawBlockIcon(ctx, itemId, size);                  // [NEW] 나머지 블록은 입체 그림
+  else if (getBlockShape(itemId) === 'fence') drawFenceIcon(ctx, size); // 울타리는 기둥과 가로대 그림 (판자 블록과 헷갈리지 않게)
+  else drawBlockIcon(ctx, itemId, size);                  // 나머지 블록은 입체 그림
 }
 
-/** [NEW] 울타리 아이콘: 판자 그림을 잘라 기둥 두 개와 가로대 두 줄을 그린다. */
+/** 울타리 아이콘: 판자 그림을 잘라 기둥 두 개와 가로대 두 줄을 그린다. */
 function drawFenceIcon(ctx, size) {
-  ctx.clearRect(0, 0, size, size);                        // [NEW] 지우고
-  ctx.imageSmoothingEnabled = false;                      // [NEW] 픽셀을 또렷하게
-  const tileX = TILE_INDEX.planks * TILE_SIZE_PX;         // [NEW] 판자 그림 위치
-  const unit = size / 16;                                 // [NEW] 16칸으로 나눈 한 칸
-  [[0, 5, 16, 2], [0, 10, 16, 2], [2, 2, 3, 13], [11, 2, 3, 13]].forEach(([x, y, w, h]) => { // [NEW] 가로대 두 줄, 기둥 두 개
-    ctx.drawImage(atlasCanvas, tileX + (x / 16) * TILE_SIZE_PX, (y / 16) * TILE_SIZE_PX, (w / 16) * TILE_SIZE_PX, (h / 16) * TILE_SIZE_PX, x * unit, y * unit, w * unit, h * unit); // [NEW] 같은 자리 그림을 잘라 씀
+  ctx.clearRect(0, 0, size, size);                        // 지우고
+  ctx.imageSmoothingEnabled = false;                      // 픽셀을 또렷하게
+  const tileX = TILE_INDEX.planks * TILE_SIZE_PX;         // 판자 그림 위치
+  const unit = size / 16;                                 // 16칸으로 나눈 한 칸
+  [[0, 5, 16, 2], [0, 10, 16, 2], [2, 2, 3, 13], [11, 2, 3, 13]].forEach(([x, y, w, h]) => { // 가로대 두 줄, 기둥 두 개
+    ctx.drawImage(atlasCanvas, tileX + (x / 16) * TILE_SIZE_PX, (y / 16) * TILE_SIZE_PX, (w / 16) * TILE_SIZE_PX, (h / 16) * TILE_SIZE_PX, x * unit, y * unit, w * unit, h * unit); // 같은 자리 그림을 잘라 씀
   });
 }
 
@@ -228,7 +228,7 @@ export function getSelectedItemId() {
 
 /** 고른 칸에서 하나를 쓴다. (블록을 놓거나 음식을 먹을 때) */
 export function useSelectedItem() {
-  if (CONFIG.CREATIVE_MODE) return;                                   // 무한 모드면 그대로
+  if (state.isCreative) return;                                   // [NEW] 무한 모드면 그대로
   const item = state.slots[state.selectedSlot];                       // 고른 칸
   if (!item) return;                                                  // 빈 칸이면 끝
   item.count -= 1;                                                    // 하나 줄이고
@@ -243,8 +243,8 @@ export function useSelectedItem() {
  */
 export function wearSelectedTool(amount = 1) {
   const item = state.slots[state.selectedSlot];                       // 고른 칸
-  if (CONFIG.CREATIVE_MODE || !item || !isTool(item.id)) return;      // 도구가 아니면 끝
-  if (Math.random() < 1 - 1 / (getEnchantLevel(item, 'unbreaking') + 1)) return; // [NEW] 튼튼함: 1단계면 절반, 2단계면 3번에 2번은 안 닳음
+  if (state.isCreative || !item || !isTool(item.id)) return;      // [NEW] 도구가 아니면 끝
+  if (Math.random() < 1 - 1 / (getEnchantLevel(item, 'unbreaking') + 1)) return; // 튼튼함: 1단계면 절반, 2단계면 3번에 2번은 안 닳음
   item.durability -= amount;                                          // 닳고
   if (item.durability <= 0) {                                         // 다 닳았으면
     state.slots[state.selectedSlot] = null;                           // 사라지고
@@ -268,7 +268,6 @@ function getFillOrder() {
  * @returns {number} 자리가 없어 못 넣은 개수 (0이면 모두 넣음)
  */
 export function addItem(id, count = 1, durability, enchants) {
-  if (CONFIG.CREATIVE_MODE) return 0;                                 // 무한 모드면 모을 필요가 없습니다.
   const limit = getStackLimit(id, CONFIG.STACK_SIZE);                 // 한 칸에 쌓이는 수 (도구는 1)
   let left = count;                                                   // 아직 못 넣은 개수
   for (const index of getFillOrder()) {                               // 같은 물건이 덜 찬 칸에 먼저
@@ -283,7 +282,7 @@ export function addItem(id, count = 1, durability, enchants) {
     if (left <= 0) break;                                             // 다 넣었으면 멈춥니다.
     if (state.slots[index] !== null) continue;                        // 빈 칸만
     const moved = Math.min(limit, left);                              // 한 칸에 들어갈 만큼
-    state.slots[index] = makeStack(id, moved, durability, enchants);            // [NEW] 새로 넣고
+    state.slots[index] = makeStack(id, moved, durability, enchants);            // 새로 넣고
     left -= moved;                                                    // 넣은 만큼 남은 수가 줄어듭니다.
   }
   if (left < count) { renderHotbar(); scheduleSave(); }               // 하나라도 넣었으면 다시 그리고 저장
@@ -292,7 +291,7 @@ export function addItem(id, count = 1, durability, enchants) {
 
 /** 인벤토리 전체에 그 물건이 몇 개 있는지 센다. */
 export function countItem(id) {
-  if (CONFIG.CREATIVE_MODE) return Infinity;                          // 무한 모드면 언제나 충분
+  if (state.isCreative) return Infinity;                          // [NEW] 무한 모드면 언제나 충분
   return state.slots.reduce((sum, item) => sum + (item && item.id === id ? item.count : 0), 0); // 같은 물건 개수를 모두 더함
 }
 
@@ -301,7 +300,7 @@ export function countItem(id) {
  * @returns {boolean} 다 뺐으면 true (모자라면 아무것도 빼지 않고 false)
  */
 export function removeItem(id, count) {
-  if (CONFIG.CREATIVE_MODE) return true;                              // 무한 모드면 빼지 않음
+  if (state.isCreative) return true;                              // [NEW] 무한 모드면 빼지 않음
   if (countItem(id) < count) return false;                            // 모자라면 그대로
   let left = count;                                                   // 더 빼야 하는 수
   for (let index = state.slots.length - 1; index >= 0 && left > 0; index--) { // 뒤 칸부터
@@ -315,4 +314,28 @@ export function removeItem(id, count) {
   renderHotbar();                                                     // 다시 그리고
   scheduleSave();                                                     // 저장을 예약합니다.
   return true;                                                        // 됐다고 알려 줍니다.
+}
+
+/**
+ * 이 물건을 손에 든다. 아래 칸에 있으면 그 칸을 고르고, 없으면 빈 칸(없으면 지금 칸)에 담는다. (크리에이티브 가운데 클릭)
+ */
+export function holdItem(id) {
+  const existing = state.slots.findIndex((item, index) => index < CONFIG.HOTBAR_SIZE && item && item.id === id); // [NEW] 이미 있는 칸
+  if (existing !== -1) { selectInventorySlot(existing); return; } // [NEW] 있으면 고르기만
+  const empty = state.slots.findIndex((item, index) => index < CONFIG.HOTBAR_SIZE && item === null); // [NEW] 빈 칸
+  const index = state.slots[state.selectedSlot] === null || empty === -1 ? state.selectedSlot : empty; // [NEW] 담을 칸
+  state.slots[index] = makeStack(id, getStackLimit(id, CONFIG.STACK_SIZE)); // [NEW] 가득 담음
+  selectInventorySlot(index);                                   // [NEW] 고르고
+  scheduleSave();                                               // [NEW] 저장 예약
+}
+
+/** [NEW] 든 물건 하나를 다른 물건으로 바꾼다 (빈 양동이 → 물 양동이). 여러 개면 하나만 바뀌고 가방에 넣는다 */
+export function swapSelectedItem(id) {
+  if (state.isCreative) return 0;                               // [NEW] 크리에이티브는 그대로
+  const item = state.slots[state.selectedSlot];                 // [NEW] 든 칸
+  if (item && item.count > 1) { item.count -= 1; const left = addItem(id, 1); renderHotbar(); scheduleSave(); return left; } // [NEW] 하나 줄이고 가방에 (못 넣은 수를 돌려줌)
+  state.slots[state.selectedSlot] = makeStack(id, 1);           // [NEW] 하나면 그 자리에서 바꿈
+  renderHotbar();                                               // [NEW] 다시 그림
+  scheduleSave();                                               // [NEW] 저장 예약
+  return 0;                                                     // [NEW] 다 넣음
 }

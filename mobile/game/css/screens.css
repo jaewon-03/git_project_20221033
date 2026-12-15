@@ -7,7 +7,8 @@
 /* ===== 시작·멈춤 안내 화면 ===== */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 35, 0.55); cursor: pointer; z-index: 10; } /* 화면 전체를 덮는 반투명 판입니다. */
 .overlay.is-hidden { display: none; } /* 게임 중에는 숨깁니다. */
-.overlay-box { max-width: calc(100% - 32px); word-break: keep-all; text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* 가운데 안내 상자입니다. 한국어가 단어 중간에서 줄바꿈되지 않게(keep-all), 좁은 화면에서도 넘치지 않게 합니다. */
+.overlay-box { max-width: calc(100% - 32px); max-height: calc(100% - 16px); overflow-y: auto; word-break: keep-all; text-align: center; padding: 32px 40px; border-radius: 16px; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.18); } /* [NEW] 가운데 안내 상자입니다. 한국어가 단어 중간에서 줄바꿈되지 않게(keep-all), 좁은 화면에서도 넘치지 않게 하고, 낮은 화면에서는 안에서 스크롤합니다. */
+@media (max-width: 520px), (max-height: 640px) { .overlay-box { padding: 16px 18px; } .control-list { gap: 5px; font-size: 0.85rem; } } /* [NEW] 작은 화면에서는 여백을 줄임 */
 .game-title { margin: 0 0 8px; font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: 0.04em; text-shadow: 0 4px 0 #2f5d1e, 0 8px 18px rgba(0, 0, 0, 0.6); } /* 게임 이름은 블록처럼 두툼한 그림자를 줍니다. */
 .start-hint { margin: 0 0 20px; font-size: 1.15rem; animation: blink 1.4s ease-in-out infinite; } /* 시작 안내는 천천히 깜빡입니다. */
 .control-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; color: #dfe7ef; } /* 조작 방법 목록입니다. */
@@ -57,13 +58,27 @@ kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6
 .armor-grid .inventory-slot.has-item::after { display: none; } /* 갑옷을 입으면 글자를 숨김 */
 .inventory-panel.is-chest .craft-section { display: none; } /* 상자를 열면 만들기는 숨김 */
 
-/* ===== 마법부여 ===== */ /* [NEW] 새 구역 */
-.enchant-section.is-hidden, .inventory-panel.is-enchant #craft-section { display: none; } /* [NEW] 마법부여대를 열면 만들기 대신 마법부여를 보임 */
-.enchant-section .station-info { color: #cdb2ff; } /* [NEW] 보라색 안내 */
-.enchant-slot { margin-bottom: 10px; } /* [NEW] 칸 아래 여백 */
-.enchant-slot .inventory-slot { border-color: #9a6bff; background: rgba(122, 60, 255, 0.18); } /* [NEW] 보라색 칸 */
-.enchant-cost { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #5a2fc2; color: #fff; font-weight: 800; } /* [NEW] 쓰는 레벨 (동그라미) */
-.enchant-option:hover:not(:disabled), .enchant-option:focus-visible { background: rgba(154, 107, 255, 0.28); border-color: #b493ff; } /* [NEW] 올리면 보라색으로 */
-.inventory-slot.is-enchanted .slot-icon { filter: drop-shadow(0 0 3px #a06bff) drop-shadow(0 0 5px #7a3cff); animation: enchant-glow 2.2s ease-in-out infinite; } /* [NEW] 마법 걸린 물건은 보라색 빛 */
-@keyframes enchant-glow { 50% { filter: drop-shadow(0 0 1px #a06bff) drop-shadow(0 0 2px #7a3cff); } } /* [NEW] 빛이 약해졌다 세짐 */
-@media (prefers-reduced-motion: reduce) { .inventory-slot.is-enchanted .slot-icon { animation: none; } } /* [NEW] 움직임 줄이기 설정 */
+/* ===== 마법부여 ===== */
+.enchant-section.is-hidden, .inventory-panel.is-enchant #craft-section { display: none; } /* 마법부여대를 열면 만들기 대신 마법부여를 보임 */
+.enchant-section .station-info { color: #cdb2ff; } /* 보라색 안내 */
+.enchant-slot { margin-bottom: 10px; } /* 칸 아래 여백 */
+.enchant-slot .inventory-slot { border-color: #9a6bff; background: rgba(122, 60, 255, 0.18); } /* 보라색 칸 */
+.enchant-cost { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #5a2fc2; color: #fff; font-weight: 800; } /* 쓰는 레벨 (동그라미) */
+.enchant-option:hover:not(:disabled), .enchant-option:focus-visible { background: rgba(154, 107, 255, 0.28); border-color: #b493ff; } /* 올리면 보라색으로 */
+.inventory-slot.is-enchanted .slot-icon { filter: drop-shadow(0 0 3px #a06bff) drop-shadow(0 0 5px #7a3cff); animation: enchant-glow 2.2s ease-in-out infinite; } /* 마법 걸린 물건은 보라색 빛 */
+@keyframes enchant-glow { 50% { filter: drop-shadow(0 0 1px #a06bff) drop-shadow(0 0 2px #7a3cff); } } /* 빛이 약해졌다 세짐 */
+@media (prefers-reduced-motion: reduce) { .inventory-slot.is-enchanted .slot-icon { animation: none; } } /* 움직임 줄이기 설정 */
+
+/* [NEW] ===== 크리에이티브 모드 ===== */
+.mode-button { margin: 0 0 18px; padding: 10px 18px; border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 10px; background: rgba(255, 255, 255, 0.12); color: #fff; font: 700 0.95rem/1.3 inherit; font-family: inherit; cursor: pointer; } /* [NEW] 시작 화면의 모드 단추 */
+.mode-button:hover, .mode-button:focus-visible { border-color: #ffd23a; background: rgba(255, 210, 58, 0.22); } /* [NEW] 올리면 노랗게 */
+.mode-button[aria-pressed="true"] { border-color: #7be08a; background: rgba(60, 170, 90, 0.35); } /* [NEW] 크리에이티브가 켜지면 초록 */
+.creative-section.is-hidden, .is-creative #craft-section { display: none; } /* [NEW] 크리에이티브에서는 만들기 대신 물건 목록 */
+.inventory-panel.is-chest .creative-section, .inventory-panel.is-enchant .creative-section { display: none; } /* [NEW] 상자·마법부여대를 열면 숨김 */
+.creative-section { width: auto; } /* [NEW] 폭은 칸 수에 맞춤 */
+.palette-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; } /* [NEW] 탭 단추 줄 */
+.palette-tab { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 0.82rem; cursor: pointer; } /* [NEW] 탭 단추 */
+.palette-tab[aria-pressed="true"] { border-color: #ffd23a; background: rgba(255, 210, 58, 0.28); font-weight: 700; } /* [NEW] 고른 탭 */
+.palette-grid { grid-template-columns: repeat(7, 46px); max-height: 330px; overflow-y: auto; align-content: start; padding-right: 6px; } /* [NEW] 7칸씩, 넘치면 스크롤 */
+@media (max-width: 860px) { .palette-grid { grid-template-columns: repeat(9, 46px); max-height: 230px; } } /* [NEW] 세로로 쌓이면 가방과 같은 폭 */
+@media (max-width: 520px) { .palette-grid { grid-template-columns: repeat(8, 32px); max-height: 190px; } .palette-tab { padding: 5px 8px; font-size: 0.75rem; } } /* [NEW] 폰 */

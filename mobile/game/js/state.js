@@ -28,7 +28,7 @@ export const state = {
   bobPhase: 0,                            // 걸을 때 화면 흔들림 진행 정도
   bobAmount: 0,                           // 화면 흔들림 세기 (걸으면 1, 서 있으면 0으로 부드럽게)
   timeOfDay: CONFIG.START_TIME,           // 하루 중 시각 (0~1)
-  slots: [],                              // 인벤토리 36칸 (0~8 아래 칸, 9~35 가방). 칸마다 { id: 번호, count: 개수, durability: 남은 내구도(도구만) } 또는 null
+  slots: [],                                                   // [NEW] 인벤토리 36칸 (물건 묶음 또는 null)
   isInventoryOpen: false,                 // E 키 가방·만들기 창을 열었는지
   furnaceFuel: 0,                         // 화로에 남은 연료 (굽기 몇 번 더 할 수 있는지)
   selectedSlot: 0,                        // 고른 인벤토리 칸 번호 (0부터 시작, 화면에는 1번 칸)
@@ -66,9 +66,20 @@ export const state = {
   air: CONFIG.MAX_AIR,                    // 남은 숨 (물속에서 줄고, 0이면 숨이 막혀 다침)
   airTimer: 0,                            // 숨이 막힌 동안 다음 피해까지 시간
   xp: 0,                                  // 모은 경험치 전체 (레벨은 여기서 계산)
-  enchantSeed: 1,            // [NEW] 마법부여 선택지를 정하는 번호 (마법을 걸 때마다 바뀜)
-  shake: 0,                  // [NEW] 폭발 때 화면이 흔들리는 정도 (금방 0으로)
+  enchantSeed: 1,            // 마법부여 선택지를 정하는 번호 (마법을 걸 때마다 바뀜)
+  shake: 0,                  // 폭발 때 화면이 흔들리는 정도 (금방 0으로)
   isOnLadder: false,                      // 사다리에 붙어 있는지 (타고 오름)
   landingDip: 0,                          // 착지할 때 화면이 살짝 내려앉는 정도 (부드럽게 돌아옴)
   hurtTilt: 0,                            // 맞을 때 화면이 살짝 기우는 정도 (부드럽게 돌아옴)
+  dimension: 'over',                                            // [NEW] 지금 있는 세계 ('over' 지상, 'hell' 지옥, 'void' 공허의 섬)
+  isCreative: false,                                            // [NEW] 크리에이티브 모드인지 (G 키)
+  isFlying: false,                                              // [NEW] 날고 있는지 (크리에이티브에서 Space 두 번)
+  lastSpaceTapAt: -Infinity,                                    // [NEW] Space를 마지막으로 누른 시각
+  isGliding: false,                                             // [NEW] 활공 날개로 미끄러지는 중인지
+  isInLava: false,                                              // [NEW] 몸이 용암에 닿았는지
+  isHeadInLava: false,                                          // [NEW] 눈이 용암에 잠겼는지
+  burnTime: 0,                                                  // [NEW] 몸에 붙은 불이 꺼질 때까지 남은 시간(초)
+  portalTime: 0,                                                // [NEW] 지옥문 안에 서 있던 시간(초)
+  needsPortalExit: false,                                       // [NEW] 방금 이동해서, 문 밖으로 한 번 나가야 다시 이동할 수 있는지
+  isBossDefeated: false,                                        // [NEW] 공허 가오리를 이겼는지
 };

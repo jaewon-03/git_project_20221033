@@ -10,10 +10,10 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { isSolid, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { isSolid, isLava, getBlockHeight } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // [NEW] 블록 모양(mesher.js)에서 가져옵니다.
-import { isItem, buildItemGeometry, toolMaterial, enchantedMaterial } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
+import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
@@ -36,21 +36,21 @@ export function spawnDrop(id, count, x, y, z, durability, options = {}) {
   if (drops.length >= CONFIG.DROP_LIMIT) removeDrop(0);             // 너무 많으면 가장 오래된 것부터 지웁니다.
   let mesh;                                                          // 보이는 모양
   if (isItem(id)) {                                                  // 물건이면 픽셀 입체
-    mesh = new THREE.Mesh(buildItemGeometry(id), options.enchants ? enchantedMaterial : toolMaterial);      // [NEW] 무기·재료는 납작한 픽셀 모양
+    mesh = new THREE.Mesh(buildItemGeometry(id), options.enchants ? enchantedMaterial : toolMaterial);      // 무기·재료는 납작한 픽셀 모양
     mesh.scale.setScalar(0.42);                                      // 작게
   } else {                                                           // 블록이면 작은 블록
     if (!blockGeometryCache.has(id)) blockGeometryCache.set(id, buildBlockGeometry(id)); // 처음 보는 블록이면 모양을 만들고
-    mesh = new THREE.Mesh(blockGeometryCache.get(id), itemBlockMaterial); // [NEW] 그 모양을 씁니다.
+    mesh = new THREE.Mesh(blockGeometryCache.get(id), itemBlockMaterial); // 그 모양을 씁니다.
     mesh.scale.setScalar(0.26);                                      // 4분의 1 크기
   }
   mesh.position.set(x, y, z);                                        // 떨어뜨린 곳
   scene.add(mesh);                                                   // 무대에 넣습니다.
   const angle = Math.random() * Math.PI * 2;                         // 아무 방향으로
   drops.push({                                                       // 목록에 넣습니다.
-    id, count, durability, enchants: options.enchants, mesh,                                     // [NEW] 무엇을 몇 개
+    id, count, durability, enchants: options.enchants, mesh,                                     // 무엇을 몇 개
     velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. 던지면 그 속도로
     age: 0, spin: Math.random() * Math.PI * 2,                       // 생긴 지 지난 시간, 도는 각도
-    pickupDelay: options.pickupDelay ?? 0.5,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
+    pickupDelay: options.pickupDelay ?? 0.5, dimension: state.dimension,                         // [NEW] 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
   });
 }
 
@@ -79,14 +79,16 @@ export function updateDrops(dt) {
   const chest = state.position.clone().setY(state.position.y + 0.9); // 플레이어 가슴 높이 (끌려오는 곳)
   for (let i = drops.length - 1; i >= 0; i--) {                      // 뒤에서부터 (지우면서 돌아도 안전)
     const drop = drops[i];                                           // 물건 하나
-    drop.age += dt;                                                  // 나이를 먹고
+    drop.age += dt;                                               // [NEW] 나이
+    drop.mesh.visible = drop.dimension === state.dimension;      // [NEW] 다른 세계에 있는 물건은 안 보이고
+    if (!drop.mesh.visible) { if (drop.age > CONFIG.DROP_LIFETIME) removeDrop(i); continue; } // [NEW] 움직이지 않음 (돌아오면 그대로 있음)
     if (drop.age > CONFIG.DROP_LIFETIME) { removeDrop(i); continue; } // 오래되면 사라집니다.
     const position = drop.mesh.position;                             // 지금 위치
     const distance = position.distanceTo(chest);                     // 플레이어까지 거리
     if (drop.age > drop.pickupDelay && distance < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver) { // 조금 지난 뒤 가까우면 물건마다 기다리는 시간
       position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
       if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
-        const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // [NEW] 인벤토리에 넣고
+        const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // 인벤토리에 넣고
         if (left < drop.count) playEffect('pickup');                 // 하나라도 들어갔으면 '뽁'
         if (left === 0) { removeDrop(i); continue; }                 // 다 들어가면 사라집니다.
         drop.count = left;                                           // 가방이 꽉 차면 남은 만큼 그대로 둡니다.
@@ -101,7 +103,8 @@ export function updateDrops(dt) {
         position.x = before.x; position.z = before.z;                // 옆으로는 되돌리고
         drop.velocity.x = 0; drop.velocity.z = 0;                    // 멈춰서 던진 물건이 벽을 뚫지 않게
       }
-      const floor = getFloorBelow(position);                         // 바닥에 닿았는지
+      if (isLava(getBlock(Math.floor(position.x), Math.floor(position.y), Math.floor(position.z))) && !(isItem(drop.id) && ITEM_TYPES[drop.id].fireproof)) { playEffect('fizz', 0.6); removeDrop(i); continue; } // [NEW] 용암에 빠진 물건은 타 버림 (흑강은 괜찮음)
+      const floor = getFloorBelow(position);                     // [NEW] 바닥 높이
       if (position.y < floor + 0.15) {                               // 닿았으면
         position.y = floor + 0.15;                                   // 바닥 위에 멈추고
         drop.velocity.set(0, 0, 0);                                  // 더 움직이지 않습니다.

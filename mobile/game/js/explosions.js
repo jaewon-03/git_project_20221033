@@ -1,5 +1,5 @@
 /**
- * explosions.js  [NEW] 새 파일
+ * explosions.js
  * 역할: 폭발(블록 부수기·피해·불꽃)과 불이 붙은 폭약
  * 사용처: interaction.js(폭약에 불 붙이기), mobs.js(폭탄 버섯), main.js(매 프레임)
  */
@@ -8,7 +8,7 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 공간(scene.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID, getDropKey, isLiquid, isOpaque } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, BLOCK_ID, getDropKey, getDropCount, isLiquid, isOpaque } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock, setBlock, setBlocks, fillWaterAround, toBlockKey } from './world.js'; // 월드(world.js)에서 가져옵니다.
 import { buildBlockGeometry, itemBlockMaterial } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
 import { useEntityLight, createLightUniform } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
@@ -17,12 +17,19 @@ import { moveBodyWithPhysics } from './physics.js'; // 물리(physics.js)에서 
 import { spawnColorParticles } from './particles.js'; // 조각(particles.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { takeAllFromChest } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
+import { shatterCrystal } from './boss.js'; // [NEW] 회복 수정 깨기(boss.js)에서 가져옵니다.
+import { breakPortalsNear } from './travel.js'; // [NEW] 깨진 지옥문 치우기(travel.js)에서 가져옵니다.
 import { getIdByKey } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { mobs, hitMob } from './mobs.js'; // 몬스터(mobs.js)에서 가져옵니다.
 import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 export const litBlasts = []; // 불이 붙어 곧 터질 폭약 목록
+/** [NEW] 타고 있는 폭약과 불덩이를 모두 없앤다 (다른 세계로 갈 때) */
+export function clearBlasts() {
+  litBlasts.splice(0).forEach((blast) => { scene.remove(blast.mesh); blast.material.dispose(); }); // [NEW] 폭약
+  fireballs.splice(0).forEach((fire) => { scene.remove(fire.mesh); fire.mesh.material.dispose(); }); // [NEW] 불덩이
+}
 const fireballs = []; // 터질 때 잠깐 보이는 불덩이 목록
 const fireGeometry = new THREE.BoxGeometry(1, 1, 1); // 불덩이 상자 모양 (모두 같이 씀, PERF)
 const FIRE_COLORS = [0xfff3c0, 0xffb13a, 0xe2622a, 0x6a6460]; // 흰 불꽃 → 노랑 → 주황 → 연기
@@ -85,7 +92,7 @@ function collectBrokenCells(center, power) {
   const add = (x, y, z) => {                                    // 한 칸을 넣고, 딸린 것도 넣는 함수
     const key = toBlockKey(x, y, z);                            // 칸 키
     const blockId = getBlock(x, y, z);                          // 그 칸 블록
-    if (broken.has(key) || blockId === BLOCK_ID.air || isLiquid(blockId) || BLOCK_TYPES[blockId].unbreakable) return; // 못 부수는 칸
+    if (broken.has(key) || blockId === BLOCK_ID.air || isLiquid(blockId) || BLOCK_TYPES[blockId].unbreakable || BLOCK_TYPES[blockId].blastProof) return; // [NEW] 못 부수는 칸
     broken.set(key, [x, y, z, blockId]);                        // 목록에 넣음
     if (BLOCK_TYPES[getBlock(x, y + 1, z)].support) add(x, y + 1, z); // 위에 놓인 꽃·횃불도 같이
     if (BLOCK_TYPES[blockId].door) [y - 1, y + 1].forEach((otherY) => { if (BLOCK_TYPES[getBlock(x, otherY, z)].door) add(x, otherY, z); }); // 문은 두 칸 모두
@@ -121,12 +128,13 @@ export function explode(center, power, reason, source = null) {
   setBlocks(cells.map(([x, y, z]) => [x, y, z, BLOCK_ID.air])); // 한꺼번에 지웁니다. (그림은 한 번만 다시 그림, PERF)
   cells.forEach(([x, y, z, blockId]) => {                       // 부서진 칸마다
     const type = BLOCK_TYPES[blockId];                          // 블록 정보
-    if (type.explosive) { addLitBlast(x, y, z, 0.2 + Math.random() * 0.5); return; } // 폭약이면 이어서 터짐
+    if (type.explosive) { addLitBlast(x, y, z, 0.2 + Math.random() * 0.5); return; } // [NEW] 폭약은 이어서 폭발
+    if (type.crystal) { shatterCrystal(x, y, z, true); return; } // [NEW] 회복 수정도 이어서 폭발
     if (type.container) takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item.id, item.count, x + 0.5, y + 0.5, z + 0.5, item.durability, { enchants: item.enchants })); // 상자 속 물건은 모두 떨어짐
     const dropKey = getDropKey(blockId);                        // 떨어질 물건
-    if (dropKey && (type.container || Math.random() < CONFIG.EXPLOSION_DROP_CHANCE)) spawnDrop(getIdByKey(dropKey), 1, x + 0.5, y + 0.3, z + 0.5); // 일부만 떨어짐
+    if (dropKey && (type.container || Math.random() < CONFIG.EXPLOSION_DROP_CHANCE)) spawnDrop(getIdByKey(dropKey), getDropCount(blockId), x + 0.5, y + 0.3, z + 0.5); // [NEW] 일부만 떨어짐
   });
-  cells.forEach(([x, y, z]) => fillWaterAround(x, y, z));       // 옆에 물이 있으면 흘러듭니다.
+  cells.forEach(([x, y, z]) => { fillWaterAround(x, y, z); breakPortalsNear(x, y, z); }); // [NEW] 물이 흘러들고, 둘레가 깨진 지옥문은 꺼짐
   hits.forEach(([mob, amount]) => { if (amount > 0) hitMob(mob, amount, center, false); }); // 몹 피해
   if (damage > 0) damagePlayer(damage, center, reason);         // 플레이어 피해 (갑옷이 줄여 줌)
   const closeness = volumeAt(center.x, center.y, center.z);     // 가까운 정도

@@ -10,16 +10,17 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { isSolid, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, isSolid, getBlockHeight } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { ITEM_TYPES, isArmor, getItemName, getEnchantLevel } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { ITEM_TYPES, ITEM_ID, isArmor, getItemName, getEnchantLevel } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
 import { renderHotbar, getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { getLookDirection } from './view.js'; // 시점(view.js)에서 가져옵니다. (Q로 던질 방향)
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { showMessage, armorChip, armorText, airChip, airBubbles, xpBar, xpFill, xpLevel } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { spawnColorParticles } from './particles.js'; // [NEW] 파편(particles.js)에서 가져옵니다.
+import { showMessage, armorChip, armorText, airChip, airBubbles, xpBar, xpFill, xpLevel, burnOverlay, compassChip, compassNeedle, compassText } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
 
 // ===== 갑옷 =====
 
@@ -35,17 +36,17 @@ export function getArmorPoints() {
  */
 export function applyArmor(amount) {
   const points = getArmorPoints();                              // 갑옷 점수
-  const protection = state.armor.reduce((sum, piece) => sum + getEnchantLevel(piece, 'protection'), 0); // [NEW] 보호 마법 단계의 합
+  const protection = state.armor.reduce((sum, piece) => sum + getEnchantLevel(piece, 'protection'), 0); // 보호 마법 단계의 합
   if (points === 0) return amount;                              // 안 입었으면 그대로
   state.armor.forEach((piece, slot) => {                        // 입은 갑옷마다
     if (!piece) return;                                         // 빈 칸은 건너뜀
-    if (Math.random() < 1 / (getEnchantLevel(piece, 'unbreaking') + 1)) piece.durability -= 1; // [NEW] 튼튼함이 있으면 덜 닳음
+    if (Math.random() < 1 / (getEnchantLevel(piece, 'unbreaking') + 1)) piece.durability -= 1; // 튼튼함이 있으면 덜 닳음
     if (piece.durability > 0) return;                           // 아직 남았으면 끝
     state.armor[slot] = null;                                   // 다 닳으면 부서져 사라짐
     playEffect('toolBreak');                                    // 쨍그랑
     showMessage(`${getItemName(piece.id)}이(가) 부서졌어요`);     // 알림
   });
-  const reduction = Math.min(0.85, points * CONFIG.ARMOR_REDUCTION + protection * CONFIG.ENCHANT_PROTECTION); // [NEW] 줄이는 비율 (최대 80%)
+  const reduction = Math.min(0.85, points * CONFIG.ARMOR_REDUCTION + protection * CONFIG.ENCHANT_PROTECTION); // 줄이는 비율 (최대 80%)
   return Math.max(1, Math.round(amount * (1 - reduction)));     // 줄어든 피해 (적어도 1)
 }
 
@@ -79,13 +80,43 @@ function updateAir(dt) {
     state.airTimer = 0;                                         // 숨 막힘 타이머를 처음으로
     return;                                                     // 끝
   }
-  state.air = Math.max(0, state.air - dt / (CONFIG.AIR_LOSS_SECONDS * (1 + getEnchantLevel(state.armor[0], 'respiration')))); // [NEW] 물속이면 숨이 줄고
+  state.air = Math.max(0, state.air - dt / (CONFIG.AIR_LOSS_SECONDS * (1 + getEnchantLevel(state.armor[0], 'respiration')))); // 물속이면 숨이 줄고
   if (Math.ceil(state.air) < before) playEffect('bubble');      // 방울이 하나 줄 때마다 뽀글
   if (state.air > 0) return;                                    // 아직 남았으면 끝
   state.airTimer += dt;                                         // 숨이 막힌 시간
   if (state.airTimer < 1) return;                               // 1초마다
   state.airTimer = 0;                                           // 다시 세고
   hurtPlayer(CONFIG.DROWN_DAMAGE, null, '물에 빠져 숨이 막혔어요'); // 다칩니다.
+}
+
+let heatTimer = 0;                                               // [NEW] 다음 용암·뜨거운 돌 피해까지 남은 시간(초)
+let burnTick = 0;                                                // [NEW] 다음 불 피해까지 남은 시간(초)
+
+/** [NEW] 불 보호 마법을 반영한 피해량 */
+function getHeatDamage(amount) {
+  const level = state.armor.reduce((sum, piece) => sum + getEnchantLevel(piece, 'fireProtection'), 0); // [NEW] 불 보호 단계 합
+  return Math.max(1, Math.round(amount * (1 - Math.min(0.8, level * 0.08)))); // [NEW] 단계마다 8%씩 줄어듦
+}
+
+/** [NEW] 용암·뜨거운 돌·몸에 붙은 불 */
+function updateHeat(dt) {
+  heatTimer = Math.max(0, heatTimer - dt);                       // [NEW] 시간이 감
+  if (state.isInLava) {                                          // [NEW] 용암 속
+    state.burnTime = CONFIG.BURN_SECONDS;                        // [NEW] 불이 붙고
+    if (heatTimer <= 0) { heatTimer = 0.5; hurtPlayer(getHeatDamage(CONFIG.LAVA_DAMAGE), null, '용암에 빠졌어요'); playEffect('fizz'); } // [NEW] 0.5초마다 크게 다침
+    return;                                                      // [NEW] 끝
+  }
+  const { x, y, z } = state.position;                            // [NEW] 내 자리
+  const floor = BLOCK_TYPES[getBlock(Math.floor(x), Math.floor(y - 0.1), Math.floor(z))]; // [NEW] 밟은 블록
+  const isCareful = state.pressedKeys.has('ShiftLeft') && !state.pressedKeys.has('KeyW'); // [NEW] 가만히 Shift를 누르면 안 데임
+  if (floor.hurts && state.isOnGround && !isCareful && heatTimer <= 0) { heatTimer = 0.5; hurtPlayer(getHeatDamage(CONFIG.HOT_STONE_DAMAGE), null, '뜨거운 돌에 데었어요'); } // [NEW] 뜨거운 돌
+  if (state.burnTime <= 0) return;                               // [NEW] 불이 안 붙었으면 끝
+  state.burnTime = state.isInWater || (state.rainLevel > 0.3 && state.dimension === 'over') ? 0 : state.burnTime - dt; // [NEW] 물이나 비에 꺼짐
+  burnTick -= dt;                                                // [NEW] 시간이 감
+  if (burnTick > 0) return;                                      // [NEW] 아직
+  burnTick = 1;                                                  // [NEW] 1초마다
+  hurtPlayer(getHeatDamage(CONFIG.BURN_DAMAGE), null, '불에 탔어요'); // [NEW] 조금씩 다침
+  spawnColorParticles(x - 0.5, y + 0.6, z - 0.5, 0xff8a1e, 5);   // [NEW] 불티
 }
 
 // ===== 경험치 =====
@@ -112,15 +143,15 @@ export function addXp(amount) {
 }
 
 /**
- * [NEW] 레벨을 cost만큼 쓴다. (마법부여) 지금 레벨 안에서 모은 정도(막대)는 그대로 남는다.
+ * 레벨을 cost만큼 쓴다. (마법부여) 지금 레벨 안에서 모은 정도(막대)는 그대로 남는다.
  */
 export function spendLevels(cost) {
-  const { level, progress } = getLevelInfo();              // [NEW] 지금 레벨
-  const next = Math.max(0, level - cost);                  // [NEW] 쓰고 남은 레벨
-  let total = 0;                                           // [NEW] 그 레벨까지 필요한 경험치
-  for (let i = 0; i < next; i++) total += getXpForNextLevel(i); // [NEW] 0레벨부터 더함
-  state.xp = total + Math.floor(progress * getXpForNextLevel(next)); // [NEW] 막대 정도까지 더해 저장
-  scheduleSave();                                          // [NEW]
+  const { level, progress } = getLevelInfo();              // 지금 레벨
+  const next = Math.max(0, level - cost);                  // 쓰고 남은 레벨
+  let total = 0;                                           // 그 레벨까지 필요한 경험치
+  for (let i = 0; i < next; i++) total += getXpForNextLevel(i); // 0레벨부터 더함
+  state.xp = total + Math.floor(progress * getXpForNextLevel(next)); // 막대 정도까지 더해 저장
+  scheduleSave();                                          //
 }
 
 const orbs = [];                                                // 세계에 떠 있는 경험치 구슬 목록
@@ -152,6 +183,10 @@ function removeOrb(index) {
   orbs.splice(index, 1);                                        // 목록에서 지움
 }
 
+/** [NEW] 떠다니는 경험치 구슬을 모두 없앤다 (다른 세계로 갈 때) */
+export function clearOrbs() {
+  while (orbs.length > 0) removeOrb(orbs.length - 1);            // [NEW] 뒤에서부터 지움
+}
 /**
  * 구슬을 움직이고, 가까우면 끌려와서 경험치가 된다. (매 프레임)
  * @param {number} dt - 흐른 시간(초)
@@ -193,7 +228,7 @@ export function dropSelectedItem() {
   if (!item || state.isGameOver) return;                        // 빈 손이면 끝
   const direction = getLookDirection();                         // 바라보는 방향
   const velocity = direction.multiplyScalar(CONFIG.THROW_SPEED).add(new THREE.Vector3(0, 1.5, 0)); // 앞으로 살짝 위로
-  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 눈높이 조금 아래에서 던짐
+  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 눈높이 조금 아래에서 던짐
   item.count -= 1;                                              // 하나 줄이고
   if (item.count <= 0) state.slots[state.selectedSlot] = null;  // 다 버리면 빈 칸
   playEffect('swing');                                          // 슉
@@ -206,7 +241,7 @@ export function dropEverythingOnDeath() {
   const { x, y, z } = state.position;                           // 쓰러진 곳
   if (y < CONFIG.FALL_LIMIT_Y + 2) return;                      // 세계 밖으로 떨어졌으면 아무것도 남지 않음 (그래도 아래에서 가방은 비움)
   [...state.slots, ...state.armor].forEach((item) => {          // 가방과 갑옷의 모든 물건
-    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // [NEW] 그 자리에 흩뿌림
+    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 그 자리에 흩뿌림
   });
   spawnXpOrbs(Math.min(100, getLevelInfo().level * 7), x, y + 0.8, z); // 경험치는 레벨 × 7만큼만 남김 (최대 100)
 }
@@ -230,7 +265,7 @@ function updateSurvivalHud() {
   const points = getArmorPoints();                              // 갑옷 점수
   const bubbles = Math.ceil(state.air);                         // 남은 숨 방울
   const { level, progress } = getLevelInfo();                   // 레벨과 막대 비율
-  const key = `${points}|${bubbles}|${state.isHeadInWater}|${level}|${progress.toFixed(3)}`; // 지금 표시 내용
+  const key = `${points}|${bubbles}|${state.isHeadInWater}|${level}|${progress.toFixed(3)}|${state.burnTime > 0}`; // [NEW] 바뀌었는지 비교할 값
   if (key === lastHud) return;                                  // 바뀐 게 없으면 끝 (PERF: 화면 요소를 매 프레임 건드리지 않음)
   lastHud = key;                                                // 기억
   armorChip.classList.toggle('is-hidden', points === 0);        // 갑옷을 입었을 때만 보임
@@ -239,10 +274,29 @@ function updateSurvivalHud() {
   const showAir = state.isHeadInWater || bubbles < CONFIG.MAX_AIR; // 물속이거나 숨이 덜 찼을 때만
   airChip.classList.toggle('is-hidden', !showAir);              // 숨 표시
   airBubbles.textContent = '●'.repeat(bubbles) + '○'.repeat(CONFIG.MAX_AIR - bubbles); // 남은 방울 ● / 빈 방울 ○
-  airChip.setAttribute('aria-valuenow', String(bubbles));       // 화면 읽기 프로그램에도
+  airChip.setAttribute('aria-valuenow', String(bubbles));       // [NEW] 화면 읽기 프로그램용 값
+  burnOverlay.classList.toggle('is-active', state.burnTime > 0); // [NEW] 몸에 불이 붙으면 화면 아래에 불길
   xpFill.style.width = `${progress * 100}%`;                    // 경험치 막대
   xpLevel.textContent = level > 0 ? String(level) : '';         // 레벨 숫자 (0이면 숨김)
   xpBar.setAttribute('aria-valuenow', String(Math.round(progress * 100))); // 화면 읽기 프로그램에도
+}
+
+let compassSpin = 0;                                            // [NEW] 다른 세계에서 빙글빙글 도는 바늘 각도
+
+/** [NEW] 나침반을 들고 있으면 시작 자리(침대) 쪽을 가리킨다. 다른 세계에서는 바늘이 돎 */
+function updateCompass(dt) {
+  const isHolding = getSelectedItemId() === ITEM_ID.compass;    // [NEW] 들고 있는지
+  compassChip.classList.toggle('is-hidden', !isHolding);        // [NEW] 들었을 때만 보임
+  if (!isHolding) return;                                       // [NEW] 끝
+  const home = state.spawnPoint || { x: 0, z: 0 };              // [NEW] 시작 자리
+  const dx = home.x + 0.5 - state.position.x; const dz = home.z + 0.5 - state.position.z; // [NEW] 그쪽 방향
+  const forward = -dx * Math.sin(state.yaw) - dz * Math.cos(state.yaw); // [NEW] 앞쪽 성분
+  const right = dx * Math.cos(state.yaw) - dz * Math.sin(state.yaw); // [NEW] 오른쪽 성분
+  compassSpin += dt * 5;                                        // [NEW] 도는 각도
+  const angle = state.dimension === 'over' ? Math.atan2(right, forward) : compassSpin; // [NEW] 바늘 각도
+  compassNeedle.style.transform = `rotate(${angle}rad)`;        // [NEW] 바늘을 돌림
+  const text = state.dimension === 'over' ? `시작 자리 ${Math.round(Math.hypot(dx, dz))}칸` : '길을 잃은 바늘'; // [NEW] 글
+  if (compassText.textContent !== text) compassText.textContent = text; // [NEW] 바뀔 때만 (PERF)
 }
 
 /**
@@ -250,7 +304,9 @@ function updateSurvivalHud() {
  * @param {number} dt - 흐른 시간(초)
  */
 export function updateSurvival(dt) {
-  if (state.isPlaying && !state.isGameOver) updateAir(dt);      // 게임 중일 때만 숨이 줄고
+  updateCompass(dt);                                            // [NEW] 나침반
+  if (state.isPlaying && !state.isGameOver && !state.isCreative) { updateAir(dt); updateHeat(dt); } // [NEW] 숨·불 (크리에이티브는 걱정 없음)
+  if (state.isCreative) { state.air = CONFIG.MAX_AIR; state.burnTime = 0; } // [NEW] 크리에이티브면 늘 가득
   if (state.isPlaying) updateOrbs(dt);                          // 구슬이 움직임
   updateSurvivalHud();                                          // 표시는 늘 맞춤
 }

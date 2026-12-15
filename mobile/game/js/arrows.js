@@ -16,7 +16,8 @@ import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (박힌 화살 줍기)
 import { ITEM_ID } from './items.js'; // 물건 번호(items.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { useEntityLight, playerLight } from './lightShader.js'; // [NEW] 빛 재질(lightShader.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
+import { shatterCrystal } from './boss.js'; // [NEW] 회복 수정 깨기(boss.js)에서 가져옵니다.
 
 export const arrows = [];          // 지금 세계에 있는 화살 목록
 // PERF: 화살 모양과 재질은 한 번만 만들어 모든 화살이 같이 씁니다. 화살이 사라질 때는 무대에서만 빼고 dispose는 하지 않습니다. (계속 다시 쓰므로)
@@ -26,7 +27,7 @@ const featherGeometry = new THREE.BoxGeometry(0.14, 0.02, 0.14);    // 깃털
 const shaftMaterial = new THREE.MeshLambertMaterial({ color: 0x9a6a3c }); // 나무색
 const headMaterial = new THREE.MeshLambertMaterial({ color: 0x9aa3ad }); // 돌 촉 색
 const featherMaterial = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }); // 흰 깃털
-[shaftMaterial, headMaterial, featherMaterial].forEach((material) => useEntityLight(material, playerLight)); // [NEW] 화살도 동굴에서 어둡게
+[shaftMaterial, headMaterial, featherMaterial].forEach((material) => useEntityLight(material, playerLight)); // 화살도 동굴에서 어둡게
 
 /** 화살 모양 하나를 만든다. (앞이 -z) */
 function createArrowMesh() {
@@ -71,6 +72,10 @@ function isInsidePlayerBody(point) {
     && point.y > state.position.y && point.y < state.position.y + CONFIG.PLAYER_HEIGHT; // 발부터 머리까지
 }
 
+/** [NEW] 화살을 모두 없앤다 (다른 세계로 갈 때) */
+export function clearArrows() {
+  while (arrows.length > 0) removeArrow(arrows.length - 1);     // [NEW] 뒤에서부터 지움
+}
 /**
  * 날아가는 화살을 움직이고, 맞은 것을 처리한다. (매 프레임)
  * @param {number} dt - 흐른 시간(초)
@@ -104,6 +109,7 @@ export function updateArrows(dt) {
         removeArrow(i);                                              // 화살은 사라집니다.
         break;                                                       // 더 볼 필요 없이 멈춥니다.
       }
+      if (!arrow.owner && shatterCrystal(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))) { removeArrow(i); break; } // [NEW] 회복 수정은 화살로 깰 수 있음
       if (isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z)))) { // 블록에 맞았으면
         arrow.stuckAt = clock.elapsedTime;                           // 박힌 시각을 기억하고 멈춥니다.
         playEffect('arrowHit');                                      // '탁' 소리

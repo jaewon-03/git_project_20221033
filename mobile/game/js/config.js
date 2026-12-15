@@ -64,13 +64,20 @@ export const CONFIG = {
   TREE_CHANCE: 0.6,         // 한 격자 칸에 나무가 날 확률 (숲 무늬에 따라 더 줄어든다)
   TREE_MIN_TRUNK: 4,        // 나무 기둥 최소 높이(블록)
   TREE_MAX_TRUNK: 6,        // 나무 기둥 최대 높이(블록)
-  COAL_CHANCE: 0.014,       // 땅속 돌 한 칸이 석탄 광석일 확률
-  IRON_CHANCE: 0.007,       // 땅속 돌 한 칸이 철 광석일 확률 (깊은 곳에만)
-  IRON_MAX_Y: 9,            // 철 광석이 나오는 가장 높은 y
-  DIAMOND_CHANCE: 0.004,    // 아주 깊은 땅속 돌 한 칸이 다이아몬드 광석일 확률
-  DIAMOND_MAX_Y: 5,         // 다이아몬드 광석이 나오는 가장 높은 y
+  ORE_CELL: 4,              // [NEW] 광맥을 놓는 격자 크기(블록). 이 칸마다 광석 종류별로 광맥이 하나 생길 수 있다
+  ORE_VEINS: [              // [NEW] 광석 종류: [블록, 가장 낮은 y, 가장 높은 y, 격자 한 칸에 광맥이 날 확률, 광맥 크기(반지름)]. 앞에 있는 것이 먼저
+    ['diamondOre', 1, 6, 0.055, 0.95], // [NEW] 다이아몬드: 아주 깊은 곳에 작게
+    ['goldOre', 1, 11, 0.075, 1.05],    // [NEW] 금: 깊은 곳
+    ['redOre', 1, 8, 0.15, 1.15],     // [NEW] 붉은 수정: 깊은 곳에 빛나는 무리
+    ['lapisOre', 1, 12, 0.07, 1.05],  // [NEW] 청금석: 드묾
+    ['ironOre', 1, 24, 0.17, 1.15],   // [NEW] 철: 흔함
+    ['copperOre', 4, 24, 0.17, 1.35], // [NEW] 구리: 얕은 곳에 큰 무리
+    ['coalOre', 2, 24, 0.24, 1.4],    // [NEW] 석탄: 가장 흔함
+  ],
+  EMERALD_CHANCE: 0.006,    // [NEW] 눈 덮인 높은 산속 돌 한 칸이 에메랄드 광석일 확률 (산에서만 나옴)
   CAVE_SCALE: 0.075,        // 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
   CAVE_WIDTH: 0.11,         // 동굴 굵기 (클수록 굴이 넓고 많음)
+  CAVE_LAVA_Y: 2,           // [NEW] 지상 세계 동굴에서 이 높이 아래 빈 곳은 용암이 고인다
   WATER_SPREAD_LIMIT: 32,   // 물가 블록을 부수면 물이 흘러드는 최대 칸 수
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
 
@@ -81,7 +88,7 @@ export const CONFIG = {
   RESET_CONFIRM_SECONDS: 2, // R을 한 번 누르고 이 시간 안에 한 번 더 눌러야 초기화한다 (실수 방지)
 
   // ----- 인벤토리 -----
-  CREATIVE_MODE: false,     // true면 블록이 줄지 않는다(무한). false면 부순 블록을 모아서 쓴다(서바이벌)
+  // [NEW] (크리에이티브 모드는 게임 안에서 G 키로 바꾼다. 지금 값은 state.isCreative)
   HOTBAR_SIZE: 9,           // 아래 칸 수 (숫자키 1~9)
   STACK_SIZE: 64,           // 한 칸에 담을 수 있는 최대 개수
   START_ITEMS: [['grass', 16], ['wood', 16], ['stone', 32], ['brick', 32], ['planks', 32], ['glass', 16]], // 처음 가진 블록 (1~4번은 잔디·나무·돌·벽돌)
@@ -173,12 +180,12 @@ export const CONFIG = {
   WAKE_TIME: 0.26,          // 자고 일어나는 시각 (0.25 해 뜸 바로 뒤)
 
   // ----- 칸마다 빛 (lighting.js) -----
-  TORCH_LIGHT_LEVEL: 14,    // [NEW] 횃불 빛 세기 (0~15). 한 칸 갈 때마다 1씩 약해져 약 13칸까지 닿는다
-  LIGHT_FALLOFF: 0.8,       // [NEW] 빛 단계 하나가 줄 때마다 밝기에 곱하는 값 (15단계면 1, 0단계면 0.8의 15제곱 ≈ 0.035)
-  LIGHT_PADDING: 14,        // [NEW] 청크 빛을 계산할 때 둘레로 더 보는 칸 수 (횃불빛이 닿는 거리와 같아야 청크 경계에서 빛이 끊기지 않음)
-  CAVE_MIN_LIGHT: 0.045,    // [NEW] 빛이 전혀 없는 곳의 최소 밝기 (0이면 완전히 깜깜, 벽이 겨우 보일 정도)
-  ENTITY_LIGHT_SPEED: 6,    // [NEW] 몹·손이 밝은 곳 ↔ 어두운 곳으로 갈 때 밝기가 따라가는 빠르기
-  LIGHT_UPDATES_PER_FRAME: 2, // [NEW] 빛이 바뀐 이웃 청크를 한 프레임에 몇 개까지 다시 그릴지 (PERF)
+  TORCH_LIGHT_LEVEL: 14,    // 횃불 빛 세기 (0~15). 한 칸 갈 때마다 1씩 약해져 약 13칸까지 닿는다
+  LIGHT_FALLOFF: 0.8,       // 빛 단계 하나가 줄 때마다 밝기에 곱하는 값 (15단계면 1, 0단계면 0.8의 15제곱 ≈ 0.035)
+  LIGHT_PADDING: 14,        // 청크 빛을 계산할 때 둘레로 더 보는 칸 수 (횃불빛이 닿는 거리와 같아야 청크 경계에서 빛이 끊기지 않음)
+  CAVE_MIN_LIGHT: 0.045,    // 빛이 전혀 없는 곳의 최소 밝기 (0이면 완전히 깜깜, 벽이 겨우 보일 정도)
+  ENTITY_LIGHT_SPEED: 6,    // 몹·손이 밝은 곳 ↔ 어두운 곳으로 갈 때 밝기가 따라가는 빠르기
+  LIGHT_UPDATES_PER_FRAME: 2, // 빛이 바뀐 이웃 청크를 한 프레임에 몇 개까지 다시 그릴지 (PERF)
 
   // ----- 날씨 -----
   WEATHER_CLEAR_MIN: 120,   // 맑은 날씨가 이어지는 가장 짧은 시간(초)
@@ -213,31 +220,71 @@ export const CONFIG = {
   SAPLING_GROW_CHANCE: 0.012, // 묘목이 1초에 나무가 될 확률 (약 1분 반)
   LADDER_CLIMB_SPEED: 3,    // 사다리를 오르는 속도(블록/초)
   LADDER_SLIDE_SPEED: 1.6,  // 사다리에서 천천히 미끄러져 내려오는 최대 속도(블록/초)
-  CAVE_FOG_DARKNESS: 0.85,  // [NEW] 동굴 안에서 안개(먼 곳) 색이 어두워지는 정도 (1이면 까만 안개)
+  CAVE_FOG_DARKNESS: 0.85,  // 동굴 안에서 안개(먼 곳) 색이 어두워지는 정도 (1이면 까만 안개)
 
   // ----- 4단계: 남은 마크 야생 기능 (금·울타리·마법부여·터지는 몬스터·폭약) -----
-  GOLD_CHANCE: 0.006,       // [NEW] 깊은 돌 한 칸이 금 광석일 확률
-  GOLD_MAX_Y: 12,           // [NEW] 금 광석이 나오는 가장 높은 높이
-  FENCE_HEIGHT: 1.7,        // [NEW] 울타리 충돌 높이. 점프 높이(1.6칸)보다 높아 뛰어넘을 수 없음
-  GOLDEN_APPLE_HEAL: 40,    // [NEW] 황금 사과를 먹으면 바로 차는 체력
-  ENCHANT_COSTS: [1, 2, 3], // [NEW] 마법부여 세 가지 선택지의 레벨 값 (실제로 줄어드는 레벨)
-  ENCHANT_MIN_LEVELS: [1, 5, 10], // [NEW] 각 선택지를 고르려면 있어야 하는 레벨
-  ENCHANT_SHARPNESS_DAMAGE: 3, // [NEW] 날카로움 한 단계마다 늘어나는 공격력
-  ENCHANT_PROTECTION: 0.04, // [NEW] 보호 한 단계마다 덜 받는 피해 비율 (갑옷 조각마다 더함)
-  ENCHANT_POWER: 0.25,      // [NEW] 힘 한 단계마다 세지는 화살 비율
-  ENCHANT_FEATHER: 0.2,     // [NEW] 가벼운 착지 한 단계마다 줄어드는 떨어짐 피해 비율
-  BOOMCAP_FUSE_SECONDS: 1.5, // [NEW] 폭탄 버섯이 가까이 와서 터질 때까지 걸리는 시간(초)
-  BOOMCAP_TRIGGER_DISTANCE: 2.6, // [NEW] 이 거리 안에 들어오면 폭탄 버섯이 부풀기 시작함
-  BOOMCAP_CANCEL_DISTANCE: 6, // [NEW] 이 거리 밖으로 도망가면 다시 쪼그라듦
-  BOOMCAP_POWER: 3,         // [NEW] 폭탄 버섯 폭발 반지름(블록)
-  BLAST_BLOCK_POWER: 3.6,   // [NEW] 폭약 블록 폭발 반지름(블록)
-  BLAST_BLOCK_FUSE: 3,      // [NEW] 폭약에 불을 붙이고 터질 때까지 시간(초)
-  EXPLOSION_MAX_DAMAGE: 60, // [NEW] 폭발 한가운데서 받는 피해 (멀수록 줄어듦, 갑옷이 막아 줌)
-  EXPLOSION_DROP_CHANCE: 0.3, // [NEW] 폭발로 부서진 블록이 물건으로 떨어질 확률
-  CAVE_SPAWN_TRIES: 4,      // [NEW] 어두운 동굴에서 몬스터 자리를 찾는 횟수 (빛 7단계 이하, 낮에도 나옴)
-  CAVE_SPAWN_MIN: 12,       // [NEW] 동굴 몬스터가 나타나는 가장 가까운 거리(블록)
-  CAVE_SPAWN_HEIGHT: 10,    // [NEW] 플레이어 위아래로 몇 칸까지 동굴 자리를 찾을지
-  CAVE_HOSTILE_CAP: 6,      // [NEW] 동굴에 같이 있을 수 있는 몬스터 수
-  SPAWN_MAX_LIGHT: 7,       // [NEW] 횃불빛이 이보다 밝은 곳에는 몬스터가 생기지 않음 (횃불로 지킬 수 있음)
-  MOB_FOLLOW_HEIGHT: 9,     // [NEW] 위아래로 이보다 멀면 플레이어를 쫓지 않음 (땅 위에서 동굴 몬스터가 몰려드는 것 방지)
+  FENCE_HEIGHT: 1.7,        // 울타리 충돌 높이. 점프 높이(1.6칸)보다 높아 뛰어넘을 수 없음
+  GOLDEN_APPLE_HEAL: 40,    // 황금 사과를 먹으면 바로 차는 체력
+  ENCHANT_COSTS: [1, 2, 3], // 마법부여 세 가지 선택지의 레벨 값 (실제로 줄어드는 레벨)
+  ENCHANT_MIN_LEVELS: [1, 5, 10], // 각 선택지를 고르려면 있어야 하는 레벨
+  ENCHANT_SHARPNESS_DAMAGE: 3, // 날카로움 한 단계마다 늘어나는 공격력
+  ENCHANT_PROTECTION: 0.04, // 보호 한 단계마다 덜 받는 피해 비율 (갑옷 조각마다 더함)
+  ENCHANT_POWER: 0.25,      // 힘 한 단계마다 세지는 화살 비율
+  ENCHANT_FEATHER: 0.2,     // 가벼운 착지 한 단계마다 줄어드는 떨어짐 피해 비율
+  BOOMCAP_FUSE_SECONDS: 1.5, // 폭탄 버섯이 가까이 와서 터질 때까지 걸리는 시간(초)
+  BOOMCAP_TRIGGER_DISTANCE: 2.6, // 이 거리 안에 들어오면 폭탄 버섯이 부풀기 시작함
+  BOOMCAP_CANCEL_DISTANCE: 6, // 이 거리 밖으로 도망가면 다시 쪼그라듦
+  BOOMCAP_POWER: 3,         // 폭탄 버섯 폭발 반지름(블록)
+  BLAST_BLOCK_POWER: 3.6,   // 폭약 블록 폭발 반지름(블록)
+  BLAST_BLOCK_FUSE: 3,      // 폭약에 불을 붙이고 터질 때까지 시간(초)
+  EXPLOSION_MAX_DAMAGE: 60, // 폭발 한가운데서 받는 피해 (멀수록 줄어듦, 갑옷이 막아 줌)
+  EXPLOSION_DROP_CHANCE: 0.3, // 폭발로 부서진 블록이 물건으로 떨어질 확률
+  CAVE_SPAWN_TRIES: 4,      // 어두운 동굴에서 몬스터 자리를 찾는 횟수 (빛 7단계 이하, 낮에도 나옴)
+  CAVE_SPAWN_MIN: 12,       // 동굴 몬스터가 나타나는 가장 가까운 거리(블록)
+  CAVE_SPAWN_HEIGHT: 10,    // 플레이어 위아래로 몇 칸까지 동굴 자리를 찾을지
+  CAVE_HOSTILE_CAP: 6,      // 동굴에 같이 있을 수 있는 몬스터 수
+  SPAWN_MAX_LIGHT: 7,       // 횃불빛이 이보다 밝은 곳에는 몬스터가 생기지 않음 (횃불로 지킬 수 있음)
+  MOB_FOLLOW_HEIGHT: 9,     // 위아래로 이보다 멀면 플레이어를 쫓지 않음 (땅 위에서 동굴 몬스터가 몰려드는 것 방지)
+  // [NEW] ----- 5단계: 크리에이티브 모드 -----
+  FLY_SPEED: 11,            // [NEW] 나는 속도(블록/초)
+  FLY_SPRINT: 2,            // [NEW] 달리기(W 두 번)로 날 때 속도 배수
+  FLY_VERTICAL_SPEED: 8,    // [NEW] 날 때 위(Space)·아래(Shift)로 움직이는 속도(블록/초)
+  CREATIVE_BREAK_SECONDS: 0.22, // [NEW] 크리에이티브에서 좌클릭을 누르고 있을 때 블록을 부수는 간격(초)
+
+  // [NEW] ----- 5단계: 다른 세계 (지옥·공허의 섬) -----
+  PLAYER_STORAGE_KEY: 'voxelWorld:player:v1', // [NEW] 내 위치·세계·체력·모드를 저장할 이름
+  AUTO_SAVE_SECONDS: 10,    // [NEW] 위치를 이 시간(초)마다 저장한다
+  HELL_SCALE: 8,            // [NEW] 지옥 1칸 = 지상 8칸 (지옥으로 다니면 멀리 빨리 갈 수 있음)
+  HELL_LAVA_Y: 7,           // [NEW] 지옥 용암 바다 높이
+  HELL_ROOF_Y: 47,          // [NEW] 지옥 천장(기반암) 높이
+  HELL_DENSITY: 0.1,        // [NEW] 클수록 지옥이 더 넓게 비어 있음
+  HELL_QUARTZ: [0.16, 1.25], // [NEW] 석영 광맥 확률·크기
+  HELL_GOLD: [0.1, 1.05],   // [NEW] 지옥 금 광맥 확률·크기
+  ANCIENT_CHANCE: 0.0009,   // [NEW] 깊은 지옥암 한 칸이 고대 광석일 확률
+  ANCIENT_MAX_Y: 14,        // [NEW] 고대 광석이 나오는 가장 높은 높이
+  VOID_ISLAND_RADIUS: 46,   // [NEW] 공허의 섬 가운데 섬 반지름
+  VOID_SURFACE_Y: 18,       // [NEW] 가운데 섬 땅 높이
+  VOID_OUTER_START: 80,     // [NEW] 이 거리부터 작은 바깥 섬들이 나옴
+  VOID_PILLARS: 8,          // [NEW] 흑요석 기둥 수
+  VOID_PILLAR_RADIUS: 27,   // [NEW] 기둥이 둘러선 원의 반지름
+  VOID_ARRIVE_X: 40,        // [NEW] 공허의 섬에 도착하는 자리 x (z는 0)
+  ALTAR_MIN_DISTANCE: 60,   // [NEW] 별의 제단까지 가장 가까운 거리(블록)
+  ALTAR_FILLED: 5,          // [NEW] 별의 제단 틀 12개 가운데 처음부터 눈이 박힌 수
+  PORTAL_SECONDS: 2.5,      // [NEW] 지옥문 안에 이 시간(초) 서 있으면 이동한다
+  PORTAL_MAX_SIZE: 12,      // [NEW] 지옥문 안쪽 가장 큰 가로·세로
+  PORTAL_SEARCH: 24,        // [NEW] 도착한 곳에서 이미 있는 지옥문을 찾는 거리 (지옥 기준, 지상은 4배)
+  LAVA_DAMAGE: 16,          // [NEW] 용암에 닿으면 0.5초마다 줄어드는 체력
+  BURN_DAMAGE: 5,           // [NEW] 몸에 불이 붙으면 1초마다 줄어드는 체력
+  BURN_SECONDS: 6,          // [NEW] 용암에서 나온 뒤 불이 붙어 있는 시간(초)
+  HOT_STONE_DAMAGE: 5,      // [NEW] 뜨거운 돌 위에 서 있으면 0.5초마다 줄어드는 체력
+  MIRE_SLOW: 0.45,          // [NEW] 수렁 모래 위에서 걷는 속도 배수
+  PEARL_SPEED: 22,          // [NEW] 공허 구슬을 던지는 속도(블록/초)
+  PEARL_DAMAGE: 10,         // [NEW] 공허 구슬로 이동하면 줄어드는 체력
+  GLIDE_FALL: 1.8,          // [NEW] 활공 날개로 내려오는 속도(블록/초)
+  GLIDE_SPEED: 13,          // [NEW] 활공할 때 앞으로 가는 속도(블록/초)
+  HELL_MOB_CAP: 10,         // [NEW] 지옥에 같이 있을 수 있는 몬스터 수
+  VOID_MOB_CAP: 7,          // [NEW] 공허의 섬에 같이 있을 수 있는 그림자 방랑자 수
+  BOSS_HEALTH: 260,         // [NEW] 공허 가오리(보스) 체력
+  BOSS_HEAL: 6,             // [NEW] 회복 수정 하나가 1초에 채워 주는 보스 체력
+  BOSS_XP: 400,             // [NEW] 보스를 쓰러뜨리면 나오는 경험치
 };

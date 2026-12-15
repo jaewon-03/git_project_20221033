@@ -15,7 +15,7 @@ import { crosshair, showMessage } from './ui.js'; // 화면 요소(ui.js)에서 
 
 const VIEW_NAMES = ['1인칭 시점', '3인칭 시점 (뒤에서)', '3인칭 시점 (앞에서)']; // 시점 이름 (알림에 씀)
 const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');      // 바라보는 각도 계산용 (계속 다시 씀)
-const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)'); // [NEW] 기기의 '움직임 줄이기' 설정
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)'); // 기기의 '움직임 줄이기' 설정
 const eye = new THREE.Vector3();                        // 눈 위치 (계속 다시 씀)
 
 /**
@@ -83,12 +83,12 @@ export function updateCamera(dt = 0) {
     if (behind) camera.rotation.set(state.pitch, state.yaw, 0);       // 뒤에서는 같은 방향을 봅니다. (조준점이 그대로 맞음)
     else camera.rotation.set(-state.pitch, state.yaw + Math.PI, 0);   // 앞에서는 캐릭터 얼굴을 마주 봅니다.
   }
-  if (state.shake > 0.001) {                                   // [NEW] 폭발 뒤에는 화면이 잠깐 흔들립니다.
-    state.shake *= Math.exp(-dt * 6);                          // [NEW] 빠르게 잦아듦
-    const amount = REDUCED_MOTION.matches ? 0 : state.shake;   // [NEW] '움직임 줄이기' 설정이면 흔들지 않음
-    camera.position.x += (Math.random() - 0.5) * amount;       // [NEW] 좌우
-    camera.position.y += (Math.random() - 0.5) * amount;       // [NEW] 위아래
-    camera.rotation.z += (Math.random() - 0.5) * amount * 0.12; // [NEW] 기울기
+  if (state.shake > 0.001) {                                   // 폭발 뒤에는 화면이 잠깐 흔들립니다.
+    state.shake *= Math.exp(-dt * 6);                          // 빠르게 잦아듦
+    const amount = REDUCED_MOTION.matches ? 0 : state.shake;   // '움직임 줄이기' 설정이면 흔들지 않음
+    camera.position.x += (Math.random() - 0.5) * amount;       // 좌우
+    camera.position.y += (Math.random() - 0.5) * amount;       // 위아래
+    camera.rotation.z += (Math.random() - 0.5) * amount * 0.12; // 기울기
   }
   let targetFov = CONFIG.FOV;                                         // 기본 시야각
   if (state.isSprinting && state.isPlaying) targetFov = CONFIG.SPRINT_FOV; // 달리면 시야가 넓어집니다.

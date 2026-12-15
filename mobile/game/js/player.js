@@ -10,9 +10,11 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { BLOCK_TYPES, isClimbable } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight, isUnderTree } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { getBlock, findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { moveBodyWithPhysics, isBodyBlocked, isPointInWater } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
+import { moveBodyWithPhysics, isBodyBlocked, isPointInWater, isPointInLava } from './physics.js'; // [NEW] 물리(physics.js)에서 가져옵니다.
 import { hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
-import { getEnchantLevel } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { getEnchantLevel, ITEM_TYPES } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { changeWorld } from './travel.js'; // [NEW] 세계 이동(travel.js)에서 가져옵니다.
+import { showMessage } from './ui.js'; // [NEW] 안내 글(ui.js)에서 가져옵니다.
 import { playBlockSound, playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 /**
@@ -36,6 +38,9 @@ function findDrySpawn() {
  * 시작 위치를 마른 땅 위로 정한다.
  */
 export function placePlayerAtSpawn() {
+  if (state.dimension !== 'over') changeWorld('over', 0, 0);    // [NEW] 다른 세계에 있었으면 지상으로 돌아옵니다.
+  state.isFlying = false;                                       // [NEW] 날기·활공을 멈추고
+  state.isGliding = false;                                      // [NEW] 땅으로 떨어지게
   if (!state.spawnPoint) state.spawnPoint = findDrySpawn();                  // 시작 기둥은 처음 한 번만 찾습니다.
   const { x, z } = state.spawnPoint;                                         // 시작 기둥
   state.position.set(x + 0.5, findSurfaceY(x, z) + CONFIG.SPAWN_DROP, z + 0.5); // 블록 가운데, 땅보다 조금 위에서 떨어지며 시작합니다. 쌓은 블록·나무 위
@@ -68,13 +73,46 @@ export function handleForwardTap(now) {
 }
 
 /**
+ * Space를 누른 순간. 크리에이티브에서는 두 번 누르면 날기를 켜고 끄고, 활공 날개를 입었으면 공중에서 활공을 켠다.
+ * @param {number} now - 지금 시각(초)
+ */
+export function handleSpaceTap(now) {
+  const isDouble = now - state.lastSpaceTapAt < CONFIG.DOUBLE_TAP_SECONDS; // [NEW] 빠르게 두 번인지
+  state.lastSpaceTapAt = isDouble ? -Infinity : now;            // [NEW] 세 번째가 또 두 번으로 세지 않게
+  if (state.isCreative && isDouble) {                           // [NEW] 크리에이티브: 날기
+    state.isFlying = !state.isFlying;                           // [NEW] 켜고 끔
+    state.velocityY = 0;                                        // [NEW] 떨어지던 속도를 멈춤
+    if (state.isFlying) showMessage('날기 시작! Space 위로 · Shift 아래로 · Space 두 번 멈추기'); // [NEW] 사용법
+    return;                                                     // [NEW] 끝
+  }
+  const wings = state.armor[1];                                 // [NEW] 몸 칸에 입은 것
+  const canGlide = wings && ITEM_TYPES[wings.id].glides && !state.isOnGround && !state.isInWater && !state.isFlying; // [NEW] 공중에서 날개를 입었는지
+  if (!canGlide) return;                                        // [NEW] 아니면 보통 점프
+  state.isGliding = !state.isGliding;                           // [NEW] 활공 켜고 끔
+  if (state.isGliding) playEffect('swing');                     // [NEW] 날개 펴는 소리
+}
+
+/** [NEW] 공중에 있을 때의 위아래 속도를 정한다 (날기·활공) */
+function updateAirMotion(dt) {
+  if (state.isFlying) {                                         // [NEW] 날기
+    const up = state.pressedKeys.has('Space') ? 1 : 0;          // [NEW] 위로
+    const down = state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight') ? 1 : 0; // [NEW] 아래로
+    const target = (up - down) * CONFIG.FLY_VERTICAL_SPEED * (state.isSprinting ? CONFIG.FLY_SPRINT : 1); // [NEW] 가려는 속도
+    state.velocityY += (target - state.velocityY) * Math.min(1, dt * 10); // [NEW] 부드럽게 바뀜
+  } else if (state.isGliding) {                                 // [NEW] 활공
+    const dive = Math.max(0, -Math.sin(state.pitch)) * 14;      // [NEW] 아래를 볼수록 빨리 내려감
+    state.velocityY = Math.max(state.velocityY, -CONFIG.GLIDE_FALL - dive); // [NEW] 천천히 내려옴
+  }
+}
+
+/**
  * 땅에 내려앉았을 때 떨어진 높이만큼 다친다. (물에 떨어지면 안전)
  */
 function checkFallDamage() {
   const fallHeight = state.fallStartY - state.position.y;                    // 떨어진 높이(블록)
   const extra = fallHeight - CONFIG.FALL_DAMAGE_START;                       // 안전한 높이를 넘은 만큼
-  const softness = Math.max(0.2, 1 - getEnchantLevel(state.armor[3], 'featherFalling') * CONFIG.ENCHANT_FEATHER); // [NEW] 가벼운 착지 신발이면 덜 다침
-  if (extra > 0 && !state.isInWater) hurtPlayer(Math.ceil(extra * CONFIG.FALL_DAMAGE_PER_BLOCK * softness), null, '높은 곳에서 떨어졌어요'); // [NEW] 높을수록 많이 다침
+  const softness = Math.max(0.2, 1 - getEnchantLevel(state.armor[3], 'featherFalling') * CONFIG.ENCHANT_FEATHER); // 가벼운 착지 신발이면 덜 다침
+  if (extra > 0 && !state.isInWater) hurtPlayer(Math.ceil(extra * CONFIG.FALL_DAMAGE_PER_BLOCK * softness), null, '높은 곳에서 떨어졌어요'); // 높을수록 많이 다침
 }
 
 /** 몸(발·허리 높이)이 사다리 칸에 들어가 있는지 */
@@ -92,16 +130,20 @@ export function updatePlayer(dt) {
   if (!state.isPlaying) return;                            // 멈춘 동안에는 움직이지 않습니다.
   state.surviveTime += dt;                                 // 버틴 시간을 셉니다.
   if (isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) state.position.y = Math.floor(state.position.y) + 1; // 블록 안에 끼었으면(나무 속에서 시작 등) 위로 빼 줍니다.
-  const isForward = state.pressedKeys.has('KeyW');         // 앞으로 가는 중인지
+  if (!state.isCreative) state.isFlying = false;                // [NEW] 서바이벌에서는 날 수 없음
+  const isForward = state.pressedKeys.has('KeyW');             // [NEW] 앞으로 가는 중인지
   if (!isForward) state.isDoubleTapSprint = false;         // W를 떼면 두 번 누름 달리기는 끝
-  state.isSprinting = isForward && state.hunger > 6 && (state.isDoubleTapSprint || state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight')); // Shift 또는 W 두 번 배가 많이 고프면 못 달림
+  const isShift = state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight'); // [NEW] Shift를 누르고 있는지
+  state.isSprinting = isForward && (state.hunger > 6 || state.isCreative) && (state.isDoubleTapSprint || (isShift && !state.isFlying)); // [NEW] 날 때 Shift는 내려가기라 W 두 번으로만 달림
   const wasInWater = state.isInWater;                      // 지난 프레임에 물속이었는지
   const isHeadOut = !isPointInWater(state.position, CONFIG.EYE_HEIGHT); // 머리가 물 밖인지
-  if (state.pressedKeys.has('Space')) {                    // 스페이스를 누르고 있으면
+  if (state.pressedKeys.has('Space') && !state.isFlying) {      // [NEW] Space를 누르고 있고 나는 중이 아니면
     if (state.isOnGround) state.velocityY = CONFIG.JUMP_POWER; // 땅에 있을 때만 점프합니다. (공중에서는 다시 못 뜀)
-    else if (state.isInWater) state.velocityY = Math.max(state.velocityY, isHeadOut ? CONFIG.JUMP_POWER * 0.9 : CONFIG.SWIM_UP_SPEED); // 물속이면 떠오르고, 수면이면 뛰어올라 물가로 나갈 수 있습니다.
+    else if (state.isInLava) state.velocityY = CONFIG.SWIM_UP_SPEED * 0.8; // [NEW] 용암에서는 느리게 떠오름
+    else if (state.isInWater) state.velocityY = Math.max(state.velocityY, isHeadOut ? CONFIG.JUMP_POWER * 0.9 : CONFIG.SWIM_UP_SPEED); // [NEW] 물속에서는 계속 떠오르고, 물 위로 머리가 나오면 폴짝 뛰어 뭍으로 올라감
   }
-  state.isOnLadder = isTouchingLadder();                   // 사다리에 붙어 있는지
+  updateAirMotion(dt);                                          // [NEW] 날기·활공
+  state.isOnLadder = !state.isFlying && isTouchingLadder();     // [NEW] 사다리에 붙었는지 (날 때는 무시)
   if (state.isOnLadder) {                                  // 사다리면
     const isSneaking = state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight'); // Shift면 그 자리에 매달림
     if (state.pressedKeys.has('KeyW') || state.pressedKeys.has('Space')) state.velocityY = CONFIG.LADDER_CLIMB_SPEED; // W·Space로 오르고
@@ -113,15 +155,25 @@ export function updatePlayer(dt) {
   let speed = CONFIG.PLAYER_SPEED;                         // 기본 속도
   if (state.isSprinting) speed *= CONFIG.SPRINT_MULTIPLIER; // 달리면 빠르고
   if (state.isInWater) speed *= CONFIG.SWIM_SPEED_MULTIPLIER; // 물속이면 느립니다.
-  const move = getMoveDirection().multiplyScalar(speed * dt); // 속도 × 시간 = 이번 프레임 수평 이동 거리입니다.
-  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, isInWater: state.isInWater, isOnLadder: state.isOnLadder, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 물리 계산용 몸 정보입니다. 사다리면 중력 없음
+  const floorType = BLOCK_TYPES[getBlock(Math.floor(state.position.x), Math.floor(state.position.y - 0.1), Math.floor(state.position.z))]; // [NEW] 밟고 있는 블록
+  if (floorType.slow && state.isOnGround) speed *= CONFIG.MIRE_SLOW; // [NEW] 수렁 모래에서는 발이 빠져 느림
+  if (state.isInLava) speed *= 0.6;                             // [NEW] 용암은 물보다 더 끈적함
+  if (state.isFlying) speed = CONFIG.FLY_SPEED * (state.isSprinting ? CONFIG.FLY_SPRINT : 1); // [NEW] 나는 속도
+  const move = getMoveDirection().multiplyScalar(speed * dt);   // [NEW] 이번 프레임에 걸어갈 거리
+  if (state.isGliding) move.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).multiplyScalar(CONFIG.GLIDE_SPEED * Math.max(0.35, Math.cos(state.pitch)) * dt); // [NEW] 활공은 보는 쪽으로 저절로 나아감
+  const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, isInWater: state.isInWater, isOnLadder: state.isOnLadder, isFlying: state.isFlying, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // [NEW] 물리 계산용 몸 정보입니다. 사다리면 중력 없음
   const wasOnGround = state.isOnGround;                    // 지난 프레임에 땅에 있었는지
   const fallSpeed = state.velocityY;                       // 물에 닿기 직전 속도 (풍덩 소리 크기)
   moveBodyWithPhysics(body, move, dt);                     // 중력과 충돌을 적용해 움직입니다.
   state.velocityY = body.velocityY;                        // 계산한 속도를 저장합니다.
   state.isOnGround = body.isOnGround;                      // 땅에 닿았는지 저장합니다.
   state.isInWater = body.isInWater;                        // 물속인지 저장합니다.
-  state.isHeadInWater = isPointInWater(state.position, CONFIG.EYE_HEIGHT); // 눈이 물속인지 (화면을 파랗게)
+  state.isInLava = isPointInLava(state.position, 0.2) || isPointInLava(state.position, 0.9); // [NEW] 몸이 용암에 닿았는지
+  state.isHeadInLava = isPointInLava(state.position, CONFIG.EYE_HEIGHT); // [NEW] 눈이 용암 속인지
+  state.isHeadInWater = isPointInWater(state.position, CONFIG.EYE_HEIGHT) && !state.isHeadInLava; // [NEW] 눈이 물속인지 (화면을 파랗게)
+  if (state.isFlying && state.isOnGround && isShift) state.isFlying = false; // [NEW] 땅에 내려앉으면 날기를 멈춤
+  if (state.isOnGround || state.isInWater) state.isGliding = false; // [NEW] 땅이나 물에 닿으면 날개를 접음
+  if (state.isFlying || state.isGliding) state.fallStartY = state.position.y; // [NEW] 날던 동안은 떨어진 높이로 세지 않음
   if (state.isInWater && !wasInWater && fallSpeed < -4) playEffect('splash', Math.min(1, -fallSpeed / 15)); // 세게 떨어져 물에 들어가면 풍덩
   if (state.isOnGround || state.isInWater) {               // 땅에 있거나 물속이면
     if (state.isOnGround && !wasOnGround) checkFallDamage(); // 막 내려앉았으면 낙하 피해를 확인하고
@@ -131,7 +183,16 @@ export function updatePlayer(dt) {
     state.fallStartY = Math.max(state.fallStartY, state.position.y); // 가장 높았던 곳을 기억합니다.
   }
   updateFootsteps(move.length(), dt);                      // 발소리와 화면 흔들림
-  if (state.position.y < CONFIG.FALL_LIMIT_Y) placePlayerAtSpawn(); // 세계 밖으로 떨어지면 시작 위치로 돌아갑니다.
+  if (state.position.y < CONFIG.FALL_LIMIT_Y) handleVoidFall(); // [NEW] 세계 밖으로 떨어졌으면
+}
+
+/** [NEW] 세계 아래로 떨어졌을 때: 지상은 시작 자리로, 공허의 섬은 쓰러짐 (크리에이티브는 위로 돌려보냄) */
+function handleVoidFall() {
+  if (state.dimension === 'over') { placePlayerAtSpawn(); return; } // [NEW] 지상
+  if (!state.isCreative) { hurtPlayer(CONFIG.MAX_HEALTH, null, '끝없는 공허 속으로 떨어졌어요'); return; } // [NEW] 쓰러짐
+  state.position.y = CONFIG.WORLD_HEIGHT;                       // [NEW] 크리에이티브는 섬 위 하늘로
+  state.isFlying = true;                                        // [NEW] 나는 채로
+  state.velocityY = 0;                                          // [NEW] 멈춤
 }
 
 /**
