@@ -29,7 +29,7 @@ let wasNight = false;                                              // 조금 전
 
 /** 떨어질 자리를 고른다. 물·마을·제단·내가 지은 곳은 피한다. */
 function findSpot(min = CONFIG.METEOR_MIN, max = CONFIG.METEOR_MAX) {
-  for (let tries = 0; tries < 30; tries++) {                       // 여러 번
+  for (let tries = 0; tries < CONFIG.METEOR_TRIES; tries++) {                       // 여러 번
     const angle = Math.random() * Math.PI * 2;                     // 아무 방향
     const distance = min + Math.random() * (max - min);            // 얼마나 멀리
     const x = Math.floor(state.position.x + Math.cos(angle) * distance); // 자리
@@ -86,8 +86,8 @@ function landMeteor({ spot, target }) {
   });
   list.push([spot.x, spot.y - 3, spot.z, BLOCK_ID.basalt]);        // 광석 아래 받침
   setBlocks(list);                                                 // 한꺼번에
-  mobs.filter((mob) => mob.dyingTime < 0 && mob.position.distanceTo(target) < 5).forEach((mob) => hitMob(mob, 30, { from: target, byPlayer: false })); // 맞은 것들
-  if (state.position.distanceTo(target) < 5) damagePlayer(40, target, '별똥별에 맞았어요'); // 사람도
+  mobs.filter((mob) => mob.dyingTime < 0 && mob.position.distanceTo(target) < CONFIG.METEOR_HIT_DISTANCE).forEach((mob) => hitMob(mob, CONFIG.METEOR_MOB_DAMAGE, { from: target, byPlayer: false })); // 맞은 것들
+  if (state.position.distanceTo(target) < CONFIG.METEOR_HIT_DISTANCE) damagePlayer(CONFIG.METEOR_PLAYER_DAMAGE, target, '별똥별에 맞았어요'); // 사람도
   const closeness = Math.max(0.2, 1 - state.position.distanceTo(target) / 90); // 가까울수록 크게
   playEffect('explosion', closeness);                              // 쾅
   state.shake = Math.max(state.shake, closeness * 0.35);           // 화면 흔들림
@@ -154,7 +154,7 @@ export function updateMeteors(dt) {
   }
   if (crater) {                                                    // 빛기둥이 있으면
     crater.left -= dt;                                             // 시간이 감
-    const near = Math.hypot(crater.x - state.position.x, crater.z - state.position.z) < 4; // 다 왔나
+    const near = Math.hypot(crater.x - state.position.x, crater.z - state.position.z) < CONFIG.METEOR_FOUND_DISTANCE; // 다 왔나
     beam.material.opacity = 0.2 + Math.sin(crater.left * 2) * 0.08; // 은은하게 깜빡
     if (near) completeGoal('meteor');                              // 찾음
     if (near || crater.left <= 0) {                                // 끝

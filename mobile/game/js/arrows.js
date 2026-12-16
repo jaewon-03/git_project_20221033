@@ -115,7 +115,7 @@ export function updateArrows(dt) {
     const arrow = arrows[i];                                         // 화살 하나
     if (arrow.stuckAt >= 0) {                                        // 이미 박힌 화살이면
       if (clock.elapsedTime - arrow.stuckAt > CONFIG.ARROW_STUCK_SECONDS) removeArrow(i); // 시간이 지나면 사라집니다.
-      else if (!arrow.owner && arrow.mesh.position.distanceTo(state.position.clone().setY(state.position.y + 0.9)) < 1.4 && addItem(ITEM_ID.arrow) === 0) { // 내가 쏜 화살 가까이 가면
+      else if (!arrow.owner && arrow.mesh.position.distanceTo(state.position.clone().setY(state.position.y + 0.9)) < CONFIG.ARROW_PICKUP_DISTANCE && addItem(ITEM_ID.arrow) === 0) { // 내가 쏜 화살 가까이 가면
         playEffect('pickup');                                        // 주워서 '뽁'
         removeArrow(i);                                              // 사라집니다.
       }
@@ -123,7 +123,7 @@ export function updateArrows(dt) {
     }
     arrow.velocity.y -= CONFIG.ARROW_GRAVITY * dt;                   // 중력으로 점점 떨어집니다.
     const distance = arrow.velocity.length() * dt;                   // 이번 프레임에 날아갈 거리
-    const steps = Math.max(1, Math.ceil(distance / 0.2));            // 0.2칸씩 나눠 확인 (빨라도 좀비·벽을 뚫지 않게)
+    const steps = Math.max(1, Math.ceil(distance / CONFIG.ARROW_STEP));            // 0.2칸씩 나눠 확인 (빨라도 좀비·벽을 뚫지 않게)
     const step = arrow.velocity.clone().multiplyScalar(dt / steps);  // 한 번에 움직일 거리
     for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                                // 나눈 만큼
       arrow.mesh.position.add(step);                                 // 움직이고

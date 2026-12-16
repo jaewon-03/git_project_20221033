@@ -80,12 +80,12 @@ export function clearWeather() {
 
 /** 비가 오고 있는지 (좀비가 햇빛에 타지 않음) */
 export function isRaining() {
-  return state.rainLevel > 0.3 && state.dimension === 'over';    // 비가 보일 만큼 오는지 (지상에서만)
+  return state.rainLevel > CONFIG.RAIN_VISIBLE_LEVEL && state.dimension === 'over';    // 비가 보일 만큼 오는지 (지상에서만)
 }
 
 /** 하늘을 어둡게 하는 정도 (0 맑음 ~ 0.6 천둥번개) */
 export function getWeatherDarkness() {
-  return state.rainLevel * (state.weather === 'thunder' ? 0.6 : 0.42); // 천둥이면 더 어둡게
+  return state.rainLevel * (state.weather === 'thunder' ? CONFIG.THUNDER_DARKNESS : CONFIG.RAIN_DARKNESS); // 천둥이면 더 어둡게
 }
 
 /** 번개 빛 (0~1). 하늘이 순간 하얗게 밝아짐 */
@@ -95,7 +95,7 @@ export function getLightningGlow() {
 
 /** 시계 옆에 보일 날씨 그림 (없으면 빈 글자) */
 export function getWeatherIcon() {
-  if (state.rainLevel < 0.3) return '';                    // 맑으면 없음
+  if (state.rainLevel < CONFIG.RAIN_VISIBLE_LEVEL) return '';                    // 맑으면 없음
   if (state.weather === 'thunder') return '⛈️';            // 천둥번개
   return isSnowyColumn(state.position.x, state.position.z) ? '🌨️' : '🌧️'; // 높은 산이면 눈, 아니면 비
 }
@@ -220,7 +220,7 @@ function updateLightning(dt) {
   lightningTimer = randomBetween(6, 18);                   // 다음 번개는 6~18초 뒤
   removeBolt();                                            // 남은 줄기가 있으면 치우고
   bolt = createBolt();                                     // 새 줄기
-  boltTime = 0.25;                                         // 0.25초만 보임
+  boltTime = CONFIG.BOLT_SECONDS;                                         // 0.25초만 보임
   lightningGlow = 1;                                       // 하늘이 번쩍
   lightningFlash.classList.remove('is-flashing');          // 화면 번쩍임을 처음부터
   void lightningFlash.offsetWidth;                         // (다시 그리게 해서 애니메이션을 다시 켬)
@@ -269,7 +269,7 @@ export function updateWeather(dt) {
       else setWeather('clear');                            // 비 → 맑음
     }
     const target = state.weather === 'clear' ? 0 : 1;      // 비 세기 목표
-    const step = dt / 6;                                   // 6초에 걸쳐 바뀜
+    const step = dt / CONFIG.WEATHER_FADE_SECONDS;                                   // 6초에 걸쳐 바뀜
     state.rainLevel += Math.max(-step, Math.min(step, target - state.rainLevel)); // 목표 쪽으로 조금씩
     updateLightning(dt);                                   // 번개
   }

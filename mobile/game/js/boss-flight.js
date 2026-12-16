@@ -4,6 +4,7 @@
  * 사용처: boss-dragon.js와 boss-manta.js가 부른다.
  */
 
+import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { BOSS_INFO } from './boss-info.js'; // 보스 정보(boss-info.js)에서 가져옵니다.
@@ -53,7 +54,7 @@ export function spitStars(boss, count = 1) {
   for (let i = 0; i < count; i++) {                             // 개수만큼
     const aim = new THREE.Vector3(state.position.x, state.position.y + 0.9, state.position.z).sub(from).normalize(); // 사람 쪽
     aim.applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (count - 1) / 2) * 0.22); // 부채꼴로 벌림
-    shootBall(from, aim, { color: 0x9a6bff, size: 0.6, speed: 15, damage: 14, splash: 1.6, reason: `${boss.type.name}의 별똥에 맞았어요` }); // 발사
+    shootBall(from, aim, { color: 0x9a6bff, size: 0.6, speed: CONFIG.STAR_BALL_SPEED, damage: CONFIG.STAR_BALL_DAMAGE, splash: CONFIG.STAR_BALL_SPLASH, reason: `${boss.type.name}의 별똥에 맞았어요` }); // 발사
   }
   playEffect('ballShoot');                                      // 소리
 }
@@ -69,6 +70,6 @@ export function touchPlayer(boss, damage) {
   const way = new THREE.Vector3(state.position.x, state.position.y + 1, state.position.z).sub(boss.position); // 사람까지
   if (boss.attackCooldown > 0 || state.isGameOver || way.length() > BOSS_INFO[boss.kind].reach) return false; // 안 닿음
   damagePlayer(damage, boss.position, `${boss.type.name}에게 쓰러졌어요`); // 다침
-  boss.attackCooldown = 1.5;                                    // 잠깐 쉼
+  boss.attackCooldown = CONFIG.BOSS_TOUCH_SECONDS;                                    // 잠깐 쉼
   return true;                                                  // 닿음
 }

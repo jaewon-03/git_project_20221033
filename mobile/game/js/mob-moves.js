@@ -30,12 +30,12 @@ function chasePlayer(mob, flatDir, { distance, dt }) {
       mob.strafeSign *= -1;                                   // 옆걸음 방향을 반대로
       mob.strafeTimer = 2 + Math.random() * 2;                // 2~4초 뒤 다시 바꿈
     }
-    if (distance > 12) return { dir: flatDir, speed: type.speed, face: flatDir }; // 멀면 다가오고
-    if (distance < 6) return { dir: flatDir.clone().negate(), speed: type.speed, face: flatDir }; // 너무 가까우면 물러나고
+    if (distance > CONFIG.SHOOTER_FAR_DISTANCE) return { dir: flatDir, speed: type.speed, face: flatDir }; // 멀면 다가오고
+    if (distance < CONFIG.SHOOTER_NEAR_DISTANCE) return { dir: flatDir.clone().negate(), speed: type.speed, face: flatDir }; // 너무 가까우면 물러나고
     const side = new THREE.Vector3(-flatDir.z, 0, flatDir.x).multiplyScalar(mob.strafeSign); // 옆 방향
-    return { dir: side, speed: type.speed * 0.6, face: flatDir };       // 적당하면 옆으로 움직이며 조준
+    return { dir: side, speed: type.speed * CONFIG.MOB_SLOW_RATIO, face: flatDir };       // 적당하면 옆으로 움직이며 조준
   }
-  const speed = type.speed * (night ? 1.2 : 1);                         // 밤에는 조금 빠름
+  const speed = type.speed * (night ? CONFIG.MOB_NIGHT_SPEED : 1);                         // 밤에는 조금 빠름
   return { dir: distance > type.stop ? flatDir : new THREE.Vector3(), speed, face: flatDir }; // 가까이 올 때까지 다가옴
 }
 
@@ -44,13 +44,13 @@ function wander(mob, dt) {
   mob.wanderTimer -= dt;                                                  // 어슬렁거리기
   if (mob.wanderTimer <= 0) {                                             // 때가 되면 새로 정함
     mob.wanderTimer = 2 + Math.random() * 4;                              // 2~6초 동안
-    if (Math.random() < 0.4) mob.wanderDir.set(0, 0, 0);                  // 40%는 가만히
+    if (Math.random() < CONFIG.MOB_IDLE_CHANCE) mob.wanderDir.set(0, 0, 0);                  // 40%는 가만히
     else {                                                      // 아니면 아무 쪽으로
       const angle = Math.random() * Math.PI * 2;                // 아무 각도
       mob.wanderDir.set(Math.sin(angle), 0, Math.cos(angle));   // 그쪽으로 걸음
     }
   }
-  return { dir: mob.wanderDir, speed: mob.type.speed * 0.6, face: mob.wanderDir.lengthSq() > 0 ? mob.wanderDir : null }; // 천천히
+  return { dir: mob.wanderDir, speed: mob.type.speed * CONFIG.MOB_SLOW_RATIO, face: mob.wanderDir.lengthSq() > 0 ? mob.wanderDir : null }; // 천천히
 }
 
 /**
@@ -71,12 +71,12 @@ export function decideMove(mob, toPlayer, dt) {
     return { dir: away, speed: type.fleeSpeed, face: away };              // 결과를 돌려줍니다.
   }
   if (mob.kind === 'villager') {                                  // 주민
-    if (isTrading(mob) || distance < 2.2) return { dir: new THREE.Vector3(), speed: 0, face: flatDir }; // 가까이 오면 서서 바라봄
+    if (isTrading(mob) || distance < CONFIG.VILLAGER_GREET_DISTANCE) return { dir: new THREE.Vector3(), speed: 0, face: flatDir }; // 가까이 오면 서서 바라봄
     const wayHome = getWayHome(mob);                              // 집에서 멀면
     if (wayHome) return { dir: wayHome, speed: type.speed, face: wayHome }; // 돌아감
   } else if (!type.hostile) {                                     // 동물
     const goal = getAnimalGoal(mob, getSelectedItemId(), distance); // 짝이나 먹이 쪽
-    if (goal) return { dir: goal, speed: type.speed * 1.4, face: goal.lengthSq() > 0 ? goal : flatDir }; // 따라감
+    if (goal) return { dir: goal, speed: type.speed * CONFIG.ANIMAL_FOLLOW_SPEED, face: goal.lengthSq() > 0 ? goal : flatDir }; // 따라감
   }
   return wander(mob, dt);                                                // 할 일이 없으면 어슬렁
 }
@@ -113,7 +113,7 @@ export function updateTeleport(mob, distance, dt) {
   checkStare(mob, distance);                                    // 눈 마주침
   mob.warpIn = (mob.warpIn ?? 8) - dt;                          // 다음 이동까지
   mob.sinceWarp = (mob.sinceWarp ?? 9) + dt;                    // 마지막 이동 뒤 지난 시간
-  const wasHit = mob.hurtTime > 0.2 && mob.sinceWarp > 2.5;     // 방금 맞았는지 (연달아 달아나지는 않음)
+  const wasHit = mob.hurtTime > 0.2 && mob.sinceWarp > CONFIG.WANDERER_DODGE_SECONDS;     // 방금 맞았는지 (연달아 달아나지는 않음)
   if (mob.isInWater && mob.hurtTime <= 0) hitMob(mob, 2, { from: null }); // 물을 싫어함
   if (!(mob.warpIn <= 0 || wasHit || mob.isInWater)) return;    // 이동할 때가 아님
   mob.warpIn = 7 + Math.random() * 8;                           // 다음 시각

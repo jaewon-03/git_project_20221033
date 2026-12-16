@@ -85,7 +85,7 @@ export function pickWeighted(table) {
  * @returns {{x:number,y:number,z:number}|null}
  */
 function findSpawnSpot(needGrass) {
-  for (let tries = 0; tries < 6; tries++) {                               // 몇 번 시도
+  for (let tries = 0; tries < CONFIG.MOB_SPAWN_TRIES; tries++) {                               // 몇 번 시도
     const angle = Math.random() * Math.PI * 2;                            // 아무 방향
     const distance = CONFIG.MOB_SPAWN_MIN + Math.random() * (CONFIG.MOB_SPAWN_MAX - CONFIG.MOB_SPAWN_MIN); // 정한 거리 사이
     const x = Math.floor(state.position.x + Math.sin(angle) * distance); // 칸 x

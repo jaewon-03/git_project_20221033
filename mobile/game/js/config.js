@@ -4,6 +4,8 @@
  * 사용처: 다른 js 파일이 import 해서 쓴다. (시작은 main.js)
  */
 
+import { DETAIL_CONFIG } from './config-details.js'; // 몹·보스·무기의 세부 값(config-details.js)에서 가져옵니다.
+
 export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   // ----- 플레이어 움직임 -----
   PLAYER_SPEED: 5,          // 초당 이동하는 블록 수 (걷는 느낌이 나도록 맞춘 값)
@@ -353,4 +355,7 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
     hard: { name: '어려움', hurt: 1.5, hit: 0.75, mobs: 1.5, rest: 0.75, dashes: 4, hunger: 1.3, regen: 0.8, starveFloor: 0, xp: 1.5, note: '더 아프고 몬스터가 많아요 · 대신 몬스터 경험치 1.5배' }, // hurt 맞는 피해, hit 때리는 피해, mobs 몬스터 수, rest 보스가 지친 시간, dashes 가오리 돌진 횟수
   },                             // hunger 배고파지는 빠르기, regen 회복, starveFloor 굶어도 남는 체력, xp 몬스터 경험치
   JOURNAL_STORAGE_KEY: 'voxelWorld:journal:v1', // 모험 일지 저장 이름
+
+  // ----- 세부 값 -----
+  ...DETAIL_CONFIG,         // 몹·보스·무기·날씨의 거리·시간·빠르기 (config-details.js)
 };

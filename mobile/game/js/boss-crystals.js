@@ -40,7 +40,7 @@ export function shatterCrystal(x, y, z, alreadyRemoved = false) {
     explode(new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5), 3, { reason: '회복 수정이 터졌어요' }); // 폭발
     const guardians = mobs.filter((mob) => mob.kind === 'dragon' && mob.isGuardian && mob.dyingTime < 0); // 수정이 지키던 용
     if (guardians.length === 0) return;                         // 없으면 끝
-    guardians.forEach((boss) => hitMob(boss, 10, { from: null }));  // 이어져 있던 보스도 다침
+    guardians.forEach((boss) => hitMob(boss, CONFIG.CRYSTAL_BREAK_DAMAGE, { from: null }));  // 이어져 있던 보스도 다침
     const left = getCrystals().length;                          // 남은 수정
     showMessage(left > 0 ? `회복 수정 ${left}개 남음` : '회복 수정을 모두 깼어요! 용이 땅에 앉으면 옆에서 공격해요'); // 안내
   }, 60);                                                       // 0.06초 뒤
@@ -50,7 +50,7 @@ export function shatterCrystal(x, y, z, alreadyRemoved = false) {
 /** 가장 가까운 수정이 보스를 치료한다 (빛줄기로 이어짐) */
 export function updateHealing(boss, dt) {
   const nearest = (boss.isGuardian && boss.kind === 'dragon' ? getCrystals() : []).map((crystal) => ({ crystal, gap: Math.hypot(crystal.x - boss.position.x, crystal.y - boss.position.y, crystal.z - boss.position.z) })).sort((first, second) => first.gap - second.gap)[0]; // 가장 가까운 수정
-  const isHealing = nearest && nearest.gap < 30 && boss.health < boss.type.health; // 치료 중인지
+  const isHealing = nearest && nearest.gap < CONFIG.CRYSTAL_HEAL_DISTANCE && boss.health < boss.type.health; // 치료 중인지
   let healBeam = healBeams.get(boss);                           // 이 보스의 빛줄기
   if (!healBeam) {                                              // 빛줄기를 처음 만들 때
     healBeam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1), new THREE.MeshBasicMaterial({ color: 0xff8ad0, transparent: true, opacity: 0.7 })); // 가는 막대

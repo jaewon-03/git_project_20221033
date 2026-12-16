@@ -75,7 +75,7 @@ function addLitBlast(x, y, z, fuse) {
 
 /** 폭발 중심과 (x, y, z) 사이를 꽉 찬 블록이 막고 있는지 확인한다. (벽 뒤에 숨으면 덜 다침) */
 function isShielded(center, x, y, z) {
-  const steps = Math.ceil(Math.hypot(x - center.x, y - center.y, z - center.z) / 0.4); // 0.4칸마다 확인
+  const steps = Math.ceil(Math.hypot(x - center.x, y - center.y, z - center.z) / CONFIG.BLAST_CHECK_STEP); // 0.4칸마다 확인
   for (let i = 1; i < steps; i++) {                             // 중심에서 끝까지
     const progress = i / steps;                                        // 나아간 정도
     if (isOpaque(getBlock(Math.floor(center.x + (x - center.x) * progress), Math.floor(center.y + (y - center.y) * progress), Math.floor(center.z + (z - center.z) * progress)))) return true; // 막힘
@@ -89,7 +89,7 @@ function getBlastDamage(center, power, { position, height }) {
   const distance = Math.hypot(position.x - center.x, middleY - center.y, position.z - center.z); // 거리
   const closeness = 1 - distance / (power * 2);                 // 한가운데 1, 끝 0
   if (closeness <= 0) return 0;                                 // 안 닿음
-  const shield = isShielded(center, position.x, middleY, position.z) ? 0.25 : 1; // 벽 뒤면 1/4만
+  const shield = isShielded(center, position.x, middleY, position.z) ? CONFIG.EXPLOSION_SHIELD_RATIO : 1; // 벽 뒤면 1/4만
   return Math.round(CONFIG.EXPLOSION_MAX_DAMAGE * (power / 3) * closeness * shield); // 큰 폭발일수록 아픔
 }
 
@@ -169,7 +169,7 @@ export function explode(center, power, { reason, source = null }) {
 
 /** 폭발 불덩이(부풀었다 사라지는 상자들)를 만든다. */
 function spawnFireballs(center, power) {
-  for (let i = 0; i < 12; i++) {                                // 12덩이
+  for (let i = 0; i < CONFIG.FIREBALL_PUFFS; i++) {                                // 12덩이
     const material = new THREE.MeshBasicMaterial({ color: FIRE_COLORS[i % FIRE_COLORS.length], transparent: true, depthWrite: false }); // 스스로 빛나는 색
     const mesh = new THREE.Mesh(fireGeometry, material);        // 상자
     mesh.position.set(center.x + (Math.random() - 0.5) * power, center.y + (Math.random() - 0.5) * power, center.z + (Math.random() - 0.5) * power); // 폭발 안 아무 데나

@@ -80,7 +80,7 @@ function burstBall(shot) {
   playEffect('fizz', 0.8);                                      // 치익
   if (!isNearPlayer(point, splash || 0.3)) return;              // 안 맞음
   damagePlayer(damage, point, reason);                          // 맞음
-  if (burns && !state.isCreative) state.burnTime = Math.max(state.burnTime, 4); // 불이 붙음
+  if (burns && !state.isCreative) state.burnTime = Math.max(state.burnTime, CONFIG.FIREBALL_BURN_SECONDS); // 불이 붙음
 }
 
 /** 공허 구슬이 닿은 자리로 순간 이동한다 */
@@ -99,9 +99,9 @@ function updateStarEye(shot, index, dt) {
   shot.velocity.multiplyScalar(Math.exp(-dt * 0.6));        // 점점 느려짐
   shot.mesh.position.addScaledVector(shot.velocity, dt);    // 이동
   if (Math.random() < dt * 20) spawnColorParticles(shot.mesh.position.x - 0.5, shot.mesh.position.y - 0.5, shot.mesh.position.z - 0.5, 0x5af0d0, 1); // 자국
-  if (shot.age < 2.6) return;                             // 아직
+  if (shot.age < CONFIG.STAR_EYE_FLY_SECONDS) return;                             // 아직
   const { x, y, z } = shot.mesh.position;                   // 멈춘 자리
-  if (Math.random() < 0.8 || state.isCreative) {            // 대부분은 떨어져서 다시 주움
+  if (Math.random() < CONFIG.STAR_EYE_KEEP_CHANCE || state.isCreative) {            // 대부분은 떨어져서 다시 주움
     if (!state.isCreative) spawnDrop({ id: ITEM_ID.starEye, count: 1 }, x, y, z); // 떨어진 별의 눈을 남김
   } else {                                                  // 가끔 깨짐
     spawnColorParticles(x - 0.5, y - 0.5, z - 0.5, 0x5af0d0, 14); // 깨진 조각이 튐
@@ -112,7 +112,7 @@ function updateStarEye(shot, index, dt) {
 
 /** 구슬·불덩이를 조금씩 나눠 움직이고, 부딪히면 처리한다. */
 function flyShot(shot, index, dt) {
-  const steps = Math.max(1, Math.ceil(shot.velocity.length() * dt / 0.25)); // 벽을 뚫지 않게 나눔
+  const steps = Math.max(1, Math.ceil(shot.velocity.length() * dt / CONFIG.SHOT_STEP)); // 벽을 뚫지 않게 나눔
   for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                           // 조금씩
     const before = shot.mesh.position.clone();                // 바로 앞 자리
     shot.mesh.position.addScaledVector(shot.velocity, dt / steps); // 이동
@@ -128,7 +128,7 @@ function flyShot(shot, index, dt) {
       }
       break;                                                  // 반복을 그만둠
     }
-    if (point.y < CONFIG.FALL_LIMIT_Y || shot.age > 8) {      // 너무 멀리 감
+    if (point.y < CONFIG.FALL_LIMIT_Y || shot.age > CONFIG.SHOT_LIFETIME) {      // 너무 멀리 감
       removeShot(index);                                          // 날아가던 것은 사라짐
       break;                                                  // 반복을 그만둠
     }
@@ -157,7 +157,7 @@ export function updateProjectiles(dt) {
 
 /** 공허 열매: 근처 아무 빈자리로 순간 이동한다. 옮겼으면 true */
 export function teleportRandomly(body, reach) {
-  for (let tries = 0; tries < 24; tries++) {                    // 여러 번 시도
+  for (let tries = 0; tries < CONFIG.TELEPORT_TRIES; tries++) {                    // 여러 번 시도
     const x = Math.floor(body.position.x + (Math.random() * 2 - 1) * reach); // 후보 x
     const z = Math.floor(body.position.z + (Math.random() * 2 - 1) * reach); // 후보 z
     for (let y = Math.floor(body.position.y) + 6; y > Math.max(1, body.position.y - 8); y--) { // 위에서 아래로

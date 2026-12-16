@@ -98,8 +98,8 @@ export function blowGust(center, reach, reason) {
   const dz = state.position.z - center.z;                          // 앞뒤 차이
   const distance = Math.hypot(dx, dz) || 1;                        // 거리
   if (distance > reach || Math.abs(state.position.y - center.y) > 5 || state.isCreative) return; // 안 닿음
-  damagePlayer(6, null, reason);                                   // 조금 다치고
-  pushPlayer({ x: dx / distance, z: dz / distance }, 17 * (1 - distance / reach * 0.5), 7); // 멀리 밀려남
+  damagePlayer(CONFIG.GUST_DAMAGE, null, reason);                                   // 조금 다치고
+  pushPlayer({ x: dx / distance, z: dz / distance }, CONFIG.GUST_PUSH * (1 - distance / reach * 0.5), 7); // 멀리 밀려남
 }
 
 /** 사람을 민다. 미는 힘은 player.js가 조금씩 줄인다. */
@@ -130,7 +130,7 @@ export function updateHazards(dt) {
       if (Math.random() < dt * 3) spawnColorParticles(mesh.position.x - 0.5 + (Math.random() - 0.5) * 2, mesh.position.y - 0.2, mesh.position.z - 0.5 + (Math.random() - 0.5) * 2, 0xc8a0ff, 1); // 불티
       hazard.tick -= dt;                                           // 다음에 다칠 때까지
       if (hazard.tick <= 0 && progress < 0.9 && isPlayerInside(mesh, hazard.radius)) { // 밟음
-        hazard.tick = 0.5;                                         // 0.5초마다 한 번씩만
+        hazard.tick = CONFIG.POOL_TICK_SECONDS;                                         // 0.5초마다 한 번씩만
         damagePlayer(CONFIG.POOL_DAMAGE, null, '용의 별불 위에 서 있었어요'); // 불에 데임
       }
     } else if (hazard.kind === 'mark') {                           // 별비

@@ -36,13 +36,13 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, { from = state
   if (from && byPlayer && mob.type.hostile && mob.type.attack !== 'orb') damage *= getRules().hit; // 난이도 (보호 구슬은 그대로)
   mob.health -= from && mob.type.attack === 'boss' ? scaleBossDamage(mob, damage) : damage; // 보스는 때에 따라 통하는 정도가 다름
   if (from && byPlayer) mob.lastHitByPlayer = true;                                   // 플레이어(또는 플레이어 화살)가 때렸으면 경험치를 줌
-  mob.hurtTime = 0.3;                                                     // 0.3초 동안 빨갛게
+  mob.hurtTime = CONFIG.MOB_HURT_SECONDS;                                                     // 0.3초 동안 빨갛게
   if (from) {                                                             // 때린 곳이 있으면
     const away = new THREE.Vector3(mob.position.x - from.x, 0, mob.position.z - from.z); // 반대쪽으로
     if (away.lengthSq() < 0.0001) away.set(0, 0, 1);                      // 겹쳤으면 아무 쪽으로
     mob.knockback.copy(away.normalize().multiplyScalar(CONFIG.MOB_KNOCKBACK_SPEED)); // 밀려나는 속도
-    if (mob.isOnGround) mob.velocityY = 4;                                // 살짝 튀어 오름
-    if (!mob.type.hostile) mob.fleeUntil = clock.elapsedTime + 5;         // 동물은 5초 동안 도망
+    if (mob.isOnGround) mob.velocityY = CONFIG.MOB_HIT_JUMP;                                // 살짝 튀어 오름
+    if (!mob.type.hostile) mob.fleeUntil = clock.elapsedTime + CONFIG.ANIMAL_FLEE_SECONDS;         // 동물은 5초 동안 도망
     if (mob.type.neutralByDay) mob.isAngry = true;                        // 거미는 맞으면 화가 남
     if (mob.type.neutral && byPlayer) angerGroup(mob);          // 도깨비·방랑자는 맞으면 화를 냄
   }
@@ -58,10 +58,10 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, { from = state
 /** 얌전하던 몹을 화나게 한다. 도깨비는 가까운 무리가 다 같이 화를 냄 */
 export function angerGroup(mob) {
   if (state.isCreative) return;                                 // 크리에이티브에서는 덤비지 않음
-  mobs.filter((other) => other === mob || (mob.kind === 'goblin' && other.kind === 'goblin' && other.position.distanceTo(mob.position) < 16)) // 무리
+  mobs.filter((other) => other === mob || (mob.kind === 'goblin' && other.kind === 'goblin' && other.position.distanceTo(mob.position) < CONFIG.GOBLIN_HELP_DISTANCE)) // 무리
     .forEach((other) => {                                               // 30초 동안 화남
       other.isAngry = true;                                             // 화를 내고
-      other.calmIn = 30;                                                // 30초 뒤에 풀림
+      other.calmIn = CONFIG.MOB_ANGRY_SECONDS;                                                // 30초 뒤에 풀림
     });
 }
 
@@ -71,7 +71,7 @@ const BARTER_TABLE = [['obsidian', 1, 2, 0.16], ['voidPearl', 1, 2, 0.16], ['qua
 /** 도깨비에게 금괴를 준다. 받았으면 true (잠깐 살펴본 뒤 물건을 던져 줌) */
 export function offerGold(mob) {
   if (mob.kind !== 'goblin' || mob.isAngry || mob.barterTime > 0) return false; // 화났거나 이미 살펴보는 중
-  mob.barterTime = 1.8;                                         // 금을 살펴보는 시간
+  mob.barterTime = CONFIG.BARTER_SECONDS;                                         // 금을 살펴보는 시간
   playEffect('goblinGrunt', 1);                                 // 흐음
   return true;                                                  // 받음
 }
@@ -129,5 +129,5 @@ export function updateBurning(mob, dt) {
   if (!mob.isBurning) return;                                             // 조건이 맞지 않으면 끝냅니다.
   spawnColorParticles(mob.position.x - 0.5, mob.position.y + mob.height * 0.6, mob.position.z - 0.5, 0xff8a1e, 4); // 불꽃 조각
   playEffect('fizz', soundVolumeFor(mob) * 0.6);                          // 치익
-  hitMob(mob, inLava ? 8 : CONFIG.SUN_BURN_DAMAGE, { from: null });                 // 체력이 줄어듦 (밀리지 않음)
+  hitMob(mob, inLava ? CONFIG.MOB_LAVA_DAMAGE : CONFIG.SUN_BURN_DAMAGE, { from: null });                 // 체력이 줄어듦 (밀리지 않음)
 }

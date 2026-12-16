@@ -49,7 +49,7 @@ export function spawnDrop({ id, count, durability, enchants }, x, y, z, options 
     id, count, durability, enchants, mesh,                                     // 무엇을 몇 개
     velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. 던지면 그 속도로
     age: 0, spin: Math.random() * Math.PI * 2,                       // 생긴 지 지난 시간, 도는 각도
-    pickupDelay: options.pickupDelay ?? 0.5, dimension: state.dimension,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
+    pickupDelay: options.pickupDelay ?? CONFIG.DROP_DELAY, dimension: state.dimension,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
   });
 }
 

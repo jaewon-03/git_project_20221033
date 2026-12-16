@@ -41,7 +41,7 @@ export function damagePlayer(amount, from, reason) {
   if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
   amount = Math.max(1, Math.round(amount * getRules().hurt));                  // 난이도만큼 덜하거나 더 아픔
   if (blockAttack(amount, from)) {                                      // 방패로 막음
-    state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; // 잠깐 동안 다시 안 맞음
+    state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * CONFIG.GUARD_INVINCIBLE_RATIO; // 잠깐 동안 다시 안 맞음
     return;                                                             // 여기서 끝
   }
   hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
@@ -114,7 +114,7 @@ export function updateHungerBar() {
   hungerFill.style.width = `${ratio * 100}%`;                                  // 그만큼 막대를 채웁니다.
   hungerText.textContent = String(Math.ceil(state.hunger));                    // 숫자
   hungerBar.setAttribute('aria-valuenow', String(Math.ceil(state.hunger)));    // 화면 읽기 프로그램에도
-  hungerBar.classList.toggle('is-low', state.hunger <= 6);                     // 많이 고프면 깜빡임
+  hungerBar.classList.toggle('is-low', state.hunger <= CONFIG.SPRINT_MIN_HUNGER);                     // 많이 고프면 깜빡임
 }
 
 /**
@@ -132,12 +132,12 @@ export function changeHunger(amount) {
  */
 function updateHunger(dt) {
   const isMoving = state.bobAmount > 0.3;                                      // 걷는 중인지 (걸음 흔들림으로 판단)
-  const pace = state.isSprinting ? 3 : isMoving ? 1 : 0.5;                     // 달리면 3배, 서 있으면 절반
+  const pace = state.isSprinting ? CONFIG.SPRINT_HUNGER_PACE : isMoving ? 1 : CONFIG.IDLE_HUNGER_PACE;                     // 달리면 3배, 서 있으면 절반
   state.hungerTimer += dt * pace * getRules().hunger; // 난이도 ·                                              // 시간을 모으고
   if (state.hungerTimer >= CONFIG.HUNGER_SECONDS) {                            // 정한 시간이 차면
     state.hungerTimer -= CONFIG.HUNGER_SECONDS;                                // 한 번 쓴 시간만큼 빼고
     changeHunger(-1);                                                          // 배고픔 1 감소
-    if (state.hunger === 6) showMessage('배가 고파요. 음식을 먹어요 (우클릭 꾹)'); // 한 번 알려 줍니다.
+    if (state.hunger === CONFIG.SPRINT_MIN_HUNGER) showMessage('배가 고파요. 음식을 먹어요 (우클릭 꾹)'); // 한 번 알려 줍니다.
   }
   if (state.hunger > 0) {                                               // 아직 배고픔이 남았으면 끝
     state.starveTimer = 0;                                              // 굶은 시간을 지움

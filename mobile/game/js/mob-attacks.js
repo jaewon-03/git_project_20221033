@@ -20,11 +20,11 @@ const tempVector = new THREE.Vector3();     // 계산용 (계속 다시 씀)
 
 /** 플레이어가 그림자 방랑자의 얼굴을 똑바로 보고 있으면 화를 낸다 */
 export function checkStare(mob, distance) {
-  if (mob.isAngry || state.isCreative || distance > 26) return; // 이미 화났거나 멀면 끝
+  if (mob.isAngry || state.isCreative || distance > CONFIG.WANDERER_LOOK_DISTANCE) return; // 이미 화났거나 멀면 끝
   const toHead = tempVector.set(mob.position.x - state.position.x, mob.position.y + 2.35 - state.position.y - CONFIG.EYE_HEIGHT, mob.position.z - state.position.z).normalize(); // 얼굴 방향
   const lookX = -Math.sin(state.yaw) * Math.cos(state.pitch);           // 보는 방향
   const lookZ = -Math.cos(state.yaw) * Math.cos(state.pitch);           // 앞뒤 방향
-  if (toHead.x * lookX + toHead.y * Math.sin(state.pitch) + toHead.z * lookZ < 0.992) return; // 안 보고 있음
+  if (toHead.x * lookX + toHead.y * Math.sin(state.pitch) + toHead.z * lookZ < CONFIG.WANDERER_LOOK_ANGLE) return; // 안 보고 있음
   if (!canSeePlayer(mob)) return;                               // 벽에 가림
   angerGroup(mob);                                              // 화냄
   playEffect('wandererAngry', 1);                               // 비명

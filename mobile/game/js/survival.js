@@ -49,7 +49,7 @@ export function applyArmor(amount) {
     playEffect('toolBreak');                                    // 쨍그랑
     showMessage(`${getItemName(piece.id)}이(가) 부서졌어요`);     // 알림
   });
-  const reduction = Math.min(0.85, points * CONFIG.ARMOR_REDUCTION + protection * CONFIG.ENCHANT_PROTECTION); // 줄이는 비율 (최대 80%)
+  const reduction = Math.min(CONFIG.ARMOR_MAX_REDUCTION, points * CONFIG.ARMOR_REDUCTION + protection * CONFIG.ENCHANT_PROTECTION); // 줄이는 비율 (최대 80%)
   return Math.max(1, Math.round(amount * (1 - reduction)));     // 줄어든 피해 (적어도 1)
 }
 
@@ -111,7 +111,7 @@ function updateHeat(dt) {
   if (state.isInLava) {                                          // 용암 속
     state.burnTime = CONFIG.BURN_SECONDS;                        // 불이 붙고
     if (heatTimer <= 0) {                                       // 0.5초마다 크게 다침
-      heatTimer = 0.5;                                          // 0.5초 뒤에 다시
+      heatTimer = CONFIG.HEAT_DAMAGE_SECONDS;                                          // 0.5초 뒤에 다시
       hurtPlayer(getHeatDamage(CONFIG.LAVA_DAMAGE), null, '용암에 빠졌어요'); // 용암에 데임
       playEffect('fizz');                                       // 치익 타는 소리
     }
@@ -121,11 +121,11 @@ function updateHeat(dt) {
   const floor = BLOCK_TYPES[getBlock(Math.floor(x), Math.floor(y - 0.1), Math.floor(z))]; // 밟은 블록
   const isCareful = state.pressedKeys.has('ShiftLeft') && !state.pressedKeys.has('KeyW'); // 가만히 Shift를 누르면 안 데임
   if (floor.hurts && state.isOnGround && !isCareful && heatTimer <= 0) { // 뜨거운 돌
-    heatTimer = 0.5;                                            // 0.5초 뒤에 다시
+    heatTimer = CONFIG.HEAT_DAMAGE_SECONDS;                                            // 0.5초 뒤에 다시
     hurtPlayer(getHeatDamage(CONFIG.HOT_STONE_DAMAGE), null, '뜨거운 돌에 데었어요'); // 돌에 데임
   }
   if (state.burnTime <= 0) return;                               // 불이 안 붙었으면 끝
-  state.burnTime = state.isInWater || (state.rainLevel > 0.3 && state.dimension === 'over') ? 0 : state.burnTime - dt; // 물이나 비에 꺼짐
+  state.burnTime = state.isInWater || (state.rainLevel > CONFIG.RAIN_VISIBLE_LEVEL && state.dimension === 'over') ? 0 : state.burnTime - dt; // 물이나 비에 꺼짐
   burnTick -= dt;                                                // 시간이 감
   if (burnTick > 0) return;                                      // 아직
   burnTick = 1;                                                  // 1초마다
@@ -230,7 +230,7 @@ function updateOrbs(dt) {
     if (orb.age > 0.4 && distance < CONFIG.XP_ORB_MAGNET && !state.isGameOver) { // 조금 지난 뒤 가까우면
       const pull = (1 - distance / CONFIG.XP_ORB_MAGNET) * 14 + 2; // 가까울수록 세게 끌림
       orb.velocity.set(dx / distance * pull, dy / distance * pull, dz / distance * pull); // 플레이어 쪽으로
-      if (distance < 0.6) {                                     // 닿으면 경험치
+      if (distance < CONFIG.XP_PICKUP_DISTANCE) {                                     // 닿으면 경험치
         addXp(orb.value);                                       // 경험치를 받고
         playEffect('xp');                                       // '띵' 소리
         removeOrb(i);                                           // 구슬을 없앰
@@ -277,7 +277,7 @@ export function dropEverythingOnDeath() {
   [...state.slots, ...state.armor].forEach((item) => {          // 가방과 갑옷의 모든 물건
     if (item) spawnDrop(item, x, y + 0.8, z, { pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 그 자리에 흩뿌림
   });
-  spawnXpOrbs(Math.min(100, getLevelInfo().level * 7), x, y + 0.8, z); // 경험치는 레벨 × 7만큼만 남김 (최대 100)
+  spawnXpOrbs(Math.min(CONFIG.DEATH_XP_LIMIT, getLevelInfo().level * CONFIG.DEATH_XP_PER_LEVEL), x, y + 0.8, z); // 경험치는 레벨 × 7만큼만 남김 (최대 100)
 }
 
 /** 다시 시작할 때: 가방·갑옷·경험치를 비운다. (떨어뜨린 물건은 쓰러진 자리에 있음) */

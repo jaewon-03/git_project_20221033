@@ -69,11 +69,11 @@ export function updateVillagers(dt) {
   if (!state.isPlaying || state.dimension !== 'over') return;      // 지상에서만
   checkTimer -= dt;                                                // 시간이 감
   if (checkTimer > 0) return;                                      // 아직
-  checkTimer = 1.5;                                                // 1.5초마다
-  getVillagesNear(state.position.x, state.position.z, 50).forEach((village) => { // 가까운 마을마다
+  checkTimer = CONFIG.VILLAGER_CHECK_SECONDS;                                                // 1.5초마다
+  getVillagesNear(state.position.x, state.position.z, CONFIG.VILLAGER_SEARCH_DISTANCE).forEach((village) => { // 가까운 마을마다
     const here = Math.hypot(village.x - state.position.x, village.z - state.position.z); // 마을까지 거리
     if (here < CONFIG.VILLAGE_RADIUS) completeGoal('village');     // 마을에 들어옴
-    if (here > 40 || mobs.some((mob) => mob.villageKey === village.key)) return; // 멀거나 이미 있음
+    if (here > CONFIG.VILLAGER_SPAWN_DISTANCE || mobs.some((mob) => mob.villageKey === village.key)) return; // 멀거나 이미 있음
     if (!chunks.get(toChunkCoords(village.x, village.z).key)?.isMeshed) return; // 땅이 아직 안 만들어짐
     getVillagerSpots(village).forEach((spot, i) => {               // 집 앞 자리마다
       const villager = spawnMob('villager', spot.x + 0.5, findSurfaceY(spot.x, spot.z), spot.z + 0.5, { job: JOB_KEYS[i] }); // 직업을 차례로
@@ -86,7 +86,7 @@ export function updateVillagers(dt) {
 export function getWayHome(mob) {
   if (!mob.home) return null;                                      // 집이 없으면 자유롭게
   const way = new THREE.Vector3(mob.home.x - mob.position.x, 0, mob.home.z - mob.position.z); // 집 쪽
-  return way.length() > 9 ? way.normalize() : null;                // 9칸 넘게 멀면 집으로
+  return way.length() > CONFIG.VILLAGER_HOME_DISTANCE ? way.normalize() : null;                // 9칸 넘게 멀면 집으로
 }
 
 /** 지금 거래하는 주민인지 (거래하는 동안 서 있게) */

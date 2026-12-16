@@ -34,7 +34,7 @@ function updateDying(mob, dt) {
   const fall = Math.min(1, mob.dyingTime / 0.4);                        // 넘어지는 진행 (0.4초)
   mob.group.rotation.z = Math.PI / 2 * (1 - (1 - fall) ** 3);           // 옆으로 넘어지고 처음엔 빠르고 끝에 천천히 (툭 멈추지 않게)
   mob.materials.forEach((material) => material.emissive?.setRGB(0.6, 0, 0)); // 빨갛게
-  if (mob.dyingTime > 0.7) finishDeath(mob);                            // 잠시 뒤 사라짐
+  if (mob.dyingTime > CONFIG.MOB_DEATH_SECONDS) finishDeath(mob);                            // 잠시 뒤 사라짐
 }
 
 /**
@@ -67,7 +67,7 @@ function updateHabits(mob, distance, dt) {
 function walkMob(mob, plan, dt) {
   const type = mob.type;                                                  // 종류
   const knocked = mob.knockback.lengthSq() >= 1;                          // 밀려나는 중인지
-  const speed = plan.speed * (mob.isInWater ? 0.6 : 1) * (type.hops && mob.isOnGround ? 0 : 1); // 물속은 느리게, 튀는 종류는 공중에서만 나아감
+  const speed = plan.speed * (mob.isInWater ? CONFIG.MOB_WATER_SPEED : 1) * (type.hops && mob.isOnGround ? 0 : 1); // 물속은 느리게, 튀는 종류는 공중에서만 나아감
   const move = knocked || mob.fuse > 0 ? new THREE.Vector3() : plan.dir.clone().multiplyScalar(speed * dt); // 밀려나거나 부푸는 동안에는 걷지 않음
   move.addScaledVector(mob.knockback, dt);                                // 밀림도 더함
   mob.knockback.multiplyScalar(Math.max(0, 1 - dt * 8));                  // 밀림은 금방 줄어듦
@@ -76,8 +76,8 @@ function walkMob(mob, plan, dt) {
   const moved = Math.hypot(mob.position.x - before.x, mob.position.z - before.z); // 실제 움직인 거리
   const isBlocked = move.lengthSq() > 0 && moved < move.length() * 0.5;   // 벽에 막혔는지
   if (type.flies) {                                                     // 떠다니는 종류는 막히면 위로
-    if (isBlocked) mob.velocityY = 2.2;                                 // 위로 떠오름
-  } else if (isBlocked && type.climbs) mob.velocityY = 3;               // 거미는 벽을 타고 오름
+    if (isBlocked) mob.velocityY = CONFIG.MOB_FLY_UP_SPEED;                                 // 위로 떠오름
+  } else if (isBlocked && type.climbs) mob.velocityY = CONFIG.MOB_CLIMB_SPEED;               // 거미는 벽을 타고 오름
   else if (isBlocked && mob.isOnGround) mob.velocityY = CONFIG.JUMP_POWER; // 아니면 뛰어 넘음 (1칸 턱)
   if (mob.isInWater) mob.velocityY = Math.max(mob.velocityY, isBlocked ? CONFIG.JUMP_POWER * 0.9 : 1.5); // 물에서는 떠서 헤엄
   if (type.slowFall) mob.velocityY = Math.max(mob.velocityY, -2.5);       // 닭은 날개로 천천히 내려옴
@@ -88,7 +88,7 @@ function walkMob(mob, plan, dt) {
 function turnMob(mob, face, dt) {
   if (face && face.lengthSq() > 0) {                                      // 가는(보는) 쪽이 있으면
     const targetYaw = Math.atan2(face.x, face.z);               // 그쪽 각도 (모델 앞이 +z)
-    const turnSpeed = mob.type.hostile ? 9 : 5;                               // 몬스터는 빨리, 동물은 느긋하게 돎
+    const turnSpeed = mob.type.hostile ? CONFIG.MOB_TURN_SPEED : CONFIG.ANIMAL_TURN_SPEED;                               // 몬스터는 빨리, 동물은 느긋하게 돎
     mob.yaw += angleDifference(mob.yaw, targetYaw) * (1 - Math.exp(-turnSpeed * dt)); // 짧은 쪽으로 부드럽게 돎 (툭 돌지 않게)
   }
   mob.group.rotation.y = mob.yaw;                                         // 몸 방향 적용
@@ -99,17 +99,17 @@ function leapAtPlayer(mob, toPlayer, dt) {
   const distance = toPlayer.length();                                     // 수평 거리
   const isAggressive = isMobAggressive(mob);                              // 지금 공격하는 상태인지
   mob.leapCooldown = Math.max(0, mob.leapCooldown - dt);                  // 거미 덮치기 쉬는 시간
-  if (mob.kind === 'spider' && isAggressive && distance < 4 && distance > 1.5 && mob.isOnGround && mob.leapCooldown <= 0) { // 거미가 가까우면
-    mob.velocityY = 6;                                                    // 뛰어올라
-    mob.knockback.copy(toPlayer).normalize().multiplyScalar(6);           // 플레이어 쪽으로 덮침 (밀림 값을 앞쪽으로 씀)
-    mob.leapCooldown = 2.5;                                               // 2.5초 쉼
+  if (mob.kind === 'spider' && isAggressive && distance < CONFIG.SPIDER_LEAP_DISTANCE && distance > 1.5 && mob.isOnGround && mob.leapCooldown <= 0) { // 거미가 가까우면
+    mob.velocityY = CONFIG.SPIDER_LEAP_POWER;                                                    // 뛰어올라
+    mob.knockback.copy(toPlayer).normalize().multiplyScalar(CONFIG.SPIDER_LEAP_POWER);           // 플레이어 쪽으로 덮침 (밀림 값을 앞쪽으로 씀)
+    mob.leapCooldown = CONFIG.SPIDER_LEAP_SECONDS;                                               // 2.5초 쉼
   }
 }
 
 /** 해골 궁수가 플레이어가 보이면 일정한 간격으로 화살을 쏜다. */
 function updateArcher(mob, distance, dt) {
   mob.shootTimer -= dt;                                                 // 쏘기 간격
-  if (mob.shootTimer <= 0 && distance < 16 && !state.isGameOver && canSeePlayer(mob)) { // 보이고 가까우면
+  if (mob.shootTimer <= 0 && distance < CONFIG.SKELETON_SHOOT_DISTANCE && !state.isGameOver && canSeePlayer(mob)) { // 보이고 가까우면
     shootAtPlayer(mob);                                                 // 쏩니다.
     mob.shootTimer = CONFIG.SKELETON_SHOOT_SECONDS * (0.8 + Math.random() * 0.4); // 다음 간격
   }
@@ -121,10 +121,10 @@ function updateFireballs(mob, dt) {
   mob.shootTimer -= dt;                                       // 쏘기 간격
   if (mob.shootTimer <= 0 && canSeePlayer(mob)) {             // 보이면
     mob.burst = ((mob.burst ?? 0) + 1) % 3;                   // 세 발씩
-    mob.shootTimer = mob.burst === 0 ? 3.4 : 0.38;            // 세 발 뒤에 쉼
+    mob.shootTimer = mob.burst === 0 ? CONFIG.EMBER_REST_SECONDS : CONFIG.EMBER_SHOT_SECONDS;            // 세 발 뒤에 쉼
     const from = new THREE.Vector3(mob.position.x, mob.position.y + mob.height * 0.72, mob.position.z); // 불씨 가운데
     const aim = new THREE.Vector3(state.position.x + (Math.random() - 0.5), state.position.y + 1, state.position.z + (Math.random() - 0.5)).sub(from).normalize(); // 살짝 빗나가게
-    shootBall(from.addScaledVector(aim, 0.6), aim, { color: 0xff8a1e, size: 0.32, speed: 13, damage: type.damage, burns: !type.ball, reason: '불씨 정령의 불덩이에 맞았어요', ...type.ball }); // 불덩이
+    shootBall(from.addScaledVector(aim, 0.6), aim, { color: 0xff8a1e, size: 0.32, speed: CONFIG.EMBER_BALL_SPEED, damage: type.damage, burns: !type.ball, reason: '불씨 정령의 불덩이에 맞았어요', ...type.ball }); // 불덩이
     playEffect('ballShoot', soundVolumeFor(mob));             // 화륵
   }
 }
@@ -142,7 +142,7 @@ function attackPlayer(mob, toPlayer, dt) {
   }
   if (mob.kind === 'spider') leapAtPlayer(mob, toPlayer, dt);             // 거미 덮치기
   if (type.attack === 'ranged' && isAggressive) updateArcher(mob, distance, dt); // 해골 궁수
-  if (type.attack === 'fireball' && isAggressive && distance < 20 && !state.isGameOver) updateFireballs(mob, dt); // 불씨 정령·꼬마 가오리
+  if (type.attack === 'fireball' && isAggressive && distance < CONFIG.EMBER_SHOOT_DISTANCE && !state.isGameOver) updateFireballs(mob, dt); // 불씨 정령·꼬마 가오리
 }
 
 /** 맞으면 빨갛게, 타면 주황으로, 터지기 직전에는 하얗게 빛나게 한다. */

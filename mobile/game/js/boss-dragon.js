@@ -30,7 +30,7 @@ export function animateDragon(boss, dt) {
     middle.rotation.set(0, side * boss.fold * 0.5, side * (Math.sin(flap - 0.8) * 0.42 * open - boss.fold * 1.7)); // 팔꿈치: 접으면 아래로 꺾임
     outer.rotation.set(0, side * boss.fold * 0.3, side * (Math.sin(flap - 1.5) * 0.45 * open - boss.fold * 0.5)); // 끝
   });
-  const isLow = boss.phase === 'rest' && ((boss.sitTime > 0.7 && boss.sitTime < 3.4) || boss.hasGust); // 숨결을 뿜거나 지쳤을 때
+  const isLow = boss.phase === 'rest' && ((boss.sitTime > 0.7 && boss.sitTime < CONFIG.DRAGON_BREATH_END) || boss.hasGust); // 숨결을 뿜거나 지쳤을 때
   boss.bow = (boss.bow ?? 0) + ((isLow ? 1 : 0) - (boss.bow ?? 0)) * Math.min(1, dt * 4); // 고개를 숙인 정도
   boss.neck.forEach((joint, i) => { joint.rotation.set(boss.bow * 0.12 + (i < 2 ? -0.22 : 0.16) + Math.sin(flap * 0.5 - i * 0.5) * 0.05, Math.sin(flap * 0.35 - i * 0.4) * 0.07, 0); }); // S자로 굽은 목
   boss.skull.rotation.x = 0.1 - Math.min(0.25, boss.jawTime * 0.4) * (1 - boss.bow) - boss.bow * (boss.hasGust ? -0.1 : 0.25); // 울 때 머리를 듦
@@ -42,7 +42,7 @@ export function animateDragon(boss, dt) {
 /** 공허 용: 하늘을 돌며 별똥 → 덮치기 또는 땅에 앉기(숨결 → 돌풍 → 지침) */
 export function moveDragon(boss, dt) {
   const isAngry = boss.health < boss.type.health / 2;           // 반 넘게 다치면 화가 남
-  const pace = isAngry ? 1.3 : 1;                               // 화나면 빨라짐
+  const pace = isAngry ? CONFIG.DRAGON_ANGRY_PACE : 1;                               // 화나면 빨라짐
   if (isAngry && !boss.wasAngry) {                              // 한 번만 알림
     boss.wasAngry = true;                                       // 다시 알리지 않게 기억
     boss.jawTime = 1.5;                                         // 입을 벌려 울부짖음
@@ -53,17 +53,17 @@ export function moveDragon(boss, dt) {
     sitDown(boss, dt, pace);                                    // 앉아 있을 때의 행동
     return;                                                     // 여기서 끝
   }
-  boss.angle += dt * 0.42 * pace;                               // 빙글빙글
+  boss.angle += dt * CONFIG.DRAGON_CIRCLE_SPEED * pace;                               // 빙글빙글
   if (boss.phase === 'circle') {                                // 하늘을 돎
-    flyTo(boss, getCirclePoint(boss), { speed: 12 * pace, agility: 1.3, dt });      // 크게 돎
+    flyTo(boss, getCirclePoint(boss), { speed: CONFIG.DRAGON_FLY_SPEED * pace, agility: 1.3, dt });      // 크게 돎
     boss.spitTimer -= dt;                                       // 다음 별똥까지
     if (boss.spitTimer <= 0 && !state.isGameOver && !state.isCreative) { // 쏘기
-      boss.spitTimer = 2.6 + Math.random() * 1.6;               // 다음에 쏠 때까지 시간
+      boss.spitTimer = CONFIG.DRAGON_SPIT_SECONDS + Math.random() * 1.6;               // 다음에 쏠 때까지 시간
       spitStars(boss, isAngry ? 3 : 1);                         // 화나면 세 개씩 쏨
     }
-    if (boss.phaseTime > (isAngry ? 8 : 11)) {                  // 다 돌았으면
+    if (boss.phaseTime > (isAngry ? CONFIG.DRAGON_ANGRY_CIRCLE_SECONDS : CONFIG.DRAGON_CIRCLE_SECONDS)) {                  // 다 돌았으면
       const hasCrystals = boss.isGuardian && getCrystals().length > 0; // 수정이 남았나
-      const restChance = state.isCreative ? 1 : hasCrystals ? 0.4 : 0.65; // 수정을 다 깨면 더 자주 앉음
+      const restChance = state.isCreative ? 1 : hasCrystals ? CONFIG.DRAGON_REST_CHANCE : CONFIG.DRAGON_REST_CHANCE_NO_CRYSTAL; // 수정을 다 깨면 더 자주 앉음
       setPhase(boss, Math.random() < restChance ? 'rest' : 'dive'); // 앉거나 덮침
       boss.sitTime = 0;                                         // 처음부터
       boss.hasGust = false;                                     // 돌풍을 아직 안 썼음
@@ -72,9 +72,9 @@ export function moveDragon(boss, dt) {
       if (boss.phase === 'rest') showMessage('🐉 용이 땅에 내려앉으려고 해요!'); // 기회
     }
   } else {                                                      // 덮치기
-    flyTo(boss, new THREE.Vector3(state.position.x, state.position.y + 0.2, state.position.z), { speed: 15 * pace, agility: 1.8, dt }); // 사람에게
-    if (touchPlayer(boss, 20)) setPhase(boss, 'circle');        // 물었으면 다시 하늘로
-    else if (boss.phaseTime > 5) setPhase(boss, 'circle');      // 놓쳐도 다시 하늘로
+    flyTo(boss, new THREE.Vector3(state.position.x, state.position.y + 0.2, state.position.z), { speed: CONFIG.DRAGON_DIVE_SPEED * pace, agility: 1.8, dt }); // 사람에게
+    if (touchPlayer(boss, CONFIG.DRAGON_DIVE_DAMAGE)) setPhase(boss, 'circle');        // 물었으면 다시 하늘로
+    else if (boss.phaseTime > CONFIG.DRAGON_DIVE_SECONDS) setPhase(boss, 'circle');      // 놓쳐도 다시 하늘로
   }
   faceFlight(boss, dt);                                         // 가는 쪽 보기
 }
@@ -85,28 +85,28 @@ function sitDown(boss, dt, pace) {
   flyTo(boss, boss.rest, { speed: Math.min(12, gap.length() * 2), agility: gap.length() < 4 ? 5 : 1.6, dt }); // 가까우면 살며시
   if (gap.length() > 1.2 && boss.sitTime === 0) {               // 아직 내려가는 중
     faceFlight(boss, dt);                                       // 날아가는 쪽을 보게
-    if (boss.phaseTime > 9) boss.sitTime = 0.01;                // 너무 오래 걸리면 그냥 앉은 것으로 침
+    if (boss.phaseTime > CONFIG.DRAGON_LAND_LIMIT_SECONDS) boss.sitTime = 0.01;                // 너무 오래 걸리면 그냥 앉은 것으로 침
     return;                                                     // 여기서 끝
   }
   if (boss.sitTime === 0) {                                     // 앉자마자 숨을 들이쉼
     boss.jawTime = 1;                                           // 입을 벌려 숨을 모음
     playEffect('bossInhale');                                   // 숨 들이쉬는 소리
   }
-  boss.sitTime += dt * (boss.sitTime < 4.4 ? pace : 1 / getRules().rest);         // 화나면 공격만 빨라짐 (지친 시간은 같음)
+  boss.sitTime += dt * (boss.sitTime < CONFIG.DRAGON_GUST_TIME ? pace : 1 / getRules().rest);         // 화나면 공격만 빨라짐 (지친 시간은 같음)
   boss.body.rotation.x += (0 - boss.body.rotation.x) * Math.min(1, dt * 4); // 몸을 바로
   boss.body.rotation.z += (0 - boss.body.rotation.z) * Math.min(1, dt * 4); // 기울었던 몸을 똑바로
-  const isBreathing = boss.sitTime > 1 && boss.sitTime < 3.4;   // 숨결을 뿜는 중
+  const isBreathing = boss.sitTime > CONFIG.DRAGON_BREATH_START && boss.sitTime < CONFIG.DRAGON_BREATH_END;   // 숨결을 뿜는 중
   turnTo(boss, getYawToPlayer(boss), { rate: boss.sitTime < 1 ? 3 : isBreathing ? 0.9 : 0.3, dt }); // 숨결 중에는 천천히 돎 → 옆으로 돌아갈 수 있음
   if (boss.sitTime < 1) spawnColorParticles(...getMouth(boss), 0x9a6bff, 1); // 입에 빛이 모임
   if (isBreathing) breathe(boss, dt);                           // 숨결
-  if (boss.sitTime > 3.4 && !boss.hasGust) boss.gustLift = Math.min(1, (boss.gustLift ?? 0) + dt * 1.4); // 날개를 치켜듦 (돌풍 예고)
-  if (boss.sitTime > 4.4 && !boss.hasGust) {                    // 돌풍
+  if (boss.sitTime > CONFIG.DRAGON_BREATH_END && !boss.hasGust) boss.gustLift = Math.min(1, (boss.gustLift ?? 0) + dt * 1.4); // 날개를 치켜듦 (돌풍 예고)
+  if (boss.sitTime > CONFIG.DRAGON_GUST_TIME && !boss.hasGust) {                    // 돌풍
     boss.hasGust = true;                                        // 돌풍은 한 번만
     blowGust(boss.position, CONFIG.DRAGON_GUST_REACH, '용의 날개 돌풍에 날아갔어요'); // 가까운 사람을 밀어냄
     showMessage('🐉 용이 지쳤어요! 지금 공격해요');                          // 공격할 때라고 알림
   }
   if (boss.hasGust) boss.gustLift = Math.max(0, (boss.gustLift ?? 0) - dt * 5); // 날개를 내림
-  if (boss.sitTime > 9) {                                       // 다시 날아오름
+  if (boss.sitTime > CONFIG.DRAGON_SIT_SECONDS) {                                       // 다시 날아오름
     setPhase(boss, 'circle');                                   // 다시 하늘을 돎
     boss.sitTime = 0;                                           // 앉은 시간을 지움
     boss.gustLift = 0;                                          // 돌풍 자세를 풂
@@ -128,7 +128,7 @@ function breathe(boss, dt) {
   if (Math.random() < dt * 45) spawnColorParticles(x - 0.5, boss.position.y + 0.6 + Math.random(), z - 0.5, Math.random() < 0.6 ? 0xb48aff : 0x5af0d0, 2); // 보랏빛 숨결
   boss.poolTimer = (boss.poolTimer ?? 0) - dt;                  // 다음 웅덩이까지
   if (boss.poolTimer <= 0) {                                    // 웅덩이 하나
-    boss.poolTimer = 0.42;                                      // 다음 웅덩이까지 시간
+    boss.poolTimer = CONFIG.DRAGON_POOL_SECONDS;                                      // 다음 웅덩이까지 시간
     spawnPool(x, z, boss.position.y);                           // 바닥에 별불을 깖
     playEffect('breath');                                       // 불 뿜는 소리
   }

@@ -101,7 +101,7 @@ function updateAirMotion(dt) {
     const target = (up - down) * CONFIG.FLY_VERTICAL_SPEED * (state.isSprinting ? CONFIG.FLY_SPRINT : 1); // 가려는 속도
     state.velocityY += (target - state.velocityY) * Math.min(1, dt * 10); // 부드럽게 바뀜
   } else if (state.isGliding) {                                 // 활공
-    const dive = Math.max(0, -Math.sin(state.pitch)) * 14;      // 아래를 볼수록 빨리 내려감
+    const dive = Math.max(0, -Math.sin(state.pitch)) * CONFIG.GLIDE_DIVE_SPEED;      // 아래를 볼수록 빨리 내려감
     state.velocityY = Math.max(state.velocityY, -CONFIG.GLIDE_FALL - dive); // 천천히 내려옴
   }
 }
@@ -135,7 +135,7 @@ function getMoveSpeed() {
   if (state.isInWater) speed *= CONFIG.SWIM_SPEED_MULTIPLIER; // 물속이면 느립니다.
   const floorType = BLOCK_TYPES[getBlock(Math.floor(state.position.x), Math.floor(state.position.y - 0.1), Math.floor(state.position.z))]; // 밟고 있는 블록
   if (floorType.slow && state.isOnGround) speed *= CONFIG.MIRE_SLOW; // 수렁 모래에서는 발이 빠져 느림
-  if (state.isInLava) speed *= 0.6;                             // 용암은 물보다 더 끈적함
+  if (state.isInLava) speed *= CONFIG.LAVA_SPEED_MULTIPLIER;                             // 용암은 물보다 더 끈적함
   if (hasEffect('speed')) speed *= CONFIG.SPEED_POTION;           // 빠름 물약
   if (state.isBlocking) speed *= CONFIG.SHIELD_SLOW;              // 방패를 들면 천천히
   if (state.isFlying) speed = CONFIG.FLY_SPEED * (state.isSprinting ? CONFIG.FLY_SPRINT : 1); // 나는 속도
@@ -170,7 +170,7 @@ function getMoveStep(dt) {
   if (Math.abs(state.pushX) + Math.abs(state.pushZ) > 0.2) {      // 보스에게 밀리는 중
     move.x += state.pushX * dt;                                 // 밀려남
     move.z += state.pushZ * dt;                                 // 앞뒤로도 밀려남
-    const rest = Math.exp(-dt * 2.6);                             // 점점 약해짐
+    const rest = Math.exp(-dt * CONFIG.PUSH_FADE_SPEED);                             // 점점 약해짐
     state.pushX *= rest;                                        // 줄이기
     state.pushZ *= rest;                                        // 앞뒤 힘도 줄임
   }
@@ -219,7 +219,7 @@ export function updatePlayer(dt) {
   if (!state.isCreative) state.isFlying = false;                // 서바이벌에서는 날 수 없음
   const isForward = state.pressedKeys.has('KeyW');             // 앞으로 가는 중인지
   if (!isForward) state.isDoubleTapSprint = false;         // W를 떼면 두 번 누름 달리기는 끝
-  state.isSprinting = isForward && (state.hunger > 6 || state.isCreative) && (state.isDoubleTapSprint || (isShiftHeld() && !state.isFlying)); // 날 때 Shift는 내려가기라 W 두 번으로만 달림
+  state.isSprinting = isForward && (state.hunger > CONFIG.SPRINT_MIN_HUNGER || state.isCreative) && (state.isDoubleTapSprint || (isShiftHeld() && !state.isFlying)); // 날 때 Shift는 내려가기라 W 두 번으로만 달림
   const wasInWater = state.isInWater;                           // 지난 프레임에 물속이었는지
   updateJump();                                                 // 점프·떠오르기
   updateAirMotion(dt);                                          // 날기·활공

@@ -20,7 +20,7 @@ let timer = 2;                                                     // 다음에 
 
 /** 소환석 둘레에 몬스터 하나를 세운다. */
 function summonNear(room) {
-  for (let tries = 0; tries < 8; tries++) {                        // 여러 번
+  for (let tries = 0; tries < CONFIG.SPAWNER_TRIES; tries++) {                        // 여러 번
     const x = room.x + Math.floor(Math.random() * 7) - 3;          // 방 안 아무 곳
     const z = room.z + Math.floor(Math.random() * 7) - 3;          // 앞뒤 자리
     if ((x === room.x && z === room.z) || isSolid(getBlock(x, room.y + 1, z)) || isSolid(getBlock(x, room.y + 2, z))) continue; // 막힘
@@ -38,7 +38,7 @@ function summonNear(room) {
 export function updateSpawners(dt) {
   if (!state.isPlaying || state.dimension !== 'over') return;      // 지상에서만
   const rooms = getDungeonsNear(state.position.x, state.position.z, CONFIG.SPAWNER_DISTANCE) // 가까운 유적
-    .filter((room) => Math.abs(room.y + 1 - state.position.y) < 8); // 높이도 가까운 것
+    .filter((room) => Math.abs(room.y + 1 - state.position.y) < CONFIG.SPAWNER_HEIGHT_DISTANCE); // 높이도 가까운 것
   if (rooms.length === 0) return;                                  // 없음
   rooms.forEach((room) => {                                        // 유적마다
     const isInside = Math.abs(state.position.x - room.x - 0.5) < 4 && Math.abs(state.position.z - room.z - 0.5) < 4 && state.position.y >= room.y && state.position.y < room.y + 5; // 방 안인가

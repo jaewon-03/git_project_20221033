@@ -37,7 +37,7 @@ export function castStaff() {
   if (staffCooldown > 0) return;                                   // 아직 식는 중
   staffCooldown = CONFIG.STAFF_COOLDOWN;                           // 다시 기다림
   const look = getLookDirection();                                 // 보는 쪽
-  launchStar(getEyePosition().addScaledVector(look, 0.8), look.clone().multiplyScalar(26), { damage: CONFIG.STAFF_DAMAGE, splash: CONFIG.STAFF_SPLASH, color: 0xb48aff }); // 보랏빛 별
+  launchStar(getEyePosition().addScaledVector(look, 0.8), look.clone().multiplyScalar(CONFIG.STAFF_STAR_SPEED), { damage: CONFIG.STAFF_DAMAGE, splash: CONFIG.STAFF_SPLASH, color: 0xb48aff }); // 보랏빛 별
   wearSelectedTool(1);                                             // 닳음
   swingHand();                                                     // 휘두르기
   playEffect('starShoot');                                         // 슝
@@ -104,27 +104,27 @@ function moveStar(shot, dt) {
     if (shatterCrystal(x, y, z)) return true;                      // 회복 수정을 깸
     if (isSolid(getBlock(x, y, z)) || mobs.some((mob) => mob.type.hostile && mob.dyingTime < 0 && Math.hypot(mob.position.x - point.x, mob.position.z - point.z) < mob.width / 2 + 0.4 && point.y > mob.position.y - 0.3 && point.y < mob.position.y + mob.height + 0.4)) return true; // 블록이나 적 (살짝 빗나가도 맞음)
   }
-  return shot.age > 3;                                             // 너무 멀리 가도 터짐
+  return shot.age > CONFIG.STAFF_STAR_LIFETIME;                                             // 너무 멀리 가도 터짐
 }
 
 /** 부메랑을 움직인다. 손에 돌아오면 true */
 function moveBoomerang(shot, dt) {
   const point = shot.mesh.position;                                // 지금 자리
   const hand = new THREE.Vector3(state.position.x, state.position.y + 1.2, state.position.z); // 돌아올 손
-  const isEarly = shot.age < 0.55;                                 // 나가는 동안
+  const isEarly = shot.age < CONFIG.BOOMERANG_TURN_SECONDS;                                 // 나가는 동안
   if (isEarly) shot.velocity.multiplyScalar(Math.exp(-dt * 1.1));  // 점점 느려짐
   else {                                                           // 돌아오는 동안
     if (!shot.isBack) {                                            // 돌아올 때 한 번 더 맞힐 수 있음
       shot.isBack = true;                                          // 돌아오는 중으로
       shot.hits.clear();                                           // 맞힌 목록을 비움
     }
-    shot.velocity.lerp(hand.clone().sub(point).normalize().multiplyScalar(24), Math.min(1, dt * 7)); // 손 쪽으로 휘어짐
+    shot.velocity.lerp(hand.clone().sub(point).normalize().multiplyScalar(CONFIG.BOOMERANG_BACK_SPEED), Math.min(1, dt * 7)); // 손 쪽으로 휘어짐
   }
   const next = point.clone().addScaledVector(shot.velocity, dt);   // 다음 자리
   const cell = [next.x, next.y, next.z].map(Math.floor);           // 블록 자리
-  if (shatterCrystal(...cell)) shot.age = Math.max(shot.age, 0.55); // 수정을 깨고 돌아섬
+  if (shatterCrystal(...cell)) shot.age = Math.max(shot.age, CONFIG.BOOMERANG_TURN_SECONDS); // 수정을 깨고 돌아섬
   if (!shot.isBack && isSolid(getBlock(...cell))) {                // 벽에 닿으면 돌아섬
-    shot.age = 0.55;                                               // 돌아서는 때로 건너뜀
+    shot.age = CONFIG.BOOMERANG_TURN_SECONDS;                                               // 돌아서는 때로 건너뜀
     playEffect('arrowHit', 0.6);                                   // 탁 부딪히는 소리
   } else point.copy(next);                                         // 돌아올 때는 벽을 지나감 (잃어버리지 않게)
   mobs.filter((mob) => mob.dyingTime < 0 && !mob.isKept && mob.kind !== 'villager' && !shot.hits.has(mob)).forEach((mob) => { // 안 맞은 상대 (주민·기르는 동물은 빼고)
@@ -134,7 +134,7 @@ function moveBoomerang(shot, dt) {
     hitMob(mob, CONFIG.BOOMERANG_DAMAGE, { from: point });                   // 때림
   });
   if (Math.random() < dt * 30) spawnColorParticles(point.x - 0.5, point.y - 0.5, point.z - 0.5, 0x5af0d0, 1); // 물빛 꼬리
-  return shot.isBack && point.distanceTo(hand) < 1.1;              // 손에 닿음
+  return shot.isBack && point.distanceTo(hand) < CONFIG.BOOMERANG_CATCH_DISTANCE;              // 손에 닿음
 }
 
 /** 날아가는 것들을 모두 움직인다. (게임 루프에서 부름) */

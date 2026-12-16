@@ -41,7 +41,7 @@ export function feedAnimal(mob, itemId) {
   mob.isKept = true;                                               // 이제 기르는 동물
   mob.fleeUntil = 0;                                               // 마음을 놓음
   if (mob.growLeft > 0) {                                          // 새끼는 더 빨리 자람
-    mob.growLeft *= 0.8;                                           // 남은 자랄 시간을 줄임
+    mob.growLeft *= CONFIG.BABY_FEED_RATIO;                                           // 남은 자랄 시간을 줄임
     showLove(mob, 3);                                              // 하트를 조금 띄움
     playEffect('eat');                                             // 먹는 소리
     return true;                                                   // 그렇다고 알려 줌
@@ -99,14 +99,14 @@ export function updateAnimal(mob, dt) {
 
 /** 짝이 될 동물을 찾는다. */
 function findMate(mob) {
-  return mobs.find((other) => other !== mob && other.kind === mob.kind && other.loveTime > 0 && other.dyingTime < 0 && other.position.distanceTo(mob.position) < 10); // 같은 종류, 가까이
+  return mobs.find((other) => other !== mob && other.kind === mob.kind && other.loveTime > 0 && other.dyingTime < 0 && other.position.distanceTo(mob.position) < CONFIG.MATE_SEARCH_DISTANCE); // 같은 종류, 가까이
 }
 
 /** 동물이 걸어갈 방향: 짝에게, 또는 먹이를 든 사람에게 (없으면 null) */
 export function getAnimalGoal(mob, heldId, distance) {
   const mate = mob.loveTime > 0 ? findMate(mob) : null;            // 짝
   if (mate) return new THREE.Vector3(mate.position.x - mob.position.x, 0, mate.position.z - mob.position.z).normalize(); // 짝 쪽으로
-  const isTempted = distance < 8 && heldId !== null && (FEED[mob.kind] || []).some((key) => getIdByKey(key) === heldId); // 좋아하는 먹이를 들고 있음
+  const isTempted = distance < CONFIG.FEED_FOLLOW_DISTANCE && heldId !== null && (FEED[mob.kind] || []).some((key) => getIdByKey(key) === heldId); // 좋아하는 먹이를 들고 있음
   if (!isTempted) return null;                                     // 마음대로
   const way = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z); // 사람 쪽
   return way.length() > 1.8 ? way.normalize() : new THREE.Vector3(); // 가까우면 멈춰 섬

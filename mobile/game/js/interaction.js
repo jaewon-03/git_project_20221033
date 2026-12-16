@@ -44,7 +44,7 @@ export function handlePrimaryPress() {
       const weapon = itemId !== null && isItem(itemId) ? ITEM_TYPES[itemId].damage : undefined; // 무기 공격력 (재료·음식은 없음)
       const isCritical = !state.isOnGround && state.velocityY < -1 && !state.isInWater; // 떨어지면서 때리면 치명타
       const sharpness = getHeldEnchant('sharpness') * CONFIG.ENCHANT_SHARPNESS_DAMAGE; // 날카로움 마법
-      const damage = Math.round(((weapon ?? CONFIG.PLAYER_ATTACK_DAMAGE) + sharpness) * (isCritical ? 1.5 : 1)) + (hasEffect('strength') ? CONFIG.STRENGTH_POTION : 0); // 공격력
+      const damage = Math.round(((weapon ?? CONFIG.PLAYER_ATTACK_DAMAGE) + sharpness) * (isCritical ? CONFIG.CRITICAL_MULTIPLIER : 1)) + (hasEffect('strength') ? CONFIG.STRENGTH_POTION : 0); // 공격력
       const mob = state.targetMob;                              // 맞을 몹
       hitMob(mob, damage);                                      // 때리고 무기 공격력으로
       if (itemId !== null && isItem(itemId) && ITEM_TYPES[itemId].callsStar && mob.type.hostile) callStar(mob.position); // 별빛 검: 별이 떨어짐
@@ -160,8 +160,8 @@ function updateCreativeBreak(dt) {
 function getDigSpeed({ held, isRightTool, canHarvest }) {
   const efficiency = getHeldEnchant('efficiency');              // 빠른 손 마법 단계
   const toolBonus = isRightTool ? held.mineSpeed + (efficiency > 0 ? efficiency * efficiency + 1 : 0) : 1; // 알맞은 도구면 등급만큼 빠르고, 마법이면 더 빠름
-  const penalty = canHarvest ? 1 : 1 / 3.3;                 // 알맞은 곡괭이가 없으면 아주 느립니다.
-  return (state.isInWater ? 0.5 : 1) * (state.isOnGround || state.isInWater ? 1 : 0.4) * toolBonus * penalty; // 물속에서는 캐는 속도가 절반입니다. 도구 배수 공중에서는 느림
+  const penalty = canHarvest ? 1 : 1 / CONFIG.WRONG_TOOL_SLOWDOWN;                 // 알맞은 곡괭이가 없으면 아주 느립니다.
+  return (state.isInWater ? CONFIG.WATER_DIG_RATIO : 1) * (state.isOnGround || state.isInWater ? 1 : CONFIG.AIR_DIG_RATIO) * toolBonus * penalty; // 물속에서는 캐는 속도가 절반입니다. 도구 배수 공중에서는 느림
 }
 
 /** 캐기 진행을 버리고 처음으로 되돌린다. */
@@ -186,7 +186,7 @@ function digTarget(target, dt) {
   if (state.breaking.soundTimer <= 0) {                       // 때가 되면
     playBlockSound(type.sound, 'dig');                        // 톡 소리를 내고
     swingHand();                                              // 손을 휘두릅니다.
-    state.breaking.soundTimer = 0.25;                         // 0.25초마다
+    state.breaking.soundTimer = CONFIG.DIG_SOUND_SECONDS;                         // 0.25초마다
   }
   if (state.breaking.progress >= 1) breakTargetBlock();       // 다 차면 부서집니다.
 }

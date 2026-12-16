@@ -99,7 +99,7 @@ export function updateBossSpawns() {
     spawnBossIfNeeded();                                        // 용이 없으면 부름
     return;                                                     // 여기서 끝
   }
-  if (isWildMantaDone || state.isMantaDefeated || distance < CONFIG.VOID_OUTER_START + 12) return; // 바깥 섬이 아니거나 이미 만남
+  if (isWildMantaDone || state.isMantaDefeated || distance < CONFIG.VOID_OUTER_START + CONFIG.MANTA_APPEAR_MARGIN) return; // 바깥 섬이 아니거나 이미 만남
   if (!getVoidColumn(Math.floor(state.position.x), Math.floor(state.position.z))) return; // 섬 위에 올라섰을 때
   summonBoss('manta');                                          // 나타남
   showMessage('🌊 바깥 섬의 주인, 공허 가오리가 나타났어요!');     // 안내
@@ -120,7 +120,7 @@ export function scaleBossDamage(boss, damage) {
   else if (countOrbs(boss) > 0) {                               // 구슬이 지키는 중
     ratio = CONFIG.MANTA_GUARD_DAMAGE;                          // 거의 안 통함
     playEffect('shieldBlock', 0.7);                             // 텅
-    if (!(boss.guardNoticeAt > performance.now() - 6000)) {     // 가끔만 알림
+    if (!(boss.guardNoticeAt > performance.now() - CONFIG.GUARD_NOTICE_MS)) {     // 가끔만 알림
       boss.guardNoticeAt = performance.now();                   // 알린 때를 기억
       showMessage('보호 구슬이 막고 있어요. 둘레를 도는 구슬부터 깨요');             // 어떻게 깨는지 알려 줌
     }
@@ -160,7 +160,7 @@ function updateBossDeath(boss, dt) {
   boss.materials.forEach((material) => material.emissive?.setRGB(flash * 0.5, flash * 0.9, flash * 0.9)); // 청록빛
   if (Math.random() < dt * 14) spawnColorParticles(boss.position.x + (Math.random() - 0.5) * 5, boss.position.y + Math.random(), boss.position.z + (Math.random() - 0.5) * 4, 0x9affea, 4); // 빛 조각
   BOSS_INFO[boss.kind].animate(boss, dt);                                    // 날갯짓은 계속
-  if (boss.dyingTime < 4.5) return;                             // 아직
+  if (boss.dyingTime < CONFIG.BOSS_DEATH_SECONDS) return;                             // 아직
   const { x, y, z } = boss.position;                            // 사라진 자리
   removeMob(boss);                                              // 없앰
   playEffect('explosion', 0.8);                                 // 쿵

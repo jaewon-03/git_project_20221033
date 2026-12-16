@@ -46,7 +46,7 @@ export function blockAttack(amount, from) {
   const slot = findShieldSlot();                                   // 쓴 방패
   const shield = state.slots[slot];                                // 그 물건
   if (state.isCreative) return true;                               // 크리에이티브는 안 닳음
-  shield.durability -= Math.max(1, Math.round(amount / 4));        // 셀수록 많이 닳음
+  shield.durability -= Math.max(1, Math.round(amount / CONFIG.SHIELD_WEAR_RATIO));        // 셀수록 많이 닳음
   if (shield.durability <= 0) {                                    // 부서짐
     state.slots[slot] = null;                                      // 방패 칸을 비움
     playEffect('toolBreak');                                       // 부서지는 소리

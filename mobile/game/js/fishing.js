@@ -47,7 +47,7 @@ export function useFishingRod() {
   }
   const look = getLookDirection();                                 // 보는 쪽
   bobber.position.copy(getEyePosition()).addScaledVector(look, 0.8); // 눈앞에서
-  cast = { velocity: look.multiplyScalar(13).add(new THREE.Vector3(0, 2.5, 0)), isFloating: false, waterY: 0, wait: 0, bite: 0, time: 0 }; // 포물선으로 던짐
+  cast = { velocity: look.multiplyScalar(CONFIG.FISH_CAST_SPEED).add(new THREE.Vector3(0, 2.5, 0)), isFloating: false, waterY: 0, wait: 0, bite: 0, time: 0 }; // 포물선으로 던짐
   scene.add(bobber, line);                                         // 보이게
   playEffect('swing');                                             // 휙
 }
@@ -106,11 +106,11 @@ function floatBobber(dt) {
   if (cast.bite > 0) {                                             // 물고 있는 동안
     cast.bite -= dt;                                               // 시간이 감
     if (cast.bite <= 0) {                                          // 놓침
-      cast.wait = CONFIG.FISH_WAIT_MIN + Math.random() * 6;        // 다음 입질까지 시간
+      cast.wait = CONFIG.FISH_WAIT_MIN + Math.random() * CONFIG.FISH_WAIT_EXTRA;        // 다음 입질까지 시간
       showMessage('놓쳤어요. 다시 기다려요');                                // 다시 기다리라고 알림
     }
   } else {                                                         // 기다리는 동안
-    cast.wait -= dt * (state.rainLevel > 0.3 ? 1.5 : 1);           // 비가 오면 더 잘 물음
+    cast.wait -= dt * (state.rainLevel > CONFIG.RAIN_VISIBLE_LEVEL ? CONFIG.FISH_RAIN_SPEED : 1);           // 비가 오면 더 잘 물음
     if (cast.wait < 1.4 && Math.random() < dt * 9) spawnColorParticles(x - 0.5 + (Math.random() - 0.5), cast.waterY - 0.4, z - 0.5 + (Math.random() - 0.5), 0xbfe0f5, 1); // 물결이 다가옴
     if (cast.wait <= 0) {                                          // 물었다
       cast.bite = CONFIG.FISH_BITE_SECONDS;                        // 당길 수 있는 시간
@@ -142,7 +142,7 @@ export function updateFishing(dt) {
   if (!cast || !state.isPlaying) return;                           // 던졌을 때만
   cast.time += dt;                                                 // 시간
   const isFar = bobber.position.distanceTo(state.position) > CONFIG.FISH_LINE_LENGTH; // 줄보다 멂
-  if (isFar || getSelectedItemId() !== ITEM_ID.fishingRod || state.isGameOver || cast.time > 90) { // 멀거나 다른 걸 들면 거둠
+  if (isFar || getSelectedItemId() !== ITEM_ID.fishingRod || state.isGameOver || cast.time > CONFIG.FISH_LIMIT_SECONDS) { // 멀거나 다른 걸 들면 거둠
     stopFishing();                                                 // 낚시를 멈춤
     return;                                                        // 여기서 끝
   }
