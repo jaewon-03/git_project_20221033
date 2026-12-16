@@ -138,8 +138,8 @@ export function drawCompass() {
   const { grid, line, dot } = createSprite();                   // 빈 그림
   for (let y = 2; y <= 13; y++) {                                       // 둥근 판
     for (let x = 2; x <= 13; x++) {                                     // 한 칸씩
-      const d = Math.hypot(x - 7.5, y - 7.5);                           // 가운데까지 거리
-      if (d < 6) dot(x, y, d > 4.6 ? '#c3c9d2' : '#2b3038');            // 테두리는 밝게, 안은 어둡게
+      const distance = Math.hypot(x - 7.5, y - 7.5);                           // 가운데까지 거리
+      if (distance < 6) dot(x, y, distance > 4.6 ? '#c3c9d2' : '#2b3038');            // 테두리는 밝게, 안은 어둡게
     }
   }
   line(8, 8, 10, 4, '#ff4a3a');                                         // 바늘
