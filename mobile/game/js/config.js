@@ -4,7 +4,7 @@
  * 사용처: 다른 js 파일이 import 해서 쓴다. (시작은 main.js)
  */
 
-export const CONFIG = {
+export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   // ----- 플레이어 움직임 -----
   PLAYER_SPEED: 5,          // 초당 이동하는 블록 수 (걷는 느낌이 나도록 맞춘 값)
   SPRINT_MULTIPLIER: 1.45,  // 달리기(Shift 또는 W 두 번)할 때 속도 배수

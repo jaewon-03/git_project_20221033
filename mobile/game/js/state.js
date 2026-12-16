@@ -7,7 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 
-export const state = {
+export const state = { // 게임의 현재 상태를 한곳에 모음
   isPlaying: false,                       // 게임이 진행 중인지 (마우스가 잠겼는지)
   hasStarted: false,                      // 한 번이라도 시작했는지 (멈춤 화면 글을 '이어서 하기'로 바꾸려고)
   isPointerFallback: false,               // 마우스 잠금을 못 써서 잠금 없이 하는 중인지

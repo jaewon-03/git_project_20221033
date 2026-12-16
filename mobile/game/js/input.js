@@ -48,10 +48,10 @@ export function handleMouseUp(event) {
  */
 export function handleStartClick() {
   unlockAudio();                    // 클릭한 순간에 소리를 켭니다. (브라우저 규칙)
-  try {
+  try { // 브라우저가 막을 수 있으므로 실패에 대비
     const request = renderer.domElement.requestPointerLock(); // 마우스 커서를 숨기고 움직임만 받습니다.
     if (request && request.catch) request.catch(startWithoutPointerLock); // 최신 브라우저는 실패를 약속(Promise)으로 알려 줍니다.
-  } catch (error) {
+  } catch (error) { // 실패하면
     startWithoutPointerLock(error); // 옛 브라우저는 바로 오류를 던질 수 있습니다.
   }
 }

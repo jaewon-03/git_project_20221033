@@ -16,7 +16,7 @@ import { BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져
  */
 export function createRandom(seed) {
   let value = seed >>> 0;                                // 32비트 양의 정수로 바꿉니다.
-  return function random() {
+  return function random() { // 부를 때마다 다음 난수를 주는 함수
     value = (value + 0x6d2b79f5) >>> 0;                  // 값을 한 걸음 옮깁니다.
     let mixed = Math.imul(value ^ (value >>> 15), 1 | value);        // 비트를 섞습니다.
     mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);   // 한 번 더 섞습니다.
@@ -51,7 +51,7 @@ export function createNoise2D(seed) {
     return falloff ** 4 * (gradient[0] * dx + gradient[1] * dy); // 거리 감쇠 × 기울기 방향 값입니다.
   }
 
-  return function noise2D(x, y) {
+  return function noise2D(x, y) { // (x, y) 자리의 노이즈 값을 주는 함수
     const skew = (x + y) * SKEW;                         // 비튼 좌표로 바꿉니다.
     const cellX = Math.floor(x + skew);                  // 이 점이 들어 있는 칸의 x 번호입니다.
     const cellY = Math.floor(y + skew);                  // 칸의 y 번호입니다.
@@ -66,7 +66,7 @@ export function createNoise2D(seed) {
     const dy2 = dy0 - 1 + 2 * UNSKEW;                    // 셋째 꼭짓점까지 y 거리입니다.
     const ix = cellX & 255;                              // 표 범위(0~255)로 자릅니다.
     const iy = cellY & 255;                              // 표 범위로 자릅니다.
-    const total =
+    const total = // 세 꼭짓점의 영향을 모두 더함
       getCornerValue(perm[ix + perm[iy]], dx0, dy0) +                    // 첫 꼭짓점 영향
       getCornerValue(perm[ix + stepX + perm[iy + stepY]], dx1, dy1) +    // 둘째 꼭짓점 영향
       getCornerValue(perm[ix + 1 + perm[iy + 1]], dx2, dy2);             // 셋째 꼭짓점 영향

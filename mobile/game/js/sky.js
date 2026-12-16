@@ -9,7 +9,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene, camera, skyLight, sunLight, FOG_NEAR, FOG_FAR } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { underwaterTint, lavaTint, timeIndicator } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
-import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js';
+import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js'; // 날씨(weather.js)에서 가져옵니다.
 import { getLightLevels } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { getDimension } from './dimensions.js'; // 세계마다 하늘 색(dimensions.js)에서 가져옵니다.
 import { sharedLightUniforms } from './lightShader.js'; // 최소 밝기(lightShader.js)에서 가져옵니다.

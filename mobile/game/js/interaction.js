@@ -30,7 +30,7 @@ import { getAltar } from './dimensions.js'; // 별의 제단 자리(dimensions.j
 import { mobs, hitMob, findMobByObject, spawnMob, offerGold } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
 import { swingHand } from './hand.js'; // 손(hand.js)에서 가져옵니다.
 import { playBlockSound, playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { showMessage, sleepFade } from './ui.js';
+import { showMessage, sleepFade } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { spawnXpOrbs, equipSelectedArmor } from './survival.js'; // 경험치·갑옷(survival.js)에서 가져옵니다.
 import { takeAllFromChest } from './chests.js'; // 상자(chests.js)에서 가져옵니다. // 화면 요소(ui.js)에서 가져옵니다. 잘 때 어두워지는 판
 import { igniteBlast, explode } from './explosions.js'; // 폭발(explosions.js)에서 가져옵니다.
