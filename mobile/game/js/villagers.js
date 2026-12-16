@@ -159,7 +159,7 @@ export function handleTradeClick(event) {
   while (made < times && countItem(getIdByKey(giveKey)) >= giveCount) { // 되는 만큼
     removeItem(getIdByKey(giveKey), giveCount);                    // 주고
     const left = addItem(getIdByKey(getKey), getCount);            // 받고
-    if (left > 0) spawnDrop(getIdByKey(getKey), left, state.position.x, state.position.y + 1, state.position.z); // 가방이 차면 발밑에
+    if (left > 0) spawnDrop({ id: getIdByKey(getKey), count: left }, state.position.x, state.position.y + 1, state.position.z); // 가방이 차면 발밑에
     made += 1;                                                     // 한 번
   }
   if (made === 0) return false;                                    // 못 바꿈

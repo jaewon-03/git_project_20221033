@@ -54,8 +54,8 @@ function pickHellBlock(x, y, z, isSolidAt) {
   if (biome < -0.38 && y > CONFIG.HELL_LAVA_Y - 2 && (isTop || !isSolidAt(y + 2) || !isSolidAt(y + 3))) return BLOCK_ID.mireSand; // 수렁 모래 골짜기 (3칸 깊이)
   if (isTop && biome > 0.3 && y > CONFIG.HELL_LAVA_Y) return BLOCK_ID.emberMoss; // 불이끼 땅
   if (y <= CONFIG.ANCIENT_MAX_Y && !isTop && hashToUnit(x, y, z, 75) < CONFIG.ANCIENT_CHANCE) return BLOCK_ID.ancientOre; // 고대 광석
-  if (isInVein(x, y, z, 320, ...CONFIG.HELL_QUARTZ)) return BLOCK_ID.quartzOre; // 석영 광맥
-  if (isInVein(x, y, z, 330, ...CONFIG.HELL_GOLD)) return BLOCK_ID.hellGoldOre; // 지옥 금 광맥
+  if (isInVein(x, y, z, CONFIG.HELL_QUARTZ)) return BLOCK_ID.quartzOre; // 석영 광맥
+  if (isInVein(x, y, z, CONFIG.HELL_GOLD)) return BLOCK_ID.hellGoldOre; // 지옥 금 광맥
   if (hellRockNoise(x * 0.022, z * 0.022) > 0.5) return BLOCK_ID.basalt; // 현무암 지대
   return BLOCK_ID.hellRock;                                     // 지옥암
 }
@@ -149,7 +149,7 @@ export const ALTAR_FRAMES = [-1, 0, 1].flatMap((i) => [[i, -2], [i, 2], [-2, i],
 /** 제단을 이루는 블록을 하나씩 알려 준다. visit(x, y, z, 블록 번호) */
 export function forEachAltarBlock(visit) {
   const { x, y, z } = getAltar();                               // 가운데
-  const order = ALTAR_FRAMES.map((_, i) => i).sort((a, b) => hashToUnit(a, 0, 0, 92) - hashToUnit(b, 0, 0, 92)); // 눈이 박힌 틀을 고르는 순서
+  const order = ALTAR_FRAMES.map((_, i) => i).sort((first, second) => hashToUnit(first, 0, 0, 92) - hashToUnit(second, 0, 0, 92)); // 눈이 박힌 틀을 고르는 순서
   for (let dx = -5; dx <= 5; dx++) {                            // 11×11 마당
     for (let dz = -5; dz <= 5; dz++) {                          // 앞뒤로
       const isPit = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;     // 가운데 3×3 (아래에 용암)

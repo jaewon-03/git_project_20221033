@@ -29,10 +29,10 @@ const MATERIALS = {                                                          // 
   eyeWhite: material(0xf4f4f4), pupil: material(0x2a2a35),                   // 눈 흰자·눈동자
 };
 
-/** 상자 하나를 만들어 부모에 붙인다. */
-function addBox(parent, width, height, depth, materialName, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), MATERIALS[materialName]); // 상자
-  mesh.position.set(x, y, z);                                                // 위치
+/** 상자 하나를 만들어 부모에 붙인다. size는 [가로, 높이, 앞뒤], at은 놓을 자리 [x, y, z] */
+function addBox(parent, materialName, { size, at }) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), MATERIALS[materialName]); // 상자
+  mesh.position.set(...at);                                                // 위치
   parent.add(mesh);                                                          // 붙이고
   return mesh;                                                               // 돌려줍니다.
 }
@@ -49,25 +49,25 @@ function createPivot(parent, x, y) {
 const avatar = new THREE.Group();                                            // 캐릭터 전체
 const legs = [-0.13, 0.13].map((x) => {                                      // 왼다리·오른다리
   const pivot = createPivot(avatar, x, 0.75);                                // 엉덩이 축
-  addBox(pivot, 0.24, 0.66, 0.24, 'pants', 0, -0.33, 0);                     // 바지
-  addBox(pivot, 0.26, 0.1, 0.3, 'shoes', 0, -0.7, 0.02);                     // 신발 (앞으로 살짝 나옴)
+  addBox(pivot, 'pants', { size: [0.24, 0.66, 0.24], at: [0, -0.33, 0] });                     // 바지
+  addBox(pivot, 'shoes', { size: [0.26, 0.1, 0.3], at: [0, -0.7, 0.02] });                     // 신발 (앞으로 살짝 나옴)
   return pivot;                                                              //
 });
-addBox(avatar, 0.5, 0.72, 0.28, 'jacket', 0, 1.11, 0);                       // 몸통 (점퍼)
-addBox(avatar, 0.04, 0.6, 0.01, 'jacketDark', 0, 1.13, 0.145);               // 지퍼 선
-addBox(avatar, 0.5, 0.06, 0.29, 'pants', 0, 0.78, 0);                        // 허리띠
+addBox(avatar, 'jacket', { size: [0.5, 0.72, 0.28], at: [0, 1.11, 0] });                       // 몸통 (점퍼)
+addBox(avatar, 'jacketDark', { size: [0.04, 0.6, 0.01], at: [0, 1.13, 0.145] });               // 지퍼 선
+addBox(avatar, 'pants', { size: [0.5, 0.06, 0.29], at: [0, 0.78, 0] });                        // 허리띠
 const neck = createPivot(avatar, 0, 1.47);                                   // 고개를 숙이고 드는 축 (목)
-addBox(neck, 0.46, 0.46, 0.46, 'skin', 0, 0.23, 0);                          // 머리
-addBox(neck, 0.5, 0.12, 0.5, 'hair', 0, 0.48, 0);                            // 머리카락 위
-addBox(neck, 0.5, 0.36, 0.1, 'hair', 0, 0.32, -0.21);                        // 머리카락 뒤
+addBox(neck, 'skin', { size: [0.46, 0.46, 0.46], at: [0, 0.23, 0] });                          // 머리
+addBox(neck, 'hair', { size: [0.5, 0.12, 0.5], at: [0, 0.48, 0] });                            // 머리카락 위
+addBox(neck, 'hair', { size: [0.5, 0.36, 0.1], at: [0, 0.32, -0.21] });                        // 머리카락 뒤
 [-0.1, 0.1].forEach((x) => {                                                 // 두 눈
-  addBox(neck, 0.1, 0.07, 0.02, 'eyeWhite', x, 0.24, 0.235);                 // 흰자
-  addBox(neck, 0.05, 0.07, 0.02, 'pupil', x + (x > 0 ? -0.025 : 0.025), 0.24, 0.24); // 눈동자 (가운데 쪽)
+  addBox(neck, 'eyeWhite', { size: [0.1, 0.07, 0.02], at: [x, 0.24, 0.235] });                 // 흰자
+  addBox(neck, 'pupil', { size: [0.05, 0.07, 0.02], at: [x + (x > 0 ? -0.025 : 0.025), 0.24, 0.24] }); // 눈동자 (가운데 쪽)
 });
 const arms = [0.37, -0.37].map((x) => {                                      // 왼팔(+x)·오른팔(-x). 얼굴이 +z라 오른쪽이 -x
   const pivot = createPivot(avatar, x, 1.42);                                // 어깨 축
-  addBox(pivot, 0.2, 0.56, 0.2, 'jacket', 0, -0.28, 0);                      // 소매
-  addBox(pivot, 0.2, 0.14, 0.2, 'skin', 0, -0.63, 0);                        // 손
+  addBox(pivot, 'jacket', { size: [0.2, 0.56, 0.2], at: [0, -0.28, 0] });                      // 소매
+  addBox(pivot, 'skin', { size: [0.2, 0.14, 0.2], at: [0, -0.63, 0] });                        // 손
   return pivot;                                                              //
 });
 const rightArm = arms[1];                                                    // 물건을 드는 오른팔
@@ -88,24 +88,24 @@ const AVATAR_TOOL_POSES = {
 // 칸(0 투구·1 갑옷·2 바지·3 신발)마다 재질 두 개(밝은색·어두운색)와 상자들을 미리 만들어 둡니다.
 const armorPieces = [0, 1, 2, 3].map(() => ({ light: material(0xffffff), dark: material(0xffffff), meshes: [], shownId: null })); //
 /** 갑옷 상자 하나를 만들어 몸에 붙인다. tone은 'light'(밝은 판) 또는 'dark'(테두리) */
-function addArmorBox(slot, parent, size, tone, x, y, z) {
+function addArmorBox(slot, parent, { size, tone, at }) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), armorPieces[slot][tone]); // 상자
-  mesh.position.set(x, y, z);                                     // 위치
+  mesh.position.set(...at);                                     // 위치
   mesh.visible = false;                                           // 입기 전에는 숨김
   parent.add(mesh);                                               // 몸 부분에 붙여 같이 움직이게 함
   armorPieces[slot].meshes.push(mesh);                            // 목록에 넣음
 }
-addArmorBox(0, neck, [0.56, 0.2, 0.56], 'light', 0, 0.49, 0);     // 투구 윗부분
-addArmorBox(0, neck, [0.56, 0.3, 0.14], 'light', 0, 0.26, -0.215); // 투구 뒤
-[-0.255, 0.255].forEach((x) => addArmorBox(0, neck, [0.06, 0.3, 0.42], 'dark', x, 0.26, -0.05)); // 투구 양옆
-addArmorBox(1, avatar, [0.56, 0.62, 0.36], 'light', 0, 1.17, 0);  // 갑옷 몸통
-addArmorBox(1, avatar, [0.34, 0.06, 0.38], 'dark', 0, 1.3, 0);    // 가슴 테두리
-addArmorBox(1, avatar, [0.58, 0.07, 0.38], 'dark', 0, 0.89, 0);   // 허리 테두리
-arms.forEach((pivot) => addArmorBox(1, pivot, [0.27, 0.26, 0.27], 'light', 0, -0.07, 0)); // 어깨 보호대
-addArmorBox(2, avatar, [0.54, 0.12, 0.33], 'dark', 0, 0.79, 0);   // 바지 허리띠
-legs.forEach((pivot) => addArmorBox(2, pivot, [0.255, 0.48, 0.28], 'light', 0, -0.25, 0)); // 바지 다리
-legs.forEach((pivot) => addArmorBox(3, pivot, [0.275, 0.22, 0.33], 'light', 0, -0.64, 0.015)); // 신발
-legs.forEach((pivot) => addArmorBox(3, pivot, [0.285, 0.05, 0.34], 'dark', 0, -0.53, 0.015)); // 신발 목 테두리
+addArmorBox(0, neck, { size: [0.56, 0.2, 0.56], tone: 'light', at: [0, 0.49, 0] });     // 투구 윗부분
+addArmorBox(0, neck, { size: [0.56, 0.3, 0.14], tone: 'light', at: [0, 0.26, -0.215] }); // 투구 뒤
+[-0.255, 0.255].forEach((x) => addArmorBox(0, neck, { size: [0.06, 0.3, 0.42], tone: 'dark', at: [x, 0.26, -0.05] })); // 투구 양옆
+addArmorBox(1, avatar, { size: [0.56, 0.62, 0.36], tone: 'light', at: [0, 1.17, 0] });  // 갑옷 몸통
+addArmorBox(1, avatar, { size: [0.34, 0.06, 0.38], tone: 'dark', at: [0, 1.3, 0] });    // 가슴 테두리
+addArmorBox(1, avatar, { size: [0.58, 0.07, 0.38], tone: 'dark', at: [0, 0.89, 0] });   // 허리 테두리
+arms.forEach((pivot) => addArmorBox(1, pivot, { size: [0.27, 0.26, 0.27], tone: 'light', at: [0, -0.07, 0] })); // 어깨 보호대
+addArmorBox(2, avatar, { size: [0.54, 0.12, 0.33], tone: 'dark', at: [0, 0.79, 0] });   // 바지 허리띠
+legs.forEach((pivot) => addArmorBox(2, pivot, { size: [0.255, 0.48, 0.28], tone: 'light', at: [0, -0.25, 0] })); // 바지 다리
+legs.forEach((pivot) => addArmorBox(3, pivot, { size: [0.275, 0.22, 0.33], tone: 'light', at: [0, -0.64, 0.015] })); // 신발
+legs.forEach((pivot) => addArmorBox(3, pivot, { size: [0.285, 0.05, 0.34], tone: 'dark', at: [0, -0.53, 0.015] })); // 신발 목 테두리
 
 // 활공 날개: 등에 붙은 두 장. 걸을 때는 접고, 활공하면 펼칩니다.
 const wingMaterial = new THREE.MeshLambertMaterial({ color: 0x9a88d8, side: THREE.DoubleSide }); // 연보라 날개
@@ -126,7 +126,7 @@ let wingSpread = 0;                                             // 펼친 정도
 /** 날개를 입었을 때만 보이고, 활공하면 펼친다 */
 function updateWings(dt) {
   const isWorn = Boolean(state.armor[1] && ITEM_TYPES[state.armor[1].id].glides); // 입었는지
-  wingSpread = smoothTo(wingSpread, state.isGliding ? 1 : 0, 8, dt); // 부드럽게
+  wingSpread = smoothTo(wingSpread, state.isGliding ? 1 : 0, 8 * dt); // 부드럽게
   wings.forEach(({ side, pivot }) => {                          // 두 장
     pivot.visible = isWorn;                                     // 입었을 때만
     pivot.rotation.set(0.12, side * (1 - wingSpread) * 0.95, side * (wingSpread * 0.75 - 0.35)); // 접으면 등에 붙고, 펴면 옆으로
@@ -175,10 +175,10 @@ function turnAvatar(dt) {
 /** 공중·사다리·헤엄·활 자세가 얼마나 섞일지 부드럽게 바꾼다. */
 function updatePoseAmounts(dt) {
   const isAirborne = !state.isOnGround && !state.isInWater && !state.isOnLadder; // 떠 있는지 (점프·낙하)
-  motion.air = smoothTo(motion.air, isAirborne ? 1 : 0, 8, dt);              // 공중 자세 정도
-  motion.climb = smoothTo(motion.climb, state.isOnLadder && !state.isOnGround ? 1 : 0, 8, dt); // 사다리 자세 정도
-  motion.swim = smoothTo(motion.swim, state.isInWater && !state.isOnGround ? 1 : 0, 5, dt); // 헤엄 자세 정도
-  motion.aim = smoothTo(motion.aim, state.isDrawingBow ? 1 : 0, 14, dt);     // 활 겨누는 자세 정도 (팔이 툭 올라가지 않게)
+  motion.air = smoothTo(motion.air, isAirborne ? 1 : 0, 8 * dt);              // 공중 자세 정도
+  motion.climb = smoothTo(motion.climb, state.isOnLadder && !state.isOnGround ? 1 : 0, 8 * dt); // 사다리 자세 정도
+  motion.swim = smoothTo(motion.swim, state.isInWater && !state.isOnGround ? 1 : 0, 5 * dt); // 헤엄 자세 정도
+  motion.aim = smoothTo(motion.aim, state.isDrawingBow ? 1 : 0, 14 * dt);     // 활 겨누는 자세 정도 (팔이 툭 올라가지 않게)
 }
 
 /** 팔다리를 걷기·헤엄·사다리·휘두르기에 맞춰 움직인다. */

@@ -57,7 +57,7 @@ function pullLine() {
     const [key] = CATCHES.find(([, chance]) => (roll -= chance) < 0) || CATCHES[0]; // 확률대로
     const id = getIdByKey(key);                                    // 번호
     const pull = new THREE.Vector3(state.position.x - x, 0, state.position.z - z); // 내 쪽으로
-    spawnDrop(id, 1, x, y + 0.6, z, undefined, { velocity: pull.multiplyScalar(1.15).setY(5.5 + pull.length() * 0.12), pickupDelay: 0.2 }); // 물건이 날아옴
+    spawnDrop({ id, count: 1 }, x, y + 0.6, z, { velocity: pull.multiplyScalar(1.15).setY(5.5 + pull.length() * 0.12), pickupDelay: 0.2 }); // 물건이 날아옴
     spawnXpOrbs(2 + Math.floor(Math.random() * 4), state.position.x, state.position.y + 1, state.position.z); // 경험치
     completeGoal('fish');                                          // 첫 낚시
     showMessage(`🎣 ${getItemName(id)}을(를) 낚았어요!`);          // 안내

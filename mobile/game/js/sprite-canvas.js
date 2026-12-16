@@ -28,8 +28,8 @@ export function createSprite() {
   const line = (x0, y0, x1, y1, color) => {                                     // 두 점을 잇는 선
     const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));               // 찍을 점 수
     for (let i = 0; i <= steps; i++) {                                          // 점마다
-      const t = steps === 0 ? 0 : i / steps;                                    // 0~1 진행
-      dot(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), color); // 가장 가까운 칸에 찍습니다.
+      const progress = steps === 0 ? 0 : i / steps;                                    // 0~1 진행
+      dot(Math.round(x0 + (x1 - x0) * progress), Math.round(y0 + (y1 - y0) * progress), color); // 가장 가까운 칸에 찍습니다.
     }
   };
   return { grid, dot, line };                                                   //

@@ -65,14 +65,14 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   TREE_MIN_TRUNK: 4,        // 나무 기둥 최소 높이(블록)
   TREE_MAX_TRUNK: 6,        // 나무 기둥 최대 높이(블록)
   ORE_CELL: 4,              // 광맥을 놓는 격자 크기(블록). 이 칸마다 광석 종류별로 광맥이 하나 생길 수 있다
-  ORE_VEINS: [              // 광석 종류: [블록, 가장 낮은 y, 가장 높은 y, 격자 한 칸에 광맥이 날 확률, 광맥 크기(반지름)]. 앞에 있는 것이 먼저
-    ['diamondOre', 1, 6, 0.055, 0.95], // 다이아몬드: 아주 깊은 곳에 작게
-    ['goldOre', 1, 11, 0.075, 1.05],    // 금: 깊은 곳
-    ['redOre', 1, 8, 0.15, 1.15],     // 붉은 수정: 깊은 곳에 빛나는 무리
-    ['lapisOre', 1, 12, 0.07, 1.05],  // 청금석: 드묾
-    ['ironOre', 1, 24, 0.17, 1.15],   // 철: 흔함
-    ['copperOre', 4, 24, 0.17, 1.35], // 구리: 얕은 곳에 큰 무리
-    ['coalOre', 2, 24, 0.24, 1.4],    // 석탄: 가장 흔함
+  ORE_VEINS: [              // 광석 종류: key 블록, minY·maxY 높이, salt 무늬 번호, chance 격자 한 칸에 날 확률, radius 크기. 앞에 있는 것이 먼저
+    { key: 'diamondOre', minY: 1, maxY: 6, salt: 200, chance: 0.055, radius: 0.95 }, // 다이아몬드: 아주 깊은 곳에 작게
+    { key: 'goldOre', minY: 1, maxY: 11, salt: 210, chance: 0.075, radius: 1.05 },    // 금: 깊은 곳
+    { key: 'redOre', minY: 1, maxY: 8, salt: 220, chance: 0.15, radius: 1.15 },     // 붉은 수정: 깊은 곳에 빛나는 무리
+    { key: 'lapisOre', minY: 1, maxY: 12, salt: 230, chance: 0.07, radius: 1.05 },  // 청금석: 드묾
+    { key: 'ironOre', minY: 1, maxY: 24, salt: 240, chance: 0.17, radius: 1.15 },   // 철: 흔함
+    { key: 'copperOre', minY: 4, maxY: 24, salt: 250, chance: 0.17, radius: 1.35 }, // 구리: 얕은 곳에 큰 무리
+    { key: 'coalOre', minY: 2, maxY: 24, salt: 260, chance: 0.24, radius: 1.4 },    // 석탄: 가장 흔함
   ],
   EMERALD_CHANCE: 0.006,    // 눈 덮인 높은 산속 돌 한 칸이 에메랄드 광석일 확률 (산에서만 나옴)
   CAVE_SCALE: 0.075,        // 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
@@ -259,8 +259,8 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   HELL_LAVA_Y: 7,           // 지옥 용암 바다 높이
   HELL_ROOF_Y: 47,          // 지옥 천장(기반암) 높이
   HELL_DENSITY: 0.1,        // 클수록 지옥이 더 넓게 비어 있음
-  HELL_QUARTZ: [0.16, 1.25], // 석영 광맥 확률·크기
-  HELL_GOLD: [0.1, 1.05],   // 지옥 금 광맥 확률·크기
+  HELL_QUARTZ: { salt: 320, chance: 0.16, radius: 1.25 }, // 석영 광맥: 무늬 번호·확률·크기
+  HELL_GOLD: { salt: 330, chance: 0.1, radius: 1.05 }, // 지옥 금 광맥: 무늬 번호·확률·크기
   ANCIENT_CHANCE: 0.0009,   // 깊은 지옥암 한 칸이 고대 광석일 확률
   ANCIENT_MAX_Y: 14,        // 고대 광석이 나오는 가장 높은 높이
   VOID_ISLAND_RADIUS: 46,   // 공허의 섬 가운데 섬 반지름

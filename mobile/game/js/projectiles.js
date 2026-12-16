@@ -84,7 +84,7 @@ function burstBall(shot) {
 }
 
 /** 공허 구슬이 닿은 자리로 순간 이동한다 */
-function landPearl(shot, safe) {
+function landPearl(safe) {
   spawnColorParticles(state.position.x - 0.5, state.position.y + 0.5, state.position.z - 0.5, 0x5af0d0, 12); // 떠난 자리 반짝임
   if (!isBodyBlocked(safe, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) state.position.copy(safe); // 부딪히기 바로 앞
   else state.position.set(Math.floor(safe.x) + 0.5, Math.floor(safe.y) + 0.01, Math.floor(safe.z) + 0.5); // 좁으면 칸 가운데
@@ -112,19 +112,19 @@ export function updateProjectiles(dt) {
       if (Math.random() < dt * 20) spawnColorParticles(shot.mesh.position.x - 0.5, shot.mesh.position.y - 0.5, shot.mesh.position.z - 0.5, 0x5af0d0, 1); // 자국
       if (shot.age < 2.6) continue;                             // 아직
       const { x, y, z } = shot.mesh.position;                   // 멈춘 자리
-      if (Math.random() < 0.8 || state.isCreative) { if (!state.isCreative) spawnDrop(ITEM_ID.starEye, 1, x, y, z); } // 대부분은 떨어져서 다시 주움
+      if (Math.random() < 0.8 || state.isCreative) { if (!state.isCreative) spawnDrop({ id: ITEM_ID.starEye, count: 1 }, x, y, z); } // 대부분은 떨어져서 다시 주움
       else { spawnColorParticles(x - 0.5, y - 0.5, z - 0.5, 0x5af0d0, 14); playEffect('toolBreak', 0.5); } // 가끔 깨짐
       removeShot(i);                                            // 없앰
       continue;                                                 // 다음
     }
     const steps = Math.max(1, Math.ceil(shot.velocity.length() * dt / 0.25)); // 벽을 뚫지 않게 나눔
-    for (let s = 0; s < steps; s++) {                           // 조금씩
+    for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                           // 조금씩
       const before = shot.mesh.position.clone();                // 바로 앞 자리
       shot.mesh.position.addScaledVector(shot.velocity, dt / steps); // 이동
       const point = shot.mesh.position;                         // 새 자리
       const hitsBlock = isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))); // 블록에 닿음
       const hitsPlayer = shot.kind === 'ball' && isNearPlayer(point, 0.15); // 플레이어에 닿음
-      if (hitsBlock || hitsPlayer) { removeShot(i); if (shot.kind === 'pearl') landPearl(shot, before); else burstBall(shot); break; } // 터지거나 이동
+      if (hitsBlock || hitsPlayer) { removeShot(i); if (shot.kind === 'pearl') landPearl(before); else burstBall(shot); break; } // 터지거나 이동
       if (point.y < CONFIG.FALL_LIMIT_Y || shot.age > 8) { removeShot(i); break; } // 너무 멀리 감
     }
   }

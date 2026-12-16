@@ -20,14 +20,14 @@ import { spawnColorParticles } from './particles.js'; // 파편(particles.js)에
 /** 공허 가오리의 날개와 꼬리를 움직인다 */
 export function animateManta(boss, dt) {
   boss.idleTime += dt * (boss.phase === 'dive' || boss.phase === 'dash' ? 1.9 : boss.phase === 'rest' || boss.phase === 'stun' ? 0.6 : 1); // 덮칠 때 빨리
-  const t = boss.idleTime * 2.4;                                // 날갯짓 박자
+  const flap = boss.idleTime * 2.4;                                // 날갯짓 박자
   const droop = boss.phase === 'stun' ? -0.28 : 0;              // 지치면 날개가 처짐
   boss.wings.forEach(({ side, inner, middle, outer }) => {      // 마디마다 조금씩 늦게 따라옴
-    inner.rotation.z = side * (Math.sin(t) * (droop ? 0.06 : 0.32) + 0.05 + droop);      // 안쪽
-    middle.rotation.z = side * Math.sin(t - 0.7) * 0.38;        // 가운데
-    outer.rotation.z = side * Math.sin(t - 1.4) * 0.42;         // 끝
+    inner.rotation.z = side * (Math.sin(flap) * (droop ? 0.06 : 0.32) + 0.05 + droop);      // 안쪽
+    middle.rotation.z = side * Math.sin(flap - 0.7) * 0.38;        // 가운데
+    outer.rotation.z = side * Math.sin(flap - 1.4) * 0.42;         // 끝
   });
-  boss.tail.forEach((joint, i) => { joint.rotation.set(Math.sin(t * 0.5 - i * 0.5) * 0.12, Math.sin(t * 0.7 - i * 0.6) * 0.16, 0); }); // 물결치는 꼬리
+  boss.tail.forEach((joint, i) => { joint.rotation.set(Math.sin(flap * 0.5 - i * 0.5) * 0.12, Math.sin(flap * 0.7 - i * 0.6) * 0.16, 0); }); // 물결치는 꼬리
 }
 
 /** 보호 구슬을 새로 띄운다 */
@@ -73,7 +73,7 @@ export function moveManta(boss, dt) {
   if (boss.phase === 'circle') {                                // 사람 둘레를 낮게 돎
     boss.angle += dt * 0.75;                                    // 빠르게
     const goal = new THREE.Vector3(state.position.x + Math.cos(boss.angle) * 11, state.position.y + 5 + Math.sin(boss.angle * 2) * 1.3, state.position.z + Math.sin(boss.angle) * 11); // 화살이 닿는 높이
-    flyTo(boss, goal, 13, 1.7, dt);                             // 날기
+    flyTo(boss, goal, { speed: 13, agility: 1.7, dt });                             // 날기
     faceFlight(boss, dt);                                       // 가는 쪽 보기
     boss.rainTimer -= dt;                                       // 다음 별비까지
     if (boss.rainTimer <= 0 && !state.isGameOver) { boss.rainTimer = 4.2; rainStars(); } // 별비
@@ -106,14 +106,14 @@ function startAim(boss, dashes) {
 /** 낮게 내려와 사람을 겨눈다. 마지막에 방향을 정하고 바닥에 줄을 긋는다 */
 function aimDash(boss, dt) {
   const wait = boss.dashCount === boss.dashPlan ? 2 : 1.35; // 첫 돌진은 조금 더 기다림
-  flyTo(boss, boss.aimFrom.clone().setY(state.position.y + 0.3), Math.min(20, boss.position.distanceTo(boss.aimFrom) * 3 + 2), 4, dt); // 자리로
-  turnTo(boss, boss.hasLine ? Math.atan2(boss.dashDir.x, boss.dashDir.z) : getYawToPlayer(boss), 9, dt); // 사람 보기
+  flyTo(boss, boss.aimFrom.clone().setY(state.position.y + 0.3), { speed: Math.min(20, boss.position.distanceTo(boss.aimFrom) * 3 + 2), agility: 4, dt }); // 자리로
+  turnTo(boss, boss.hasLine ? Math.atan2(boss.dashDir.x, boss.dashDir.z) : getYawToPlayer(boss), { rate: 9, dt }); // 사람 보기
   boss.body.rotation.x += (-0.25 - boss.body.rotation.x) * Math.min(1, dt * 5); // 고개를 듦 (달려들 자세)
   boss.body.rotation.z *= Math.max(0, 1 - dt * 4);              // 기울기 바로
   if (!boss.hasLine && boss.phaseTime > wait - 0.75) {          // 달려들기 0.75초 전
     boss.hasLine = true;                                        // 방향을 정함 → 이제 옆으로 비키면 됨
     boss.dashDir.set(state.position.x - boss.position.x, 0, state.position.z - boss.position.z).normalize(); // 사람 쪽
-    showDashLine(boss.position, Math.atan2(boss.dashDir.x, boss.dashDir.z), state.position.y, 27, 0.8); // 바닥 예고 줄
+    showDashLine(boss.position, Math.atan2(boss.dashDir.x, boss.dashDir.z), { nearY: state.position.y, length: 27, seconds: 0.8 }); // 바닥 예고 줄
   }
   if (boss.phaseTime < wait) return;                            // 아직
   setPhase(boss, 'dash');                                       // 돌진!
@@ -132,7 +132,7 @@ function dash(boss, dt) {
     boss.hasHit = true;                                         // 한 번만
     const isGuarded = state.isBlocking;                         // 방패를 들었나
     damagePlayer(boss.type.damage, boss.position.clone().addScaledVector(boss.dashDir, -4), '공허 가오리의 돌진에 부딪혔어요'); // 달려온 쪽에서 맞음
-    pushPlayer(boss.dashDir.x, boss.dashDir.z, isGuarded ? 5 : 13, isGuarded ? 2 : 6); // 밀려남 (막으면 조금만)
+    pushPlayer(boss.dashDir, isGuarded ? 5 : 13, isGuarded ? 2 : 6); // 밀려남 (막으면 조금만)
   }
   if (boss.phaseTime < 26 / CONFIG.MANTA_DASH_SPEED) return;    // 아직 달리는 중
   boss.dashCount -= 1;                                          // 한 번 끝

@@ -232,7 +232,7 @@ export function dropSelectedItem() {
   if (!item || state.isGameOver) return;                        // 빈 손이면 끝
   const direction = getLookDirection();                         // 바라보는 방향
   const velocity = direction.multiplyScalar(CONFIG.THROW_SPEED).add(new THREE.Vector3(0, 1.5, 0)); // 앞으로 살짝 위로
-  spawnDrop(item.id, 1, state.position.x, state.position.y + 1.4, state.position.z, item.durability, { velocity, enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 눈높이 조금 아래에서 던짐
+  spawnDrop({ ...item, count: 1 }, state.position.x, state.position.y + 1.4, state.position.z, { velocity, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 눈높이 조금 아래에서 던짐
   item.count -= 1;                                              // 하나 줄이고
   if (item.count <= 0) state.slots[state.selectedSlot] = null;  // 다 버리면 빈 칸
   playEffect('swing');                                          // 슉
@@ -245,7 +245,7 @@ export function dropEverythingOnDeath() {
   const { x, y, z } = state.position;                           // 쓰러진 곳
   if (y < CONFIG.FALL_LIMIT_Y + 2) return;                      // 세계 밖으로 떨어졌으면 아무것도 남지 않음 (그래도 아래에서 가방은 비움)
   [...state.slots, ...state.armor].forEach((item) => {          // 가방과 갑옷의 모든 물건
-    if (item) spawnDrop(item.id, item.count, x, y + 0.8, z, item.durability, { enchants: item.enchants, pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 그 자리에 흩뿌림
+    if (item) spawnDrop(item, x, y + 0.8, z, { pickupDelay: CONFIG.DROP_PICKUP_DELAY }); // 그 자리에 흩뿌림
   });
   spawnXpOrbs(Math.min(100, getLevelInfo().level * 7), x, y + 0.8, z); // 경험치는 레벨 × 7만큼만 남김 (최대 100)
 }

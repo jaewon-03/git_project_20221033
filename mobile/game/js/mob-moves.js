@@ -24,7 +24,8 @@ import { teleportRandomly } from './projectiles.js'; // 별똥(projectiles.js)�
  * 이번 프레임에 걸어갈 방향과 빠르기를 정한다. (쫓기·쏘기·도망·어슬렁)
  * @returns {{dir: THREE.Vector3, speed: number, face: THREE.Vector3|null}}
  */
-export function decideMove(mob, toPlayer, distance, dt) {
+export function decideMove(mob, toPlayer, dt) {
+  const distance = toPlayer.length();                                   // 플레이어까지 수평 거리
   const type = mob.type;                                                  // 종류
   const night = isNight();                                                // 밤인지
   const isAggressive = isMobAggressive(mob) && Math.abs(state.position.y - mob.position.y) < CONFIG.MOB_FOLLOW_HEIGHT; // 위아래로 너무 멀면 안 쫓아감
@@ -72,7 +73,7 @@ export function hoverAbove(mob, dt) {
   const isChasing = isMobAggressive(mob) && mob.position.distanceTo(state.position) < CONFIG.MOB_FOLLOW_DISTANCE; // 쫓는 중인지
   const target = Math.max(floor + 1.2, isChasing ? state.position.y + 2 : floor + 2) + Math.sin(mob.idleTime * 1.3) * 0.4; // 가려는 높이
   const wanted = Math.max(-2.2, Math.min(2.2, (target - mob.position.y) * 1.6)); // 바라는 속도
-  mob.velocityY = smoothTo(mob.velocityY, wanted, 4, dt);       // 부드럽게
+  mob.velocityY = smoothTo(mob.velocityY, wanted, 4 * dt);       // 부드럽게
 }
 
 /** 튀는 몹: 바닥에서 잠깐 움츠렸다 뛴다 */
@@ -92,7 +93,7 @@ export function updateTeleport(mob, distance, dt) {
   mob.warpIn = (mob.warpIn ?? 8) - dt;                          // 다음 이동까지
   mob.sinceWarp = (mob.sinceWarp ?? 9) + dt;                    // 마지막 이동 뒤 지난 시간
   const wasHit = mob.hurtTime > 0.2 && mob.sinceWarp > 2.5;     // 방금 맞았는지 (연달아 달아나지는 않음)
-  if (mob.isInWater && mob.hurtTime <= 0) hitMob(mob, 2, null); // 물을 싫어함
+  if (mob.isInWater && mob.hurtTime <= 0) hitMob(mob, 2, { from: null }); // 물을 싫어함
   if (!(mob.warpIn <= 0 || wasHit || mob.isInWater)) return;    // 이동할 때가 아님
   mob.warpIn = 7 + Math.random() * 8;                           // 다음 시각
   mob.sinceWarp = 0;                                            // 처음부터 다시 셈

@@ -261,7 +261,7 @@ export function updateChunks(budget = CONFIG.CHUNKS_PER_FRAME) {
       if (!chunk || !chunk.isMeshed) missing.push({ cx: center.cx + dx, cz: center.cz + dz, order: dx * dx + dz * dz }); // 아직 안 그렸으면 목록에 (중복 방지)
     }
   }
-  missing.sort((a, b) => a.order - b.order);                   // 가까운 청크부터 만듭니다.
+  missing.sort((first, second) => first.order - second.order);                   // 가까운 청크부터 만듭니다.
   let dataBudget = budget * 3;                                  // 이번에 만들 수 있는 블록 데이터 수
   if (budget > CONFIG.CHUNKS_PER_FRAME) dataBudget = Infinity;  // 시작할 때는 한꺼번에 다 만듭니다.
   for (const { cx, cz } of missing.slice(0, budget)) {          // 정해진 개수만

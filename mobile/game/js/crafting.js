@@ -194,8 +194,8 @@ export function openInventory(chestKey = null, openEnchant = false, openTrade = 
 export function closeInventory(resume = true) {
   [cursorStack, enchantSlots[0]].forEach((stack) => {                          // 집고 있던 물건과 마법부여 칸에 둔 물건은
     if (!stack) return;                                                       // 없으면 넘어감
-    const left = addItem(stack.id, stack.count, stack.durability, stack.enchants); // 가방에 돌려놓고
-    if (left > 0) dropNearPlayer(stack.id, left, stack.durability, stack.enchants); // 자리가 없으면 발밑에 떨어뜨림
+    const left = addItem(stack.id, stack.count, stack); // 가방에 돌려놓고
+    if (left > 0) dropNearPlayer({ ...stack, count: left }); // 자리가 없으면 발밑에 떨어뜨림
   });
   cursorStack = null;                                                         // 손을 비움
   enchantSlots[0] = null;                                                     // 칸도 비움
@@ -213,8 +213,8 @@ export function closeInventory(resume = true) {
 }
 
 /** 플레이어 발밑에 물건을 떨어뜨린다. */
-function dropNearPlayer(id, count, durability, enchants) {
-  spawnDrop(id, count, state.position.x, state.position.y + 1, state.position.z, durability, { enchants }); // 가슴 높이에서 떨어뜨림
+function dropNearPlayer(item) {
+  spawnDrop(item, state.position.x, state.position.y + 1, state.position.z); // 가슴 높이에서 떨어뜨림
 }
 
 /** 가방 칸·제작법·집은 물건을 모두 다시 그린다. */
@@ -375,13 +375,13 @@ function paintCursor() {
 /** 플레이어 둘레(CONFIG.STATION_DISTANCE)에 작업대·화로가 있는지 찾는다. */
 export function findNearbyStations() {
   const found = { craftingTable: false, furnace: false, brewingStand: false };          // 처음엔 없음
-  const r = CONFIG.STATION_DISTANCE;                               // 찾는 거리
+  const range = CONFIG.STATION_DISTANCE;                               // 찾는 거리
   const px = Math.floor(state.position.x);                         // 플레이어 칸
   const py = Math.floor(state.position.y);                         // 플레이어 발 높이
   const pz = Math.floor(state.position.z);                         // 플레이어 z 칸
-  for (let dy = -r; dy <= r; dy++) {                               // 둘레 칸을 모두 봅니다. (9×9×9, 열 때만 하므로 괜찮음)
-    for (let dz = -r; dz <= r; dz++) {                             // 하나씩 돌며
-      for (let dx = -r; dx <= r; dx++) {                           // 하나씩 돌며
+  for (let dy = -range; dy <= range; dy++) {                               // 둘레 칸을 모두 봅니다. (9×9×9, 열 때만 하므로 괜찮음)
+    for (let dz = -range; dz <= range; dz++) {                             // 하나씩 돌며
+      for (let dx = -range; dx <= range; dx++) {                           // 하나씩 돌며
         const blockId = getBlock(px + dx, py + dy, pz + dz);       // 그 칸의 블록
         if (blockId === BLOCK_ID.craftingTable) found.craftingTable = true; // 작업대
         if (blockId === BLOCK_ID.furnace) found.furnace = true;    // 화로
@@ -417,7 +417,7 @@ function renderRecipes() {
   const stations = findNearbyStations();                           // 가까운 작업 장소
   stationInfo.textContent = `작업대 ${stations.craftingTable ? '✔' : '✖'} · 화로 ${stations.furnace ? '✔' : '✖'} · 물약 솥 ${stations.brewingStand ? '✔' : '✖'} · 화로 연료 ${state.furnaceFuel}번`; // 위쪽 안내
   const rows = RECIPES.map((recipe, index) => ({ recipe, index, check: checkRecipe(recipe, stations) })); // 제작법마다 확인
-  rows.sort((a, b) => Number(b.check.ok) - Number(a.check.ok));     // 만들 수 있는 것을 위로 (순서는 그대로 유지)
+  rows.sort((first, second) => Number(second.check.ok) - Number(first.check.ok));     // 만들 수 있는 것을 위로 (순서는 그대로 유지)
   recipeList.innerHTML = '';                                       // 비우고
   rows.forEach(({ recipe, index, check }) => {                     // 줄마다
     const [key, count] = recipe.result;                            // 결과
@@ -485,7 +485,7 @@ export function craftOnce(recipe) {
   }
   const [key, count] = recipe.result;                              // 결과
   const id = getIdByKey(key);                                      // 결과 물건 번호
-  const left = addItem(id, count, undefined, keptEnchants);     // 가방에 넣습니다.
-  if (left > 0) { dropNearPlayer(id, left, undefined, keptEnchants); showMessage('가방이 꽉 차서 발밑에 떨어뜨렸어요'); } // 자리가 없으면 발밑에
+  const left = addItem(id, count, { enchants: keptEnchants });     // 가방에 넣습니다.
+  if (left > 0) { dropNearPlayer({ id, count: left, enchants: keptEnchants }); showMessage('가방이 꽉 차서 발밑에 떨어뜨렸어요'); } // 자리가 없으면 발밑에
   scheduleSave();                                                  // 저장 예약
 }

@@ -78,7 +78,7 @@ function landMeteor({ spot, target }) {
   [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dz], i) => { if (i < 2 || Math.random() < 0.6) list.push([spot.x + dx, spot.y - 2, spot.z + dz, BLOCK_ID.starOre]); }); // 바닥 가운데 별조각 광석
   list.push([spot.x, spot.y - 3, spot.z, BLOCK_ID.basalt]);        // 광석 아래 받침
   setBlocks(list);                                                 // 한꺼번에
-  mobs.filter((mob) => mob.dyingTime < 0 && mob.position.distanceTo(target) < 5).forEach((mob) => hitMob(mob, 30, target, false)); // 맞은 것들
+  mobs.filter((mob) => mob.dyingTime < 0 && mob.position.distanceTo(target) < 5).forEach((mob) => hitMob(mob, 30, { from: target, byPlayer: false })); // 맞은 것들
   if (state.position.distanceTo(target) < 5) damagePlayer(40, target, '별똥별에 맞았어요'); // 사람도
   const closeness = Math.max(0.2, 1 - state.position.distanceTo(target) / 90); // 가까울수록 크게
   playEffect('explosion', closeness);                              // 쾅
@@ -124,11 +124,11 @@ export function updateMeteors(dt) {
   planNight(dt);                                                   // 오늘 밤 계획
   if (fall) {                                                      // 떨어지는 중
     fall.time += dt;                                               // 시간
-    const t = Math.min(1, fall.time / CONFIG.METEOR_FALL_SECONDS); // 얼마나 왔나
-    rock.position.copy(fall.from).lerp(fall.target, t * t);        // 점점 빨라짐
+    const progress = Math.min(1, fall.time / CONFIG.METEOR_FALL_SECONDS); // 얼마나 왔나
+    rock.position.copy(fall.from).lerp(fall.target, progress * progress);        // 점점 빨라짐
     rock.rotation.x += dt * 7; rock.rotation.y += dt * 5;          // 빙글빙글
     if (Math.random() < dt * 45) spawnColorParticles(rock.position.x - 0.5, rock.position.y - 0.5, rock.position.z - 0.5, Math.random() < 0.5 ? 0xffe27a : 0xff8a2a, 2); // 불꼬리
-    if (t >= 1) { const done = fall; fall = null; scene.remove(rock); landMeteor(done); } // 땅에 닿음
+    if (progress >= 1) { const done = fall; fall = null; scene.remove(rock); landMeteor(done); } // 땅에 닿음
   }
   if (crater) {                                                    // 빛기둥이 있으면
     crater.left -= dt;                                             // 시간이 감

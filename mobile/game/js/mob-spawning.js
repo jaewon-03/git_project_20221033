@@ -47,7 +47,7 @@ export function spawnMob(kind, x, y, z, options = {}) {
     lastHitByPlayer: false, idleTime: Math.random() * 10,                 // 플레이어가 쓰러뜨렸는지(경험치), 숨 쉬는 동작 시간
   };
   mobs.push(mob);                                                         // 목록에 넣고
-  updateBodyLight(mob.position, mob.height, mob.light, 0);                // 생긴 자리의 빛으로 바로 맞춤
+  updateBodyLight(mob, mob.light, 0);                // 생긴 자리의 빛으로 바로 맞춤
   return mob;                                                             // 돌려줍니다.
 }
 

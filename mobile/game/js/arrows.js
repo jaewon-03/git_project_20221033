@@ -46,10 +46,9 @@ function createArrowMesh() {
  * 화살을 쏜다.
  * @param {THREE.Vector3} from - 출발 위치 (눈)
  * @param {THREE.Vector3} direction - 쏘는 방향 (길이 1)
- * @param {number} charge - 당긴 정도 (0~1)
- * @param {object} [options] - owner: 쏜 몹 (플레이어면 null), damage: 정한 공격력
+ * @param {object} shot - charge: 당긴 정도 (0~1), owner: 쏜 몹 (플레이어면 null), damage: 정한 공격력
  */
-export function shootArrow(from, direction, charge, { owner = null, damage = null } = {}) {
+export function shootArrow(from, direction, { charge, owner = null, damage = null }) {
   if (arrows.length >= CONFIG.ARROW_LIMIT) removeArrow(0);           // 너무 많으면 가장 오래된 화살을 지웁니다.
   const speed = CONFIG.ARROW_MIN_SPEED + (CONFIG.ARROW_MAX_SPEED - CONFIG.ARROW_MIN_SPEED) * charge; // 많이 당길수록 빠르게
   const mesh = createArrowMesh();                                    // 모양
@@ -96,12 +95,12 @@ export function updateArrows(dt) {
     const distance = arrow.velocity.length() * dt;                   // 이번 프레임에 날아갈 거리
     const steps = Math.max(1, Math.ceil(distance / 0.2));            // 0.2칸씩 나눠 확인 (빨라도 좀비·벽을 뚫지 않게)
     const step = arrow.velocity.clone().multiplyScalar(dt / steps);  // 한 번에 움직일 거리
-    for (let s = 0; s < steps; s++) {                                // 나눈 만큼
+    for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                                // 나눈 만큼
       arrow.mesh.position.add(step);                                 // 움직이고
       const point = arrow.mesh.position;                             // 지금 위치
       const mob = findMobAt(point, arrow.owner);                     // 몬스터·동물에 맞았는지 쏜 해골 자신은 빼고
       if (mob) {                                                     // 맞았으면
-        hitMob(mob, arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity)); // 날아온 쪽 반대로 밀려나게 피해를 줍니다.
+        hitMob(mob, arrow.damage, { from: arrow.mesh.position.clone().sub(arrow.velocity) }); // 날아온 쪽 반대로 밀려나게 피해를 줍니다.
         removeArrow(i);                                              // 화살은 사라집니다.
         break;                                                       //
       }

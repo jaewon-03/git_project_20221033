@@ -29,9 +29,9 @@ import { spawnXpOrbs } from './survival.js'; // 경험치(survival.js)에서 가
  * 몹을 때린다. (플레이어 공격·화살·햇빛)
  * @param {object} mob - 맞은 몹
  * @param {number} damage - 줄어드는 체력
- * @param {THREE.Vector3|null} from - 때린 곳 (밀려나는 방향). null이면 밀리지 않음 (햇빛)
+ * @param {object} [options] - from: 때린 곳 (밀려나는 방향, null이면 밀리지 않음), byPlayer: 플레이어가 때렸는지
  */
-export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.position, byPlayer = true) { // byPlayer: 플레이어가 때렸는지 (폭발이면 경험치 없음)
+export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, { from = state.position, byPlayer = true } = {}) { // byPlayer: 플레이어가 때렸는지 (폭발이면 경험치 없음)
   if (mob.dyingTime >= 0) return;                                         // 이미 쓰러지는 중이면 무시
   if (from && byPlayer && mob.type.hostile && mob.type.attack !== 'orb') damage *= getRules().hit; // 난이도 (보호 구슬은 그대로)
   mob.health -= from && mob.type.attack === 'boss' ? scaleBossDamage(mob, damage) : damage; // 보스는 때에 따라 통하는 정도가 다름
@@ -78,7 +78,7 @@ export function updateBarter(mob, dt) {
   const key = pickWeighted(BARTER_TABLE.map(([name, , , weight]) => [name, weight])); // 줄 물건
   const [, min, max] = BARTER_TABLE.find(([name]) => name === key); // 개수 범위
   const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z).normalize(); // 내 쪽
-  spawnDrop(getIdByKey(key), min + Math.floor(Math.random() * (max - min + 1)), mob.position.x + toPlayer.x, mob.position.y + 1, mob.position.z + toPlayer.z); // 던져 줌
+  spawnDrop({ id: getIdByKey(key), count: min + Math.floor(Math.random() * (max - min + 1)) }, mob.position.x + toPlayer.x, mob.position.y + 1, mob.position.z + toPlayer.z); // 던져 줌
   playEffect('pickup', 0.8);                                    // 톡
 }
 
@@ -91,7 +91,7 @@ export function finishDeath(mob) {
     if (Math.random() > chance) return;                                   // 확률에 안 걸리면 없음
     const count = min + Math.floor(Math.random() * (max - min + 1));      // 개수 (min~max)
     const id = getIdByKey(key);                                           // 이름 → 번호
-    if (count > 0 && id !== null) spawnDrop(id, count, x, y + 0.5, z);    // 땅에 떨어뜨립니다.
+    if (count > 0 && id !== null) spawnDrop({ id, count }, x, y + 0.5, z);    // 땅에 떨어뜨립니다.
   });
   if (mob.lastHitByPlayer) spawnXpOrbs(mob.type.hostile ? Math.round(5 * getRules().xp) : 1 + Math.floor(Math.random() * 3), x, y + 0.5, z); // 경험치 구슬 (몬스터 5, 동물 1~3)
   removeMob(mob);                                                         // 사라집니다.
@@ -123,5 +123,5 @@ export function updateBurning(mob, dt) {
   if (!mob.isBurning) return;                                             // 조건이 맞지 않으면 끝냅니다.
   spawnColorParticles(mob.position.x - 0.5, mob.position.y + mob.height * 0.6, mob.position.z - 0.5, 0xff8a1e, 4); // 불꽃 조각
   playEffect('fizz', soundVolumeFor(mob) * 0.6);                          // 치익
-  hitMob(mob, inLava ? 8 : CONFIG.SUN_BURN_DAMAGE, null);                 // 체력이 줄어듦 (밀리지 않음)
+  hitMob(mob, inLava ? 8 : CONFIG.SUN_BURN_DAMAGE, { from: null });                 // 체력이 줄어듦 (밀리지 않음)
 }

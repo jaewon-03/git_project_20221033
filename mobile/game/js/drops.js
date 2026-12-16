@@ -24,20 +24,18 @@ const beforePosition = new THREE.Vector3(); // 움직이기 전 위치를 담는
 
 /**
  * 물건을 땅에 떨어뜨린다.
- * @param {number} id - 블록·물건 번호
- * @param {number} count - 개수
+ * @param {object} item - id: 블록·물건 번호, count: 개수, durability: 도구의 남은 내구도, enchants: 걸린 마법
  * @param {number} x - 떨어뜨릴 곳 x (블록 가운데면 +0.5)
  * @param {number} y - 높이
  * @param {number} z - 앞뒤
- * @param {number} [durability] - 도구의 남은 내구도
  * @param {object} [options] - { velocity: 던지는 속도(THREE.Vector3), pickupDelay: 다시 주울 수 있을 때까지 시간(초) }
  */
-export function spawnDrop(id, count, x, y, z, durability, options = {}) {
+export function spawnDrop({ id, count, durability, enchants }, x, y, z, options = {}) {
   if (count <= 0) return;                                            // 개수가 없으면 끝
   if (drops.length >= CONFIG.DROP_LIMIT) removeDrop(0);             // 너무 많으면 가장 오래된 것부터 지웁니다.
   let mesh;                                                          // 보이는 모양
   if (isItem(id)) {                                                  // 물건이면 픽셀 입체
-    mesh = new THREE.Mesh(buildItemGeometry(id), options.enchants ? enchantedMaterial : toolMaterial);      // 무기·재료는 납작한 픽셀 모양
+    mesh = new THREE.Mesh(buildItemGeometry(id), enchants ? enchantedMaterial : toolMaterial);      // 무기·재료는 납작한 픽셀 모양
     mesh.scale.setScalar(0.42);                                      // 작게
   } else {                                                           // 블록이면 작은 블록
     if (!blockGeometryCache.has(id)) blockGeometryCache.set(id, buildBlockGeometry(id)); // 처음 보는 블록이면 모양을 만들고
@@ -48,7 +46,7 @@ export function spawnDrop(id, count, x, y, z, durability, options = {}) {
   scene.add(mesh);                                                   // 무대에 넣습니다.
   const angle = Math.random() * Math.PI * 2;                         // 아무 방향으로
   drops.push({                                                       // 목록에 넣습니다.
-    id, count, durability, enchants: options.enchants, mesh,                                     // 무엇을 몇 개
+    id, count, durability, enchants, mesh,                                     // 무엇을 몇 개
     velocity: options.velocity ? options.velocity.clone() : new THREE.Vector3(Math.cos(angle) * 1.5, 4, Math.sin(angle) * 1.5), // 살짝 튀어 오르며 흩어집니다. 던지면 그 속도로
     age: 0, spin: Math.random() * Math.PI * 2,                       // 생긴 지 지난 시간, 도는 각도
     pickupDelay: options.pickupDelay ?? 0.5, dimension: state.dimension,                         // 이 시간이 지나야 주울 수 있음 (Q로 버린 것은 길게)
@@ -80,7 +78,7 @@ function pullDrop(drop, chest, dt) {
   const distance = position.distanceTo(chest);                        // 플레이어까지 거리
   position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
   if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
-    const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // 인벤토리에 넣고
+    const left = addItem(drop.id, drop.count, drop);  // 인벤토리에 넣고
     if (left < drop.count) playEffect('pickup');                 // 하나라도 들어갔으면 '뽁'
     if (left === 0) return true;                 // 다 들어가면 사라집니다.
     drop.count = left;                                           // 가방이 꽉 차면 남은 만큼 그대로 둡니다.

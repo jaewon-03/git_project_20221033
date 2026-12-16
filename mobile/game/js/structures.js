@@ -61,7 +61,7 @@ function getDungeonInCell(cellX, cellZ) {
 }
 
 /** 주변 칸의 건물들을 모은다. */
-function collectNear(find, cell, x, z, reach) {
+function collectNear({ find, cell }, x, z, reach) {
   const list = [];                                                 // 결과
   for (let cz = Math.floor((z - reach) / cell); cz <= Math.floor((z + reach) / cell); cz++) { // 세로 칸
     for (let cx = Math.floor((x - reach) / cell); cx <= Math.floor((x + reach) / cell); cx++) { // 가로 칸
@@ -74,12 +74,12 @@ function collectNear(find, cell, x, z, reach) {
 
 /** 가까운 마을들 */
 export function getVillagesNear(x, z, reach) {
-  return collectNear(getVillageInCell, CONFIG.VILLAGE_CELL, x, z, reach); // 마을 칸에서 찾음
+  return collectNear({ find: getVillageInCell, cell: CONFIG.VILLAGE_CELL }, x, z, reach); // 마을 칸에서 찾음
 }
 
 /** 가까운 지하 유적들 */
 export function getDungeonsNear(x, z, reach) {
-  return collectNear(getDungeonInCell, CONFIG.DUNGEON_CELL, x, z, reach); // 유적 칸에서 찾음
+  return collectNear({ find: getDungeonInCell, cell: CONFIG.DUNGEON_CELL }, x, z, reach); // 유적 칸에서 찾음
 }
 
 /**
@@ -90,7 +90,7 @@ export function getDungeonsNear(x, z, reach) {
 export function findNearest(kind, x, z, accept = () => true) {
   const find = kind === 'village' ? getVillagesNear : getDungeonsNear; // 찾는 방법
   for (const reach of [60, 160, 420]) {                            // 가까운 곳부터 넓혀 가며
-    const list = find(x, z, reach).filter(accept).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); // 가까운 순
+    const list = find(x, z, reach).filter(accept).sort((first, second) => Math.hypot(first.x - x, first.z - z) - Math.hypot(second.x - x, second.z - z)); // 가까운 순
     if (list.length > 0) return list[0];                           // 찾음
   }
   return null;                                                     // 없음
@@ -123,22 +123,22 @@ function buildHouse(village, house, put) {
   const cx = village.x + house.dx; const cz = village.z + house.dz; // 집 가운데
   const y = getTerrainHeight(cx, cz);                              // 바닥 높이
   const roof = house.kind === 'home' ? BLOCK_ID.wood : house.kind === 'smith' ? BLOCK_ID.stone : BLOCK_ID.brick; // 지붕 재료
-  const at = (u, dy, v, id) => { const [dx, dz] = rotate(u, v, house.turn); put(cx + dx, y + dy, cz + dz, id); }; // 돌려서 놓기
-  for (let u = -3; u <= 3; u++) {                                  // 옆으로
-    for (let v = -3; v <= 4; v++) {                                // 앞뒤로 (4는 문 앞 디딤돌 줄)
-      for (let dy = 1; dy <= 8; dy++) at(u, dy, v, BLOCK_ID.air);  // 자리를 비움
-      if (v === 4) { if (u === 0) { at(0, 0, 4, BLOCK_ID.stone); for (let dy = -1; dy >= -3; dy--) at(0, dy, 4, BLOCK_ID.dirt); } continue; } // 문 앞 디딤돌
-      const isWall = Math.abs(u) === 3 || Math.abs(v) === 3;       // 벽 자리인가
-      const isCorner = Math.abs(u) === 3 && Math.abs(v) === 3;     // 모서리인가
-      at(u, 0, v, isWall ? BLOCK_ID.stone : BLOCK_ID.planks);      // 바닥
-      for (let dy = -1; dy >= -5; dy--) at(u, dy, v, BLOCK_ID.dirt); // 바닥 아래를 메움
-      for (let dy = 1; dy <= 3; dy++) if (isWall) at(u, dy, v, isCorner ? BLOCK_ID.wood : BLOCK_ID.planks); // 벽과 기둥
-      const top = 4 + 3 - Math.abs(v);                             // 박공지붕: 가운데로 갈수록 높음
-      for (let dy = 4; dy < top; dy++) if (Math.abs(u) === 3) at(u, dy, v, BLOCK_ID.planks); // 지붕 밑 세모 벽
-      at(u, top, v, roof);                                         // 지붕
+  const at = (side, dy, depth, id) => { const [dx, dz] = rotate(side, depth, house.turn); put(cx + dx, y + dy, cz + dz, id); }; // 돌려서 놓기
+  for (let side = -3; side <= 3; side++) {                                  // 옆으로
+    for (let depth = -3; depth <= 4; depth++) {                                // 앞뒤로 (4는 문 앞 디딤돌 줄)
+      for (let dy = 1; dy <= 8; dy++) at(side, dy, depth, BLOCK_ID.air);  // 자리를 비움
+      if (depth === 4) { if (side === 0) { at(0, 0, 4, BLOCK_ID.stone); for (let dy = -1; dy >= -3; dy--) at(0, dy, 4, BLOCK_ID.dirt); } continue; } // 문 앞 디딤돌
+      const isWall = Math.abs(side) === 3 || Math.abs(depth) === 3;       // 벽 자리인가
+      const isCorner = Math.abs(side) === 3 && Math.abs(depth) === 3;     // 모서리인가
+      at(side, 0, depth, isWall ? BLOCK_ID.stone : BLOCK_ID.planks);      // 바닥
+      for (let dy = -1; dy >= -5; dy--) at(side, dy, depth, BLOCK_ID.dirt); // 바닥 아래를 메움
+      for (let dy = 1; dy <= 3; dy++) if (isWall) at(side, dy, depth, isCorner ? BLOCK_ID.wood : BLOCK_ID.planks); // 벽과 기둥
+      const top = 4 + 3 - Math.abs(depth);                             // 박공지붕: 가운데로 갈수록 높음
+      for (let dy = 4; dy < top; dy++) if (Math.abs(side) === 3) at(side, dy, depth, BLOCK_ID.planks); // 지붕 밑 세모 벽
+      at(side, top, depth, roof);                                         // 지붕
     }
   }
-  [[-3, 0], [3, 0], [-2, 3], [2, 3], [0, -3]].forEach(([u, v]) => at(u, 2, v, BLOCK_ID.glass)); // 창문
+  [[-3, 0], [3, 0], [-2, 3], [2, 3], [0, -3]].forEach(([side, depth]) => at(side, 2, depth, BLOCK_ID.glass)); // 창문
   const door = house.turn % 2 === 0 ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 문이 보는 쪽
   at(0, 1, 3, door); at(0, 2, 3, door);                            // 문 두 칸
   at(2, 1, 2, BLOCK_ID.torch);                                     // 안을 밝히는 횃불
@@ -155,8 +155,8 @@ function buildPath(village, house, put) {
   const steps = Math.max(Math.abs(x0 - village.x), Math.abs(z0 - village.z)); // 칸 수
   for (let i = 0; i <= steps; i++) {                               // 한 칸씩
     const x = Math.round(x0 + (village.x - x0) * (i / steps)); const z = Math.round(z0 + (village.z - z0) * (i / steps)); // 길 위 자리
-    for (let w = 0; w <= 1; w++) {                                 // 두 칸 너비
-      const px = house.turn % 2 === 0 ? x + w : x; const pz = house.turn % 2 === 0 ? z : z + w; // 옆 칸
+    for (let lane = 0; lane <= 1; lane++) {                                 // 두 칸 너비
+      const px = house.turn % 2 === 0 ? x + lane : x; const pz = house.turn % 2 === 0 ? z : z + lane; // 옆 칸
       const y = getTerrainHeight(px, pz);                          // 땅 높이
       put(px, y, pz, hashToUnit(px, 5, pz, 124) < 0.55 ? BLOCK_ID.dirt : BLOCK_ID.stone); // 흙과 돌을 섞음
       put(px, y + 1, pz, BLOCK_ID.air);                            // 위의 풀을 치움

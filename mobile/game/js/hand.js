@@ -115,10 +115,10 @@ function updateHandSmooth(dt) {
   const pitchSpeed = (state.pitch - smooth.lastPitch) / Math.max(dt, 0.001); // 위아래로 돌리는 빠르기
   smooth.lastYaw = state.yaw;                                              // 이번 각도 기억
   smooth.lastPitch = state.pitch;                                          // (위아래도)
-  smooth.swayX = smoothTo(smooth.swayX, Math.max(-0.08, Math.min(0.08, yawSpeed * 0.012)), 10, dt); // 돌리는 반대쪽으로 손이 살짝 남았다 따라옴
-  smooth.swayY = smoothTo(smooth.swayY, Math.max(-0.06, Math.min(0.06, -pitchSpeed * 0.01)), 10, dt); // 위아래도
-  smooth.draw = smoothTo(smooth.draw, state.bowCharge, 16, dt);            // 활 당기기 자세 (놓을 때 툭 사라지지 않게)
-  smooth.eat = smoothTo(smooth.eat, state.isEating ? Math.min(1, state.eatProgress * 5) : 0, 12, dt); // 먹기 자세
+  smooth.swayX = smoothTo(smooth.swayX, Math.max(-0.08, Math.min(0.08, yawSpeed * 0.012)), 10 * dt); // 돌리는 반대쪽으로 손이 살짝 남았다 따라옴
+  smooth.swayY = smoothTo(smooth.swayY, Math.max(-0.06, Math.min(0.06, -pitchSpeed * 0.01)), 10 * dt); // 위아래도
+  smooth.draw = smoothTo(smooth.draw, state.bowCharge, 16 * dt);            // 활 당기기 자세 (놓을 때 툭 사라지지 않게)
+  smooth.eat = smoothTo(smooth.eat, state.isEating ? Math.min(1, state.eatProgress * 5) : 0, 12 * dt); // 먹기 자세
 }
 
 /**
@@ -144,7 +144,7 @@ function placeHand(bobX, bobY) {
 
 /** 방패로 막는 동안 방패를 왼쪽 앞으로 들어 올린다. */
 function updateGuard({ bobX, bobY, itemId }, dt) {
-  guard = smoothTo(guard, state.isBlocking ? 1 : 0, 16, dt);    // 방패를 올리고 내림
+  guard = smoothTo(guard, state.isBlocking ? 1 : 0, 16 * dt);    // 방패를 올리고 내림
   guardMesh.visible = guard > 0.03;                             // 막을 때만 보임
   guardMesh.position.set(-0.3 + bobX, -1 + guard * 0.6 + bobY, -0.85); // 아래에서 왼쪽 앞으로 올라옴
   guardMesh.rotation.set(0.05, 0.35, 0.02);                     // 살짝 비스듬히

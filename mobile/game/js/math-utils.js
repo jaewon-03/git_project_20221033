@@ -18,10 +18,9 @@ export function angleDifference(from, to) {
  * 값을 목표 쪽으로 부드럽게 옮긴다. (프레임 수와 관계없이 같은 빠르기)
  * @param {number} value - 지금 값
  * @param {number} target - 목표 값
- * @param {number} speed - 클수록 빨리 따라감
- * @param {number} dt - 흐른 시간(초)
+ * @param {number} step - 따라가는 빠르기 × 흐른 시간(초). 빠르기가 클수록 빨리 따라감
  * @returns {number} 옮긴 값
  */
-export function smoothTo(value, target, speed, dt) {
-  return value + (target - value) * (1 - Math.exp(-speed * dt)); // 남은 거리를 조금씩 줄입니다.
+export function smoothTo(value, target, step) {
+  return value + (target - value) * (1 - Math.exp(-step)); // 남은 거리를 조금씩 줄입니다.
 }

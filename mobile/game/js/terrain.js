@@ -119,11 +119,9 @@ export function hashToUnit(x, y, z, salt) {
 
 /**
  * 광맥(광석이 뭉쳐 있는 덩어리) 안인지. 세계를 작은 격자로 나누고, 뽑힌 칸의 한 점 둘레가 광맥이 된다.
- * @param {number} salt - 종류마다 다른 무늬가 나오게 하는 숫자
- * @param {number} chance - 격자 한 칸에 광맥이 생길 확률
- * @param {number} radius - 광맥 반지름(블록)
+ * @param {object} vein - salt: 종류마다 다른 무늬가 나오게 하는 숫자, chance: 격자 한 칸에 광맥이 생길 확률, radius: 광맥 반지름(블록)
  */
-export function isInVein(x, y, z, salt, chance, radius) {
+export function isInVein(x, y, z, { salt, chance, radius }) {
   const cell = CONFIG.ORE_CELL;                               // 격자 크기
   const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell); // 들어 있는 격자 칸
   if (hashToUnit(cx, cy, cz, salt) > chance) return false;    // 안 뽑힌 칸 (대부분 여기서 끝나 빠름)
@@ -136,9 +134,8 @@ export function isInVein(x, y, z, salt, chance, radius) {
 
 /** 이 자리의 광석 번호 (없으면 null). 종류·높이·확률은 CONFIG.ORE_VEINS */
 function findOre(x, y, z, height) {
-  for (let i = 0; i < CONFIG.ORE_VEINS.length; i++) {         // 귀한 것부터
-    const [key, minY, maxY, chance, radius] = CONFIG.ORE_VEINS[i]; // 종류 하나
-    if (y >= minY && y <= maxY && isInVein(x, y, z, 200 + i * 10, chance, radius)) return BLOCK_ID[key]; // 광맥 안
+  for (const vein of CONFIG.ORE_VEINS) {                      // 귀한 것부터
+    if (y >= vein.minY && y <= vein.maxY && isInVein(x, y, z, vein)) return BLOCK_ID[vein.key]; // 광맥 안
   }
   if (height >= CONFIG.SNOW_HEIGHT && hashToUnit(x, y, z, 290) < CONFIG.EMERALD_CHANCE) return BLOCK_ID.emeraldOre; // 높은 산속 에메랄드
   return null;                                                // 그냥 돌
@@ -190,7 +187,7 @@ export function valueNoise3D(x, y, z, salt) {
   const x0 = Math.floor(x); const y0 = Math.floor(y); const z0 = Math.floor(z); // 아래쪽 격자 꼭짓점
   const tx = fade(x - x0); const ty = fade(y - y0); const tz = fade(z - z0);    // 칸 안에서의 위치 (부드럽게)
   const corner = (dx, dy, dz) => hashToUnit(x0 + dx, y0 + dy, z0 + dz, salt) * 2 - 1; // 꼭짓점 값 (-1~1)
-  const lerp = (a, b, t) => a + (b - a) * t;                                    // 두 값 사이
+  const lerp = (from, to, ratio) => from + (to - from) * ratio;                                    // 두 값 사이
   const bottom = lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), tx), lerp(corner(0, 0, 1), corner(1, 0, 1), tx), tz); // 아래 네 꼭짓점을 섞고
   const top = lerp(lerp(corner(0, 1, 0), corner(1, 1, 0), tx), lerp(corner(0, 1, 1), corner(1, 1, 1), tx), tz);    // 위 네 꼭짓점을 섞은 뒤
   return lerp(bottom, top, ty);                                                 // 위아래를 섞습니다.
@@ -204,12 +201,12 @@ export function valueNoise3D(x, y, z, salt) {
 function isCave(x, y, z, height) {
   const isDryLand = height > CONFIG.SEA_LEVEL + 2;                              // 물가에서 떨어진 마른 땅인지
   if (y > (isDryLand ? height : height - 4)) return false;                      // 물 밑은 천장을 4칸 남김
-  const s = CONFIG.CAVE_SCALE;                                                  // 굴 무늬 크기
-  const a = valueNoise3D(x * s, y * s * 1.6, z * s, 31);                        // 첫 번째 무늬 (위아래로 촘촘하게 해서 굴이 옆으로 길게)
-  if (Math.abs(a) > CONFIG.CAVE_WIDTH) return false;                            // 0에서 멀면 동굴이 아님 (PERF: 두 번째 무늬는 계산 안 함)
-  const b = valueNoise3D(x * s + 100, y * s * 1.6, z * s - 100, 47);            // 두 번째 무늬
+  const scale = CONFIG.CAVE_SCALE;                                                  // 굴 무늬 크기
+  const firstPattern = valueNoise3D(x * scale, y * scale * 1.6, z * scale, 31);                        // 첫 번째 무늬 (위아래로 촘촘하게 해서 굴이 옆으로 길게)
+  if (Math.abs(firstPattern) > CONFIG.CAVE_WIDTH) return false;                            // 0에서 멀면 동굴이 아님 (PERF: 두 번째 무늬는 계산 안 함)
+  const secondPattern = valueNoise3D(x * scale + 100, y * scale * 1.6, z * scale - 100, 47);            // 두 번째 무늬
   const width = CONFIG.CAVE_WIDTH * (y >= height - 1 ? 0.6 : 1);                // 땅 위로 뚫리는 입구는 좁게
-  return Math.abs(b) < width && Math.abs(a) < width;                            // 두 무늬가 모두 0 근처면 동굴
+  return Math.abs(secondPattern) < width && Math.abs(firstPattern) < width;                            // 두 무늬가 모두 0 근처면 동굴
 }
 
 // ===== 나무 =====

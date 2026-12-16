@@ -50,16 +50,16 @@ export function breakBlockAt(x, y, z, canHarvest) {
   if (brokenId === BLOCK_ID.spawner) completeGoal('spawner');     // 소환석을 부숨
   if (BLOCK_TYPES[brokenId].door) breakOtherDoorHalf(x, y, z);  // 문이면 위·아래 다른 반쪽도 함께 치웁니다. (문은 하나만 떨어짐)
   if (BLOCK_TYPES[brokenId].container) {                        // 상자면
-    takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item.id, item.count, x + 0.5, y + 0.5, z + 0.5, item.durability, { enchants: item.enchants })); // 안의 물건을 모두 쏟습니다.
+    takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item, x + 0.5, y + 0.5, z + 0.5)); // 안의 물건을 모두 쏟습니다.
   }
   if (canHarvest && !state.isCreative && BLOCK_TYPES[brokenId].xp) spawnXpOrbs(BLOCK_TYPES[brokenId].xp, x + 0.5, y + 0.5, z + 0.5); // 광석은 경험치 구슬도
   spawnBreakParticles(x, y, z, brokenId);                       // 조각을 튀게 하고
   playBlockSound(BLOCK_TYPES[brokenId].sound, 'break');         // 부서지는 소리
   const dropKey = canHarvest && !state.isCreative ? getDropKey(brokenId) : null; // 떨어질 물건 (크리에이티브는 없음)
   const fortune = dropKey && dropKey !== BLOCK_TYPES[brokenId].key && BLOCK_TYPES[brokenId].key.endsWith('Ore') ? getHeldEnchant('fortune') : 0; // 행운은 광석에서 나오는 물건에만
-  if (dropKey) spawnDrop(getIdByKey(dropKey), getDropCount(brokenId) * (1 + Math.floor(Math.random() * (fortune + 1))), x + 0.5, y + 0.3, z + 0.5); // 떨어뜨립니다. (행운 단계만큼 더 나올 수 있음)
+  if (dropKey) spawnDrop({ id: getIdByKey(dropKey), count: getDropCount(brokenId) * (1 + Math.floor(Math.random() * (fortune + 1))) }, x + 0.5, y + 0.3, z + 0.5); // 떨어뜨립니다. (행운 단계만큼 더 나올 수 있음)
   (state.isCreative ? [] : BLOCK_TYPES[brokenId].bonusDrops || []).forEach(([key, chance]) => { // 가끔 나오는 것 (나뭇잎 → 사과) 여러 가지 (나뭇잎 → 사과·묘목, 풀 → 씨앗)
-    if (Math.random() < chance) spawnDrop(getIdByKey(key), 1, x + 0.5, y + 0.3, z + 0.5); // 정한 확률로 덤을 떨어뜨립니다.
+    if (Math.random() < chance) spawnDrop({ id: getIdByKey(key), count: 1 }, x + 0.5, y + 0.3, z + 0.5); // 정한 확률로 덤을 떨어뜨립니다.
   });
   const aboveId = getBlock(x, y + 1, z);                        // 바로 위 블록
   if (BLOCK_TYPES[aboveId].support) breakBlockAt(x, y + 1, z, true); // 풀·꽃·횃불이 얹혀 있었으면 함께 떨어집니다.

@@ -39,14 +39,14 @@ export function drawWheat() {
 
 /** 빵: 갈색 덩어리와 칼집 */
 export function drawBread() {
-  const { grid, dot } = drawLump(8, 9, 6.5, 4, '#c88a40', '#8e5a22', '#ecc27a'); // 빵 몸통
+  const { grid, dot } = drawLump([8, 9], [6.5, 4], ['#c88a40', '#8e5a22', '#ecc27a']); // 빵 몸통
   [5, 8, 11].forEach((x) => { dot(x, 7, '#f0d49a'); dot(x + 1, 8, '#f0d49a'); }); // 칼집 자국
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
 /** 가죽: 넓적한 갈색 조각 */
 export function drawLeather() {
-  const { grid, dot } = drawLump(8, 8, 6, 5, '#a8683a', '#6e3f1e', '#c88a5a');  // 가죽 조각
+  const { grid, dot } = drawLump([8, 8], [6, 5], ['#a8683a', '#6e3f1e', '#c88a5a']);  // 가죽 조각
   dot(4, 4, null); dot(12, 12, null);                                           // 귀퉁이를 조금 파서 가죽 모양
   return grid;                                                                  // 결과를 돌려줍니다.
 }
@@ -96,12 +96,12 @@ export function drawStick() {
 }
 
 /** 둥근 덩어리 (석탄·고기·사과에 씀): 가운데(cx,cy)에서 반지름 r 안을 칠하고 밝은 점을 찍는다 */
-export function drawLump(cx, cy, rx, ry, main, shade, light) {
+export function drawLump([cx, cy], [rx, ry], [main, shade, light]) {
   const { grid, dot, line } = createSprite();                                         // 빈 16×16 그림판
   for (let y = 0; y < SPRITE_SIZE; y++) {                                       // 칸마다
     for (let x = 0; x < SPRITE_SIZE; x++) {                                     // 하나씩 돌며
-      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;                    // 타원 안쪽 정도 (1 이하가 안)
-      if (d <= 1) dot(x, y, d > 0.6 && x + y > cx + cy ? shade : main);         // 오른쪽 아래 가장자리는 어둡게
+      const edge = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;                    // 타원 안쪽 정도 (1 이하가 안)
+      if (edge <= 1) dot(x, y, edge > 0.6 && x + y > cx + cy ? shade : main);         // 오른쪽 아래 가장자리는 어둡게
     }
   }
   dot(Math.round(cx - rx / 2), Math.round(cy - ry / 2), light);                 // 반짝이는 점
@@ -149,14 +149,14 @@ export function drawArrow() {
 
 /** 고기: 둥근 살코기와 하얀 기름 줄 (구우면 갈색) */
 export function drawMeat(main, shade, fat) {
-  const { grid, dot } = drawLump(8, 8, 6, 4.5, main, shade, fat);              // 살코기
+  const { grid, dot } = drawLump([8, 8], [6, 4.5], [main, shade, fat]);              // 살코기
   for (let x = 4; x <= 11; x++) dot(x, Math.round(7 + Math.sin(x) * 0.8), fat); // 기름 줄
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
 /** 사과: 빨간 공·꼭지·잎 */
 export function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a') {
-  const { grid, dot } = drawLump(8, 9.5, 5.5, 5, main, shade, light); // 빨간 몸
+  const { grid, dot } = drawLump([8, 9.5], [5.5, 5], [main, shade, light]); // 빨간 몸
   dot(8, 3, COLORS.woodDark); dot(8, 4, COLORS.woodDark);                       // 꼭지
   dot(9, 3, '#4c9a2a'); dot(10, 3, '#4c9a2a'); dot(10, 2, '#4c9a2a');           // 잎
   return grid;                                                                  // 결과를 돌려줍니다.
@@ -165,7 +165,7 @@ export function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a'
 // 종류(kind) → 그림 그리는 함수. 도구는 등급 색을 넘깁니다.
 /** 소환 알: 바탕색 알에 점무늬 */
 export function drawEgg([main, dots]) {
-  const { grid, dot } = drawLump(8, 9, 4.6, 6, main, main, '#ffffff'); // 알 모양
+  const { grid, dot } = drawLump([8, 9], [4.6, 6], [main, main, '#ffffff']); // 알 모양
   [[6, 8], [9, 6], [10, 10], [7, 12], [5, 10], [9, 13]].forEach(([x, y]) => { dot(x, y, dots); dot(x + 1, y, dots); }); // 점무늬
   return grid;                                                  // 완성
 }
@@ -186,16 +186,15 @@ export function drawCutGem(light, main, dark) {
 }
 
 /** 둥근 구슬·눈 (눈이면 세로 눈동자) */
-export function drawOrb(main, dark, light, pupil = null) {
-  const { grid, line } = drawLump(8, 8, 5.2, 5.2, main, dark, light); // 동그라미
-  const sprite = { grid };                                      // 그림
+export function drawOrb(colors, pupil = null) {
+  const { grid } = drawLump([8, 8], [5.2, 5.2], colors); // 동그라미
   if (pupil) for (let y = 5; y <= 10; y++) { grid[y][8] = pupil; if (y > 5 && y < 10) grid[y][7] = pupil; } // 세로로 긴 눈동자
-  return sprite.grid;                                           // 완성
+  return grid;                                           // 완성
 }
 
 /** 생선 (날생선은 푸른빛, 구우면 갈색) */
 export function drawFish(main, shade, fin) {
-  const { grid, dot, line } = drawLump(7, 8, 5, 3, main, shade, fin);   // 납작한 몸통
+  const { grid, dot, line } = drawLump([7, 8], [5, 3], [main, shade, fin]);   // 납작한 몸통
   for (let i = 0; i < 4; i++) line(12 + i, 7 - i, 12 + i, 9 + i, i === 3 ? shade : fin); // 부채꼴 꼬리
   dot(4, 7, '#16181c');                                          // 눈
   line(6, 4, 9, 5, fin);                                         // 등지느러미

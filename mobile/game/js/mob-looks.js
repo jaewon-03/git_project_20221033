@@ -215,7 +215,7 @@ export function buildWanderer() {
 }
 
 /** 네 발 동물 몸통·다리 공통 (돼지·양) */
-function buildQuadruped(builder, bodySize, bodyColor, legColor, legHeight) {
+function buildQuadruped(builder, bodySize, { bodyColor, legColor, legHeight }) {
   const { group, box, pivot } = builder;                                  // 만들기 도구에서 꺼냅니다.
   box(group, bodySize, bodyColor, 0, legHeight + bodySize[1] / 2, 0);     // 몸통
   const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {   // 앞왼·앞오·뒤왼·뒤오
@@ -230,7 +230,7 @@ function buildQuadruped(builder, bodySize, bodyColor, legColor, legHeight) {
 export function buildPig() {
   const builder = createBuilder();                                        // 상자 만들기 도구
   const { group, materials, light, box } = builder;                              // 만들기 도구에서 꺼냅니다.
-  const legs = buildQuadruped(builder, [0.62, 0.5, 0.95], 0xf0a3ab, 0xe0909a, 0.32); // 몸·다리
+  const legs = buildQuadruped(builder, [0.62, 0.5, 0.95], { bodyColor: 0xf0a3ab, legColor: 0xe0909a, legHeight: 0.32 }); // 몸·다리
   const head = builder.pivot(group, 0, 0.72, 0.42);                       // 목 관절 (머리 뒤쪽)
   box(head, [0.5, 0.46, 0.42], 0xf0a3ab, 0, 0, 0.18);                     // 머리 목 관절에 붙임
   box(head, [0.26, 0.17, 0.06], 0xd97b88, 0, -0.06, 0.41);                // 코
@@ -243,7 +243,7 @@ export function buildPig() {
 export function buildSheep() {
   const builder = createBuilder();                                        // 상자 만들기 도구
   const { group, materials, light, box } = builder;                              // 만들기 도구에서 꺼냅니다.
-  const legs = buildQuadruped(builder, [0.78, 0.66, 1.05], 0xecece6, 0x8a7d70, 0.42); // 털 몸통·다리
+  const legs = buildQuadruped(builder, [0.78, 0.66, 1.05], { bodyColor: 0xecece6, legColor: 0x8a7d70, legHeight: 0.42 }); // 털 몸통·다리
   const head = builder.pivot(group, 0, 0.98, 0.46);                       // 목 관절
   box(head, [0.36, 0.38, 0.4], 0x8a7d70, 0, 0, 0.18);                     // 얼굴 목 관절에 붙임
   box(head, [0.46, 0.2, 0.3], 0xecece6, 0, 0.2, 0.12);                    // 머리 위 털
@@ -256,7 +256,7 @@ export function buildSheep() {
 export function buildCow() {
   const builder = createBuilder();                                        // 상자 만들기 도구
   const { group, materials, light, box } = builder;                              // 만들기 도구에서 꺼냅니다.
-  const legs = buildQuadruped(builder, [0.8, 0.7, 1.15], 0x4a3426, 0x3a2a1e, 0.5); // 몸·다리 (몸통은 높이 0.5~1.2)
+  const legs = buildQuadruped(builder, [0.8, 0.7, 1.15], { bodyColor: 0x4a3426, legColor: 0x3a2a1e, legHeight: 0.5 }); // 몸·다리 (몸통은 높이 0.5~1.2)
   box(group, [0.82, 0.3, 0.36], 0xf0ece4, 0, 0.95, 0.12);                 // 흰 얼룩 (앞)
   box(group, [0.82, 0.24, 0.28], 0xf0ece4, 0, 0.78, -0.32);               // 흰 얼룩 (뒤)
   box(group, [0.26, 0.12, 0.2], 0xe8a8a8, 0, 0.46, -0.25);                // 배 아래 분홍 부분

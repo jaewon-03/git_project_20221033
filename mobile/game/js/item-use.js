@@ -90,7 +90,7 @@ function useBucket(itemId) {
     const isLavaCell = liquid.blockId === BLOCK_ID.lava;        // 용암인지
     setBlock(liquid.x, liquid.y, liquid.z, BLOCK_ID.air);       // 떠내고
     const fullId = isLavaCell ? ITEM_ID.lavaBucket : ITEM_ID.waterBucket; // 채운 양동이
-    if (swapSelectedItem(fullId) > 0) spawnDrop(fullId, 1, state.position.x, state.position.y + 1, state.position.z); // 가방이 꽉 차면 떨어뜨림
+    if (swapSelectedItem(fullId) > 0) spawnDrop({ id: fullId, count: 1 }, state.position.x, state.position.y + 1, state.position.z); // 가방이 꽉 차면 떨어뜨림
     playEffect(isLavaCell ? 'fizz' : 'splash', 0.6);            // 소리
     return;                                                     // 끝
   }
@@ -153,9 +153,9 @@ export function useOnMob(mob, itemId) {
 
 /**
  * 특별한 물건을 쓴다. 여기서 처리했으면 true
- * @param {string} kind - 물건 종류 (ITEM_TYPES의 kind)
+ * @param {{itemId:number, kind:string}} item - 물건 번호와 종류 (ITEM_TYPES의 kind)
  */
-export function useSpecialItem(itemId, kind, target, targetId) {
+export function useSpecialItem({ itemId, kind }, target, targetId) {
   if (kind === 'lighter') useLighter(target, targetId);         // 점화석
   else if (kind === 'bucket') useBucket(itemId);                // 양동이
   else if (kind === 'eye') useStarEye(target, targetId);        // 별의 눈
@@ -187,7 +187,7 @@ export function updateBow(dt) {
   if (stillBow && state.bowCharge >= CONFIG.BOW_MIN_CHARGE && removeItem(ITEM_ID.arrow, 1)) { // 손을 뗐고 충분히 당겼으면 화살 하나를 씀
     const power = getHeldEnchant('power');                        // 힘 마법 단계
     const damage = Math.max(2, Math.round(CONFIG.ARROW_MAX_DAMAGE * state.bowCharge * (1 + power * CONFIG.ENCHANT_POWER))); // 당긴 만큼, 마법만큼 셈
-    shootArrow(getEyePosition(), getLookDirection(), state.bowCharge, { damage }); // 발사
+    shootArrow(getEyePosition(), getLookDirection(), { charge: state.bowCharge, damage }); // 발사
     wearSelectedTool(1);                                        // 활이 조금 닳습니다.
     swingHand();                                                // 손이 튕기는 느낌
   }
@@ -231,7 +231,7 @@ export function updateEating(dt) {
 function sleepInBed(x, y, z) {
   if (state.dimension !== 'over') {                             // 다른 세계에서는
     setBlock(x, y, z, BLOCK_ID.air);                            // 침대가 사라지고
-    explode(new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5), 5, '다른 세계에서 자려다 침대가 터졌어요'); // 크게 터짐
+    explode(new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5), 5, { reason: '다른 세계에서 자려다 침대가 터졌어요' }); // 크게 터짐
     return;                                                     // 끝
   }
   state.spawnPoint = { x, z };                                  // 다시 태어날 곳 = 이 침대 (위에서 떨어지며 시작)

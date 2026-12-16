@@ -50,7 +50,7 @@ function setupMusic(audio) {
 }
 
 /** 음 하나를 친다. (부드러운 피아노 느낌: 빨리 커졌다 천천히 사라짐) */
-function playNote(ctx, frequency, start, duration, volume, wave = 'triangle') {
+function playNote(ctx, frequency, { start, duration, volume, wave = 'triangle' }) {
   const oscillator = ctx.createOscillator();              // 음 발생기
   oscillator.type = wave;                                 // 'triangle' 부드러움, 'sine' 맑음
   oscillator.frequency.value = frequency;                 // 높이
@@ -64,7 +64,7 @@ function playNote(ctx, frequency, start, duration, volume, wave = 'triangle') {
 }
 
 /** 깔리는 화음 (천천히 커졌다 작아지는 맑은 소리) */
-function playPad(ctx, frequencies, start, duration) {
+function playPad(ctx, frequencies, { start, duration }) {
   frequencies.forEach((frequency) => {                    // 화음의 음마다
     const oscillator = ctx.createOscillator();            // 음을 만드는 발생기
     oscillator.type = 'sine';                             // 맑은 소리
@@ -96,27 +96,28 @@ function playPiece(ctx) {
   const roots = other ? other.roots : night ? NIGHT_ROOTS : DAY_ROOTS; // 으뜸음
   const root = roots[Math.floor(Math.random() * roots.length)]; // 이번 곡 으뜸음
   const beat = 60 / (other ? other.tempo : night ? 62 : 74);    // 한 박 길이
-  const start = ctx.currentTime + 0.1;                    // 시작 시각
+  const pieceStart = ctx.currentTime + 0.1;                    // 시작 시각
   let step = 2 + Math.floor(Math.random() * 3);           // 멜로디 시작 음 (음계 안 번호)
-  let time = start;                                       // 지금 위치(시각)
+  let time = pieceStart;                                       // 지금 위치(시각)
   for (let round = 0; round < 2; round++) {               // 두 번 반복
     chords.forEach((chord) => {                           // 화음마다 4박
-      playPad(ctx, chord.map((semitone) => toFrequency(root / 2, semitone)), time, beat * 4.4); // 한 옥타브 아래 화음
-      playNote(ctx, toFrequency(root / 4, chord[0]), time, beat * 3.5, 0.09, 'sine'); // 낮은 베이스 음
-      for (let b = 0; b < 4; b++) {                       // 4박
+      playPad(ctx, chord.map((semitone) => toFrequency(root / 2, semitone)), { start: time, duration: beat * 4.4 }); // 한 옥타브 아래 화음
+      playNote(ctx, toFrequency(root / 4, chord[0]), { start: time, duration: beat * 3.5, volume: 0.09, wave: 'sine' }); // 낮은 베이스 음
+      for (let beatIndex = 0; beatIndex < 4; beatIndex++) {                       // 4박
         if (Math.random() < (round === 0 ? 0.65 : 0.75)) { // 박마다 음을 칠지 (쉼도 있음)
           step = Math.max(0, Math.min(scale.length - 1, step + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)])); // 이웃 음으로 걸음
           const offset = Math.random() < 0.2 ? beat / 2 : 0; // 가끔 반 박 늦게 (엇박)
-          playNote(ctx, toFrequency(root, scale[step]), time + b * beat + offset, beat * 2.2, 0.11); // 멜로디
-          if (Math.random() < 0.25) playNote(ctx, toFrequency(root, scale[step] + 12), time + b * beat + offset, beat * 1.2, 0.03, 'sine'); // 가끔 한 옥타브 위 반짝임
+          const start = time + beatIndex * beat + offset;       // 이 음을 칠 시각
+          playNote(ctx, toFrequency(root, scale[step]), { start, duration: beat * 2.2, volume: 0.11 }); // 멜로디
+          if (Math.random() < 0.25) playNote(ctx, toFrequency(root, scale[step] + 12), { start, duration: beat * 1.2, volume: 0.03, wave: 'sine' }); // 가끔 한 옥타브 위 반짝임
         }
       }
       time += beat * 4;                                   // 다음 화음
     });
   }
-  playNote(ctx, toFrequency(root, 0), time, beat * 5, 0.1);   // 마지막은 으뜸음으로 끝
-  playPad(ctx, chords[0].map((semitone) => toFrequency(root / 2, semitone)), time, beat * 6); // 첫 화음으로 마무리
-  return time - start + beat * 6;                         // 곡 길이
+  playNote(ctx, toFrequency(root, 0), { start: time, duration: beat * 5, volume: 0.1 });   // 마지막은 으뜸음으로 끝
+  playPad(ctx, chords[0].map((semitone) => toFrequency(root / 2, semitone)), { start: time, duration: beat * 6 }); // 첫 화음으로 마무리
+  return time - pieceStart + beat * 6;                         // 곡 길이
 }
 
 /** 다른 세계의 낮게 울리는 바람 소리를 낸다. */
@@ -145,16 +146,16 @@ function playBirds(ctx, out) {
   for (let i = 0; i < count; i++) {                           // 짧은 지저귐을 이어서
     const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
     oscillator.type = 'sine';                           // 맑은 소리
-    const t = ctx.currentTime + i * 0.13;                           // 짧은 간격
-    oscillator.frequency.setValueAtTime(base, t);       // 낮은 데서
-    oscillator.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.06); // 휙 올라감
+    const start = ctx.currentTime + i * 0.13;                           // 짧은 간격
+    oscillator.frequency.setValueAtTime(base, start);       // 낮은 데서
+    oscillator.frequency.exponentialRampToValueAtTime(base * 1.45, start + 0.06); // 휙 올라감
     const gain = ctx.createGain();                      // 소리 크기 조절기
-    gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
-    gain.gain.exponentialRampToValueAtTime(1, t + 0.01); // 빠르게 커지고
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); // 천천히 사라집니다.
+    gain.gain.setValueAtTime(0.0001, start);                // 거의 0에서 시작해
+    gain.gain.exponentialRampToValueAtTime(1, start + 0.01); // 빠르게 커지고
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.08); // 천천히 사라집니다.
     oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
-    oscillator.start(t);                                // 소리를 냅니다.
-    oscillator.stop(t + 0.1);                           // 정한 때에 소리를 멈춥니다.
+    oscillator.start(start);                                // 소리를 냅니다.
+    oscillator.stop(start + 0.1);                           // 정한 때에 소리를 멈춥니다.
   }
 }
 
@@ -164,14 +165,14 @@ function playCrickets(ctx, out) {
     const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
     oscillator.type = 'square';                         // 조금 거친 소리
     oscillator.frequency.value = 4300;                  // 아주 높게
-    const t = ctx.currentTime + i * 0.07 + (i >= 3 ? 0.18 : 0);     // 세 번씩 두 묶음
+    const start = ctx.currentTime + i * 0.07 + (i >= 3 ? 0.18 : 0);     // 세 번씩 두 묶음
     const gain = ctx.createGain();                      // 소리 크기 조절기
-    gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
-    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.005); // 빠르게 커지고
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); // 천천히 사라집니다.
+    gain.gain.setValueAtTime(0.0001, start);                // 거의 0에서 시작해
+    gain.gain.exponentialRampToValueAtTime(0.25, start + 0.005); // 빠르게 커지고
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.04); // 천천히 사라집니다.
     oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
-    oscillator.start(t);                                // 소리를 냅니다.
-    oscillator.stop(t + 0.05);                          // 정한 때에 소리를 멈춥니다.
+    oscillator.start(start);                                // 소리를 냅니다.
+    oscillator.stop(start + 0.05);                          // 정한 때에 소리를 멈춥니다.
   }
 }
 

@@ -165,7 +165,7 @@ function updateMobVoice(mob, dt) {
 /** 몹 하나를 한 프레임 움직인다. */
 function updateMob(mob, dt) {
   if (mob.type.attack === 'orb') { updateOrb(mob, dt); return; }  // 보호 구슬은 boss.js가 움직임
-  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob.position, mob.height, mob.light, dt); return; } // 보스는 boss.js가 움직임
+  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob, mob.light, dt); return; } // 보스는 boss.js가 움직임
   const type = mob.type;                                                  // 종류
   if (mob.dyingTime >= 0) { updateDying(mob, dt); return; }               // 쓰러지는 중이면 넘어지는 동작만
   const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z); // 플레이어 쪽 수평
@@ -174,7 +174,7 @@ function updateMob(mob, dt) {
   if (isBodyBlocked(mob.position, mob.width, mob.height)) mob.position.y = Math.floor(mob.position.y) + 1; // 몸 안에 블록이 생기면 위로 빼 줌
   if (mob.calmIn > 0 && !state.isGameOver) { mob.calmIn -= dt; if (mob.calmIn <= 0) mob.isAngry = false; } // 시간이 지나면 화가 풀림
   updateHabits(mob, distance, dt);                                        // 종류마다 특별한 행동
-  const plan = decideMove(mob, toPlayer, distance, dt);                   // 어디로 갈지
+  const plan = decideMove(mob, toPlayer, dt);                   // 어디로 갈지
   if (type.attack === 'explode' && updateFuse(mob, distance, dt)) return;       // 폭탄 버섯이 터졌으면 끝
   const moved = walkMob(mob, plan, dt);                                   // 걷고, 실제로 움직인 거리를 받음
   turnMob(mob, plan.face, dt);                                            // 가는 쪽을 보게
@@ -182,8 +182,8 @@ function updateMob(mob, dt) {
   updateBurning(mob, dt);                                                 // 햇빛에 타는지
   updateMobGlow(mob, dt);                                                 // 맞거나 탈 때 색
   updateMobVoice(mob, dt);                                                // 울음소리
-  updateBodyLight(mob.position, mob.height, mob.light, dt);               // 움직인 자리의 빛을 부드럽게 따라감
-  animateMob(mob, moved > dt * 0.2, distance, dt, moved);                 // 다리·팔 움직임 걸은 거리도 넘김
+  updateBodyLight(mob, mob.light, dt);               // 움직인 자리의 빛을 부드럽게 따라감
+  animateMob(mob, { isMoving: moved > dt * 0.2, distance, moved }, dt);                 // 다리·팔 움직임 걸은 거리도 넘김
 }
 
 /** 보호 구슬: 깨지면 빛 조각으로 흩어진다 (자리는 boss.js의 moveOrbs가 정함) */

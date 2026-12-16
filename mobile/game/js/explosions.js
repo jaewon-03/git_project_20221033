@@ -61,7 +61,7 @@ function addLitBlast(x, y, z, fuse) {
   useEntityLight(material, light);                              // 자리의 빛을 받게 함
   const mesh = new THREE.Mesh(buildBlockGeometry(BLOCK_ID.blastBlock), material); // 폭약 모양
   const body = { position: new THREE.Vector3(x + 0.5, y, z + 0.5), velocityY: 2.5, isOnGround: false, width: 0.9, height: 0.95 }; // 통 튀었다가 떨어지는 몸
-  updateBodyLight(body.position, 0.9, light, 0);                // 지금 자리의 밝기로 시작
+  updateBodyLight({ position: body.position, height: 0.9 }, light, 0);                // 지금 자리의 밝기로 시작
   scene.add(mesh);                                              // 화면에 추가
   litBlasts.push({ mesh, material, light, body, fuse, time: 0 }); // 목록에 넣습니다.
   playEffect('fuse', volumeAt(x, y, z));                        // 치이익
@@ -71,14 +71,14 @@ function addLitBlast(x, y, z, fuse) {
 function isShielded(center, x, y, z) {
   const steps = Math.ceil(Math.hypot(x - center.x, y - center.y, z - center.z) / 0.4); // 0.4칸마다 확인
   for (let i = 1; i < steps; i++) {                             // 중심에서 끝까지
-    const t = i / steps;                                        // 나아간 정도
-    if (isOpaque(getBlock(Math.floor(center.x + (x - center.x) * t), Math.floor(center.y + (y - center.y) * t), Math.floor(center.z + (z - center.z) * t)))) return true; // 막힘
+    const progress = i / steps;                                        // 나아간 정도
+    if (isOpaque(getBlock(Math.floor(center.x + (x - center.x) * progress), Math.floor(center.y + (y - center.y) * progress), Math.floor(center.z + (z - center.z) * progress)))) return true; // 막힘
   }
   return false;                                                 // 안 막힘
 }
 
 /** 거리와 벽을 보고 폭발 피해를 계산한다. 폭발 반지름의 두 배까지 닿는다. */
-function getBlastDamage(center, power, position, height) {
+function getBlastDamage(center, power, { position, height }) {
   const middleY = position.y + height * 0.5;                    // 몸 가운데 높이
   const distance = Math.hypot(position.x - center.x, middleY - center.y, position.z - center.z); // 거리
   const closeness = 1 - distance / (power * 2);                 // 한가운데 1, 끝 0
@@ -117,26 +117,25 @@ function collectBrokenCells(center, power) {
  * 폭발을 일으킨다. 물속이면 블록은 부서지지 않고 피해만 준다.
  * @param {{x:number, y:number, z:number}} center - 폭발 중심
  * @param {number} power - 부서지는 반지름(블록)
- * @param {string} reason - 플레이어가 쓰러졌을 때 보여 줄 이유
- * @param {object} [source] - 터진 몬스터 (자기 자신은 피해를 안 받음)
+ * @param {object} cause - reason: 플레이어가 쓰러졌을 때 보여 줄 이유, source: 터진 몬스터 (자기 자신은 피해를 안 받음)
  */
-export function explode(center, power, reason, source = null) {
+export function explode(center, power, { reason, source = null }) {
   const isWet = isLiquid(getBlock(Math.floor(center.x), Math.floor(center.y), Math.floor(center.z))); // 물속인지
-  const damage = state.isGameOver ? 0 : getBlastDamage(center, power, state.position, CONFIG.PLAYER_HEIGHT); // 피해는 블록이 부서지기 전에 계산 (벽이 막아 주게)
+  const damage = state.isGameOver ? 0 : getBlastDamage(center, power, { position: state.position, height: CONFIG.PLAYER_HEIGHT }); // 피해는 블록이 부서지기 전에 계산 (벽이 막아 주게)
   const hits = mobs.filter((mob) => mob !== source && mob.dyingTime < 0) // 살아 있는 다른 몹마다
-    .map((mob) => [mob, getBlastDamage(center, power, mob.position, mob.height)]); // 피해 계산
+    .map((mob) => [mob, getBlastDamage(center, power, mob)]); // 피해 계산
   const cells = isWet ? [] : collectBrokenCells(center, power); // 부서질 칸
   setBlocks(cells.map(([x, y, z]) => [x, y, z, BLOCK_ID.air])); // 한꺼번에 지웁니다. (그림은 한 번만 다시 그림, PERF)
   cells.forEach(([x, y, z, blockId]) => {                       // 부서진 칸마다
     const type = BLOCK_TYPES[blockId];                          // 블록 정보
     if (type.explosive) { addLitBlast(x, y, z, 0.2 + Math.random() * 0.5); return; } // 폭약은 이어서 폭발
     if (type.crystal) { shatterCrystal(x, y, z, true); return; } // 회복 수정도 이어서 폭발
-    if (type.container) takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item.id, item.count, x + 0.5, y + 0.5, z + 0.5, item.durability, { enchants: item.enchants })); // 상자 속 물건은 모두 떨어짐
+    if (type.container) takeAllFromChest(toBlockKey(x, y, z)).forEach((item) => spawnDrop(item, x + 0.5, y + 0.5, z + 0.5)); // 상자 속 물건은 모두 떨어짐
     const dropKey = getDropKey(blockId);                        // 떨어질 물건
-    if (dropKey && (type.container || Math.random() < CONFIG.EXPLOSION_DROP_CHANCE)) spawnDrop(getIdByKey(dropKey), getDropCount(blockId), x + 0.5, y + 0.3, z + 0.5); // 일부만 떨어짐
+    if (dropKey && (type.container || Math.random() < CONFIG.EXPLOSION_DROP_CHANCE)) spawnDrop({ id: getIdByKey(dropKey), count: getDropCount(blockId) }, x + 0.5, y + 0.3, z + 0.5); // 일부만 떨어짐
   });
   cells.forEach(([x, y, z]) => { fillWaterAround(x, y, z); breakPortalsNear(x, y, z); }); // 물이 흘러들고, 둘레가 깨진 지옥문은 꺼짐
-  hits.forEach(([mob, amount]) => { if (amount > 0) hitMob(mob, amount, center, false); }); // 몹 피해
+  hits.forEach(([mob, amount]) => { if (amount > 0) hitMob(mob, amount, { from: center, byPlayer: false }); }); // 몹 피해
   if (damage > 0) damagePlayer(damage, center, reason);         // 플레이어 피해 (갑옷이 줄여 줌)
   const closeness = volumeAt(center.x, center.y, center.z);     // 가까운 정도
   playEffect('explosion', closeness);                           // 쾅
@@ -162,11 +161,11 @@ export function updateExplosions(dt) {
   for (let i = fireballs.length - 1; i >= 0; i--) {             // 불덩이마다 (뒤에서부터 지우기 쉽게)
     const fire = fireballs[i];                                  // 하나
     fire.age += dt;                                             // 나이
-    const t = fire.age / fire.life;                             // 0→1
-    fire.mesh.scale.setScalar(Math.max(0.01, fire.size * Math.sqrt(Math.min(1, t)))); // 빠르게 부풀고
-    fire.mesh.material.opacity = Math.max(0, 0.85 * (1 - t));   // 점점 투명해짐
+    const progress = fire.age / fire.life;                             // 0→1
+    fire.mesh.scale.setScalar(Math.max(0.01, fire.size * Math.sqrt(Math.min(1, progress)))); // 빠르게 부풀고
+    fire.mesh.material.opacity = Math.max(0, 0.85 * (1 - progress));   // 점점 투명해짐
     fire.mesh.position.y += dt * 1.2;                           // 위로 피어오름
-    if (t < 1) continue;                                        // 아직이면 계속
+    if (progress < 1) continue;                                        // 아직이면 계속
     scene.remove(fire.mesh);                                    // 다 되면 치우고
     fire.mesh.material.dispose();                               // 메모리도 정리 (PERF)
     fireballs.splice(i, 1);                                     // 목록에서 뺌
@@ -176,7 +175,7 @@ export function updateExplosions(dt) {
     const blast = litBlasts[i];                                 // 하나
     blast.time += dt;                                           // 심지가 타는 시간
     moveBodyWithPhysics(blast.body, new THREE.Vector3(), dt);   // 떨어지고 바닥에 섬
-    updateBodyLight(blast.body.position, 0.9, blast.light, dt); // 자리의 빛
+    updateBodyLight({ position: blast.body.position, height: 0.9 }, blast.light, dt); // 자리의 빛
     const left = Math.max(0, 1 - blast.time / blast.fuse);      // 남은 정도 (1→0)
     const blink = Math.sin(blast.time * (6 + (1 - left) * 18)) > 0 ? 0.55 : 0; // 터질 때가 되면 빨리 깜빡임
     blast.material.emissive.setRGB(blink, blink, blink);        // 하얗게 번쩍
@@ -187,6 +186,6 @@ export function updateExplosions(dt) {
     scene.remove(blast.mesh);                                   // 폭약을 치우고
     blast.material.dispose();                                   // 재질 정리
     litBlasts.splice(i, 1);                                     // 목록에서 뺀 뒤
-    explode(blast.mesh.position, CONFIG.BLAST_BLOCK_POWER, '폭약에 휘말렸어요'); // 쾅
+    explode(blast.mesh.position, CONFIG.BLAST_BLOCK_POWER, { reason: '폭약에 휘말렸어요' }); // 쾅
   }
 }

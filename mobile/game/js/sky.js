@@ -117,8 +117,8 @@ scene.add(clouds);                                            // 무대에 넣�
 
 /** 0~1 사이를 부드럽게 잇는 값 (가장자리에서 천천히 변함) */
 function smoothStep(edge0, edge1, value) {
-  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0))); // 0~1로 자르고
-  return t * t * (3 - 2 * t);                                            // 부드러운 곡선으로 바꿉니다.
+  const ratio = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0))); // 0~1로 자르고
+  return ratio * ratio * (3 - 2 * ratio);                                            // 부드러운 곡선으로 바꿉니다.
 }
 
 /**

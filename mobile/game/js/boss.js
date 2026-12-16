@@ -149,11 +149,11 @@ function updateBossDeath(boss, dt) {
   spawnXpOrbs(Math.round(CONFIG.BOSS_XP * getRules().xp), x, y, z);                         // 경험치
   completeGoal(boss.kind);                                      // 모험 일지
   const rewardId = boss.kind === 'dragon' ? ITEM_ID.starStaff : ITEM_ID.waveBoomerang; // 보스마다 다른 무기
-  if (!state.isCreative) spawnDrop(rewardId, 1, state.position.x, state.position.y + 1.2, state.position.z); // 내 앞에
+  if (!state.isCreative) spawnDrop({ id: rewardId, count: 1 }, state.position.x, state.position.y + 1.2, state.position.z); // 내 앞에
   if (boss.kind === 'manta' && state.dimension === 'void') {    // 공허에서 가오리를 이김
     state.isMantaDefeated = true;                               // 저절로는 다시 나타나지 않음
-    spawnDrop(ITEM_ID.voidPearl, 6, state.position.x, state.position.y + 1, state.position.z); // 선물은 발밑에 (섬 밖으로 떨어지지 않게)
-    spawnDrop(ITEM_ID.alloyIngot, 2, state.position.x, state.position.y + 1, state.position.z); // 흑강 주괴
+    spawnDrop({ id: ITEM_ID.voidPearl, count: 6 }, state.position.x, state.position.y + 1, state.position.z); // 선물은 발밑에 (섬 밖으로 떨어지지 않게)
+    spawnDrop({ id: ITEM_ID.alloyIngot, count: 2 }, state.position.x, state.position.y + 1, state.position.z); // 흑강 주괴
     savePlayer();                                               // 저장
     showMessage('🎉 공허 가오리를 이겼어요! 가오리 부메랑과 공허 구슬, 흑강을 얻었어요'); // 안내
     return;                                                     // 끝
@@ -180,7 +180,7 @@ export function openHomePortal() {
   for (let dy = 0; dy <= 2; dy++) list.push([0, y + dy, 0, BLOCK_ID.voidBrick]); // 가운데 기둥
   list.push([0, y + 3, 0, BLOCK_ID.starEgg]);                   // 꼭대기의 별의 알
   setBlocks(list);                                              // 한꺼번에 놓음
-  spawnDrop(ITEM_ID.glideWings, 1, 3.5, y + 1.2, 0.5);          // 활공 날개
+  spawnDrop({ id: ITEM_ID.glideWings, count: 1 }, 3.5, y + 1.2, 0.5);          // 활공 날개
 }
 
 /** 막대 이름 옆에 적을 지금 상태 (무엇을 해야 하는지 알 수 있게) */
@@ -201,7 +201,7 @@ export function updateBossBar() {
     beam.material.dispose();                                    // 재질 정리
     healBeams.delete(boss);                                     // 목록에서 뺌
   });
-  const boss = mobs.filter((mob) => mob.type.attack === 'boss').sort((a, b) => a.position.distanceToSquared(state.position) - b.position.distanceToSquared(state.position))[0]; // 가장 가까운 보스
+  const boss = mobs.filter((mob) => mob.type.attack === 'boss').sort((first, second) => first.position.distanceToSquared(state.position) - second.position.distanceToSquared(state.position))[0]; // 가장 가까운 보스
   bossBar.classList.toggle('is-hidden', !boss);                 // 있을 때만 보임
   if (!boss) return;                                            // 없으면 끝
   const label = `${boss.type.name} · ${getBossState(boss)}`; if (bossName.textContent !== label) bossName.textContent = label; // 이름

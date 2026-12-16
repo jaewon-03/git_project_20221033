@@ -71,7 +71,7 @@ export function handleSecondaryPress() {
   if (target && !state.targetMob && !isSneaking && useTargetBlock(target, targetId)) return; // 쓰는 블록이면 쓰고 끝 (Shift를 누르면 블록 놓기)
   if (itemId !== null && isItem(itemId)) {                      // 무기·도구를 들었으면 블록을 놓지 않고 재료·음식도
     const kind = ITEM_TYPES[itemId].kind;                       // 종류
-    if (useSpecialItem(itemId, kind, target, targetId)) { state.isPlaceHeld = false; return; } // 점화석·양동이·구슬·소환 알 같은 특별한 물건
+    if (useSpecialItem({ itemId, kind }, target, targetId)) { state.isPlaceHeld = false; return; } // 점화석·양동이·구슬·소환 알 같은 특별한 물건
     if (kind === 'potion') { state.isEating = true; state.eatProgress = 0; return; } // 물약은 꾹 눌러 마심
     if (kind === 'armor') { equipSelectedArmor(); return; }     // 갑옷이면 입기
     if (kind === 'hoe') { tillTarget(); return; }               // 괭이면 밭 갈기

@@ -19,7 +19,7 @@ export function setPhase(boss, phase) {
 }
 
 /** 정한 자리로 부드럽게 날아간다. agility가 클수록 재빠르게 방향을 바꾼다 */
-export function flyTo(boss, goal, speed, agility, dt) {
+export function flyTo(boss, goal, { speed, agility, dt }) {
   const way = goal.clone().sub(boss.position);                  // 갈 방향
   const wanted = way.lengthSq() > 0.01 ? way.normalize().multiplyScalar(speed) : way.set(0, 0, 0); // 바라는 속도
   boss.velocity.lerp(wanted, 1 - Math.exp(-dt * agility));      // 조금씩 따라감 (무겁게)
@@ -27,7 +27,7 @@ export function flyTo(boss, goal, speed, agility, dt) {
 }
 
 /** 몸을 그 방향으로 돌린다. 돈 만큼을 돌려준다 */
-export function turnTo(boss, targetYaw, rate, dt) {
+export function turnTo(boss, targetYaw, { rate, dt }) {
   const turn = angleDifference(boss.yaw, targetYaw); // 가까운 쪽으로
   boss.yaw += turn * (1 - Math.exp(-dt * rate));                // 조금씩
   return turn;                                                  // 남은 각도
@@ -36,7 +36,7 @@ export function turnTo(boss, targetYaw, rate, dt) {
 /** 날아가는 쪽을 보며 몸을 기울인다 */
 export function faceFlight(boss, dt) {
   const flat = Math.hypot(boss.velocity.x, boss.velocity.z);    // 옆으로 가는 속도
-  const turn = flat > 0.5 ? turnTo(boss, Math.atan2(boss.velocity.x, boss.velocity.z), 4, dt) : 0; // 가는 쪽으로
+  const turn = flat > 0.5 ? turnTo(boss, Math.atan2(boss.velocity.x, boss.velocity.z), { rate: 4, dt }) : 0; // 가는 쪽으로
   boss.body.rotation.z += (-turn * 0.7 - boss.body.rotation.z) * Math.min(1, dt * 3); // 도는 쪽으로 기울어짐
   boss.body.rotation.x += (-Math.atan2(boss.velocity.y, Math.max(2, flat)) * 0.7 - boss.body.rotation.x) * Math.min(1, dt * 3); // 오르내릴 때 고개
 }

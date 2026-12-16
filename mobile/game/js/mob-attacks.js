@@ -38,8 +38,8 @@ export function canSeePlayer(mob) {
   const distance = Math.hypot(toX - from.x, toY - from.y, toZ - from.z);  // 거리
   const steps = Math.ceil(distance / 0.4);                                // 0.4칸씩 확인
   for (let i = 1; i < steps; i++) {                                       // 하나씩 돌며
-    const t = i / steps;                                                  // 진행 비율
-    const blockId = getBlock(Math.floor(from.x + (toX - from.x) * t), Math.floor(from.y + (toY - from.y) * t), Math.floor(from.z + (toZ - from.z) * t)); // 그 점의 블록
+    const progress = i / steps;                                                  // 진행 비율
+    const blockId = getBlock(Math.floor(from.x + (toX - from.x) * progress), Math.floor(from.y + (toY - from.y) * progress), Math.floor(from.z + (toZ - from.z) * progress)); // 그 점의 블록
     if (isOpaque(blockId)) return false;                                  // 막혔으면 못 봄
   }
   return true;                                                            // 보임
@@ -56,7 +56,7 @@ export function shootAtPlayer(mob) {
   const direction = target.sub(from).normalize();                         // 쏠 방향
   direction.x += (Math.random() - 0.5) * 0.06;                            // 살짝 빗나가게
   direction.y += (Math.random() - 0.5) * 0.04;                            // 무작위로 정합니다.
-  shootArrow(from, direction.normalize(), 0.5, { owner: mob, damage: mob.type.damage }); // 쏩니다.
+  shootArrow(from, direction.normalize(), { charge: 0.5, owner: mob, damage: mob.type.damage }); // 쏩니다.
 }
 
 /** 지금 플레이어를 공격하는 몹인지. 거미는 밤이거나, 맞았거나, 어두운 동굴에 있을 때만 */
@@ -82,6 +82,6 @@ export function updateFuse(mob, distance, dt) {
   if (ratio < 1) return false;                                  // 아직
   const center = mob.position.clone().setY(mob.position.y + 0.6); // 몸 가운데
   removeMob(mob);                                               // 몸은 사라지고
-  explode(center, CONFIG.BOOMCAP_POWER, '폭탄 버섯이 터졌어요', mob); // 쾅
+  explode(center, CONFIG.BOOMCAP_POWER, { reason: '폭탄 버섯이 터졌어요', source: mob }); // 쾅
   return true;                                                  //
 }

@@ -22,9 +22,9 @@ let slotElements = [];         // 칸 HTML 요소 목록 (createHotbar가 채움
  * 칸에 넣을 물건 묶음을 만든다. 도구면 내구도를 붙인다.
  * @param {number} id - 블록·물건 번호
  * @param {number} count - 개수
- * @param {number} [durability] - 남은 내구도 (없으면 새 것)
+ * @param {object} [details] - durability: 남은 내구도 (없으면 새 것), enchants: 걸린 마법
  */
-export function makeStack(id, count, durability, enchants) {
+export function makeStack(id, count, { durability, enchants } = {}) {
   const stack = { id, count };                                            // 번호와 개수
   if (isTool(id)) stack.durability = durability ?? getMaxDurability(id);  // 도구는 내구도도 (없으면 새 것)
   if (enchants && Object.keys(enchants).length > 0) stack.enchants = { ...enchants }; // 걸린 마법도 같이 담습니다.
@@ -166,7 +166,7 @@ function drawBlockIcon(ctx, blockId, size) {
   ctx.clearRect(0, 0, size, size);                                        // 비우고
   ctx.imageSmoothingEnabled = false;                                      // 픽셀을 또렷하게
   const faces = BLOCK_TYPES[blockId].faces;                               // 면 그림 이름들
-  const s = size / 2 - 2;                                                 // 정육면체 한 변 길이(픽셀) 크기에 맞춤
+  const side = size / 2 - 2;                                                 // 정육면체 한 변 길이(픽셀) 크기에 맞춤
   const cx = size / 2;                                                    // 가운데 x
   const top = 2;                                                          // 맨 위 y
   const drawFace = (tileName, a, b, c, d, e, f, shade) => {               // 면 하나: 변환 행렬(a~f)로 기울여 그리고 어둡게
@@ -176,10 +176,10 @@ function drawBlockIcon(ctx, blockId, size) {
     if (shade < 1) { ctx.fillStyle = `rgba(0, 0, 0, ${1 - shade})`; ctx.fillRect(0, 0, 1, 1); } // 옆면은 어둡게
     ctx.restore();                                                        // 설정 되돌림
   };
-  const h = s / 2;                                                        // 비스듬한 면의 세로 기울기
-  drawFace(faces.top, s, h, -s, h, cx, top, 1);                           // 윗면 (마름모)
-  drawFace(faces.front || faces.side, s, h, 0, s, cx - s, top + h, 0.72); // 왼쪽 면 화로는 앞면 그림
-  drawFace(faces.side, s, -h, 0, s, cx, top + s, 0.86);                   // 오른쪽 면
+  const slope = side / 2;                                                        // 비스듬한 면의 세로 기울기
+  drawFace(faces.top, side, slope, -side, slope, cx, top, 1);                           // 윗면 (마름모)
+  drawFace(faces.front || faces.side, side, slope, 0, side, cx - side, top + slope, 0.72); // 왼쪽 면 화로는 앞면 그림
+  drawFace(faces.side, side, -slope, 0, side, cx, top + side, 0.86);                   // 오른쪽 면
 }
 
 /**
@@ -266,10 +266,10 @@ function getFillOrder() {
  * 인벤토리에 물건을 넣는다. 같은 물건이 덜 찬 칸에 먼저 쌓고, 남으면 빈 칸에 넣는다.
  * @param {number} id - 블록·물건 번호
  * @param {number} [count=1] - 넣을 개수
- * @param {number} [durability] - 도구의 남은 내구도
+ * @param {object} [details] - durability: 도구의 남은 내구도, enchants: 걸린 마법
  * @returns {number} 자리가 없어 못 넣은 개수 (0이면 모두 넣음)
  */
-export function addItem(id, count = 1, durability, enchants) {
+export function addItem(id, count = 1, details = {}) {
   if (!state.isCreative) noticeItem(isItem(id) ? ITEM_TYPES[id].key : BLOCK_TYPES[id].key); // 모험 일지: 얻은 물건
   const limit = getStackLimit(id, CONFIG.STACK_SIZE);                 // 한 칸에 쌓이는 수 (도구는 1)
   let left = count;                                                   // 아직 못 넣은 개수
@@ -285,7 +285,7 @@ export function addItem(id, count = 1, durability, enchants) {
     if (left <= 0) break;                                             // 다 넣었으면 멈춥니다.
     if (state.slots[index] !== null) continue;                        // 빈 칸만
     const moved = Math.min(limit, left);                              // 한 칸에 들어갈 만큼
-    state.slots[index] = makeStack(id, moved, durability, enchants);            // 새로 넣고
+    state.slots[index] = makeStack(id, moved, details);            // 새로 넣고
     left -= moved;                                                    // 넣은 만큼 남은 수가 줄어듭니다.
   }
   if (left < count) { renderHotbar(); scheduleSave(); }               // 하나라도 넣었으면 다시 그리고 저장

@@ -25,7 +25,7 @@ const starGeometry = new THREE.OctahedronGeometry(0.28, 0);        // 별 모양
 let staffCooldown = 0;                                             // 지팡이를 다시 쏠 때까지
 
 /** 별 하나를 날린다. */
-function launchStar(from, velocity, damage, splash, color) {
+function launchStar(from, velocity, { damage, splash, color }) {
   const mesh = new THREE.Mesh(starGeometry, new THREE.MeshBasicMaterial({ color })); // 빛나는 별
   mesh.position.copy(from);                                        // 시작 자리
   scene.add(mesh);                                                 // 보이게
@@ -37,7 +37,7 @@ export function castStaff() {
   if (staffCooldown > 0) return;                                   // 아직 식는 중
   staffCooldown = CONFIG.STAFF_COOLDOWN;                           // 다시 기다림
   const look = getLookDirection();                                 // 보는 쪽
-  launchStar(getEyePosition().addScaledVector(look, 0.8), look.clone().multiplyScalar(26), CONFIG.STAFF_DAMAGE, CONFIG.STAFF_SPLASH, 0xb48aff); // 보랏빛 별
+  launchStar(getEyePosition().addScaledVector(look, 0.8), look.clone().multiplyScalar(26), { damage: CONFIG.STAFF_DAMAGE, splash: CONFIG.STAFF_SPLASH, color: 0xb48aff }); // 보랏빛 별
   wearSelectedTool(1);                                             // 닳음
   swingHand();                                                     // 휘두르기
   playEffect('starShoot');                                         // 슝
@@ -47,7 +47,7 @@ export function castStaff() {
 export function callStar(target) {
   const from = target.clone().setY(target.y + 1);                  // 적 위에서 시작
   for (let i = 0; i < 7 && !isSolid(getBlock(Math.floor(from.x), Math.floor(from.y + 1), Math.floor(from.z))); i++) from.y += 1; // 천장에 닿을 때까지 위로
-  launchStar(from, new THREE.Vector3(0, -24, 0), CONFIG.STAR_SWORD_DAMAGE, 2, 0xffe27a); // 노란 별이 내리꽂힘
+  launchStar(from, new THREE.Vector3(0, -24, 0), { damage: CONFIG.STAR_SWORD_DAMAGE, splash: 2, color: 0xffe27a }); // 노란 별이 내리꽂힘
 }
 
 /** 부메랑을 던진다. 이미 날아가는 중이면 못 던진다. */
@@ -89,7 +89,7 @@ function burstStar(shot) {
   spawnColorParticles(point.x - 0.5, point.y - 0.5, point.z - 0.5, 0xffffff, 6); // 흰 조각
   mobs.filter((mob) => mob.dyingTime < 0 && mob.type.hostile).forEach((mob) => { // 적마다
     const gap = Math.max(0, Math.hypot(mob.position.x - point.x, mob.position.y + mob.height / 2 - point.y, mob.position.z - point.z) - Math.max(mob.width, mob.height) / 2); // 몸까지 거리
-    if (gap < shot.splash) hitMob(mob, Math.round(shot.damage * (1 - gap / shot.splash * 0.5)), point); // 가까울수록 아픔
+    if (gap < shot.splash) hitMob(mob, Math.round(shot.damage * (1 - gap / shot.splash * 0.5)), { from: point }); // 가까울수록 아픔
   });
   playEffect('starHit', Math.max(0.15, 1 - point.distanceTo(state.position) / 30)); // 팡
 }
@@ -126,7 +126,7 @@ function moveBoomerang(shot, dt) {
     const reach = mob.width / 2 + 0.6;                             // 닿는 거리
     if (Math.hypot(mob.position.x - point.x, mob.position.z - point.z) > reach || point.y < mob.position.y - 0.4 || point.y > mob.position.y + mob.height + 0.5) return; // 안 닿음
     shot.hits.add(mob);                                            // 한 번만
-    hitMob(mob, CONFIG.BOOMERANG_DAMAGE, point);                   // 때림
+    hitMob(mob, CONFIG.BOOMERANG_DAMAGE, { from: point });                   // 때림
   });
   if (Math.random() < dt * 30) spawnColorParticles(point.x - 0.5, point.y - 0.5, point.z - 0.5, 0x5af0d0, 1); // 물빛 꼬리
   return shot.isBack && point.distanceTo(hand) < 1.1;              // 손에 닿음

@@ -73,7 +73,7 @@ export function stackFromSave(item) {
   const isValid = isValidItemId(id) && count > 0 && count <= getStackLimit(id, CONFIG.STACK_SIZE); // 범위 확인
   if (!isValid) return null;                                    // 틀리면 빈 칸
   const isWorn = isTool(id) && durability > 0 && durability <= getMaxDurability(id); // 올바른 내구도인지
-  return makeStack(id, count, isWorn ? durability : undefined, readEnchants(id, item[3])); // 마법까지 되살립니다.
+  return makeStack(id, count, { durability: isWorn ? durability : undefined, enchants: readEnchants(id, item[3]) }); // 마법까지 되살립니다.
 }
 
 /**
@@ -161,7 +161,7 @@ export function savePlayer() {
 }
 
 /** 값이 min~max 사이의 숫자면 그대로, 아니면 기본값 */
-function readNumber(value, min, max, fallback) {
+function readNumber(value, { min, max, fallback }) {
   return Number.isFinite(value) && value >= min && value <= max ? value : fallback; // 이상한 값은 버림
 }
 
@@ -174,14 +174,14 @@ export function loadPlayer() {
     state.isBossDefeated = saved.isBossDefeated === true;       // 보스
     state.isMantaDefeated = saved.isMantaDefeated === true;     // 바깥 섬 보스
     readEffects(saved.effects);                                 // 물약 효과
-    state.health = readNumber(saved.health, 1, CONFIG.MAX_HEALTH, CONFIG.MAX_HEALTH); // 체력
-    state.hunger = readNumber(saved.hunger, 0, CONFIG.MAX_HUNGER, CONFIG.MAX_HUNGER); // 배고픔
-    state.timeOfDay = readNumber(saved.time, 0, 1, state.timeOfDay); // 시각
+    state.health = readNumber(saved.health, { min: 1, max: CONFIG.MAX_HEALTH, fallback: CONFIG.MAX_HEALTH }); // 체력
+    state.hunger = readNumber(saved.hunger, { min: 0, max: CONFIG.MAX_HUNGER, fallback: CONFIG.MAX_HUNGER }); // 배고픔
+    state.timeOfDay = readNumber(saved.time, { min: 0, max: 1, fallback: state.timeOfDay }); // 시각
     const spawn = saved.spawnPoint;                             // 침대 자리
     if (spawn && Number.isInteger(spawn.x) && Number.isInteger(spawn.z)) state.spawnPoint = { x: spawn.x, z: spawn.z }; // 맞으면 씀
     const look = Array.isArray(saved.look) ? saved.look : [];   // 보는 방향
-    state.yaw = readNumber(look[0], -1e6, 1e6, state.yaw);      // 좌우
-    state.pitch = readNumber(look[1], -1.57, 1.57, 0);          // 위아래
+    state.yaw = readNumber(look[0], { min: -1e6, max: 1e6, fallback: state.yaw });      // 좌우
+    state.pitch = readNumber(look[1], { min: -1.57, max: 1.57, fallback: 0 });          // 위아래
   }
   applyMode();                                                  // 모드에 맞게 화면을 바꿈
   placePlayerAtSpawn();                                         // 우선 시작 자리
