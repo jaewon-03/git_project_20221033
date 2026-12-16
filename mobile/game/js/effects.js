@@ -1,6 +1,7 @@
 /**
  * effects.js  [NEW] 새 파일
- * 물약 효과: 마시면 생기는 효과와 남은 시간, 화면 왼쪽 위 표시를 맡는다.
+ * 역할: 물약 효과: 마시면 생기는 효과와 남은 시간, 화면 왼쪽 위 표시를 맡는다.
+ * 사용처: interaction.js가 마실 때 drinkPotion(), main.js가 매 프레임 updateEffects(dt)를 부르고, player.js·sky.js·survival.js가 hasEffect()로 확인한다.
  */
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태

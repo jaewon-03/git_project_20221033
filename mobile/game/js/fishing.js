@@ -1,6 +1,7 @@
 /**
  * fishing.js  [NEW] 새 파일
- * 낚시: 물을 보고 낚싯대를 우클릭하면 찌를 던지고, 찌가 쑥 들어갈 때 다시 우클릭하면 잡는다.
+ * 역할: 낚시: 물을 보고 낚싯대를 우클릭하면 찌를 던지고, 찌가 쑥 들어갈 때 다시 우클릭하면 잡는다.
+ * 사용처: interaction.js가 낚싯대를 쓸 때 useFishingRod(), main.js가 매 프레임 updateFishing(dt)를 부른다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값

@@ -1,7 +1,8 @@
 /**
  * shield.js  [NEW] 새 파일
- * 방패: 우클릭을 누르고 있으면 앞에서 오는 공격을 막는다.
+ * 역할: 방패: 우클릭을 누르고 있으면 앞에서 오는 공격을 막는다.
  * 방패를 들었을 때뿐 아니라, 검을 들고 있어도 가방에 방패가 있으면 막을 수 있다.
+ * 사용처: main.js가 매 프레임 updateShield(dt)를, health.js가 맞을 때 blockAttack()을 부른다.
  */
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태

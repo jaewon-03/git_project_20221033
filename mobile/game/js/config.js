@@ -162,7 +162,6 @@ export const CONFIG = {
   HUNGER_SECONDS: 30,       // 걸을 때 이 시간(초)마다 배고픔이 1 준다 (서 있으면 2배 천천히, 달리면 3배 빨리)
   STARVE_SECONDS: 4,        // 배고픔이 0이면 이 시간마다 체력이 준다
   STARVE_DAMAGE: 5,         // 굶을 때 한 번에 줄어드는 체력
-  STARVE_MIN_HEALTH: 10,    // 굶어서는 체력이 이 아래로 내려가지 않는다
   EAT_SECONDS: 1.2,         // 음식을 먹는 데 걸리는 시간(초). 우클릭을 꾹 누르고 있어야 한다
 
   // ----- 몬스터·동물 (모습과 이름은 직접 만든 것) -----
@@ -306,7 +305,6 @@ export const CONFIG = {
   MANTA_OPEN_DAMAGE: 0.7,        // [NEW] 구슬이 없을 때 배율
   MANTA_STUN_DAMAGE: 1.5,        // [NEW] 지쳐서 땅에 떨어졌을 때 배율
   MANTA_STUN_SECONDS: 5.5,       // [NEW] 지쳐 있는 시간
-  MANTA_DASHES: 3,               // [NEW] 이어서 돌진하는 횟수
   MANTA_DASH_SPEED: 27,          // [NEW] 돌진 속도
   STAR_RAIN_DAMAGE: 12,          // [NEW] 별비에 맞을 때 피해
   STAR_RAIN_DELAY: 1.2,          // [NEW] 바닥 표시가 뜬 뒤 별이 떨어질 때까지(초)
@@ -349,5 +347,10 @@ export const CONFIG = {
   METEOR_MAX: 44,                // [NEW] 가장 먼 거리
   METEOR_FALL_SECONDS: 3.4,      // [NEW] 하늘에서 땅까지 걸리는 시간
   METEOR_BEACON_SECONDS: 240,    // [NEW] 떨어진 자리를 알려 주는 시간
+  DIFFICULTY: {                  // [NEW] 난이도별 배율 (보통이 1)
+    easy: { name: '쉬움', hurt: 0.5, hit: 1.4, mobs: 0.6, rest: 1.5, dashes: 2, hunger: 0.7, regen: 1.6, starveFloor: 50, xp: 1, note: '덜 아프고 몬스터가 적어요 · 보스가 오래 지쳐 있어요' }, // [NEW] 처음 하는 사람
+    normal: { name: '보통', hurt: 1, hit: 1, mobs: 1, rest: 1, dashes: 3, hunger: 1, regen: 1, starveFloor: 10, xp: 1, note: '기본 난이도예요' }, // [NEW] 기본
+    hard: { name: '어려움', hurt: 1.5, hit: 0.75, mobs: 1.5, rest: 0.75, dashes: 4, hunger: 1.3, regen: 0.8, starveFloor: 0, xp: 1.5, note: '더 아프고 몬스터가 많아요 · 대신 몬스터 경험치 1.5배' }, // [NEW] hurt 맞는 피해, hit 때리는 피해, mobs 몬스터 수, rest 보스가 지친 시간, dashes 가오리 돌진 횟수
+  },                             // [NEW] hunger 배고파지는 빠르기, regen 회복, starveFloor 굶어도 남는 체력, xp 몬스터 경험치
   JOURNAL_STORAGE_KEY: 'voxelWorld:journal:v1', // [NEW] 모험 일지 저장 이름
 };

@@ -13,6 +13,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
+import { getRules } from './difficulty.js'; // [NEW] 난이도 배율
 import { scene } from './scene.js'; // 화면(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES, BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock, setBlock, setBlocks, findSurfaceY } from './world.js'; // 월드(world.js)에서 가져옵니다.
@@ -194,7 +195,7 @@ export function summonBoss(kind) {
     phase: 'circle', phaseTime: 0, velocity: new THREE.Vector3(), spitTimer: 3, healTimer: 0, jawTime: 1.2, fold: 0, // 행동·속도·입·날개 접기
     angle: Math.atan2(boss.position.z - home.z, boss.position.x - home.x), // 나타난 자리부터 돌기 시작
     isGuardian, home, rest: new THREE.Vector3(rest.x, restY, rest.z), // [NEW] 지키는 보스인지와 자리
-    orbs: [], dashCount: 0, sitTime: 0, hasGust: false, rainTimer: 3, calls: 0, dashDir: new THREE.Vector3(), hasHit: false, // [NEW] 새 공격에 쓰는 값
+    orbs: [], dashCount: 0, dashPlan: 0, sitTime: 0, hasGust: false, rainTimer: 3, calls: 0, dashDir: new THREE.Vector3(), hasHit: false, // [NEW] 새 공격에 쓰는 값
   });
   playEffect('bossRoar');                                       // 울음
   if (kind === 'manta') spawnOrbs(boss);                        // [NEW] 보호 구슬 세 개
@@ -211,7 +212,7 @@ export function spawnBossIfNeeded() {
 
 /** [NEW] 보스마다 다른 공략을 한 줄로 알려 준다 */
 export function getBossAdvice(boss) {
-  if (boss.kind === 'manta') return '보호 구슬을 깨고 → 돌진을 세 번 피하면 → 지쳐 떨어졌을 때 공격!'; // [NEW] 가오리
+  if (boss.kind === 'manta') return '보호 구슬을 깨고 → 이어지는 돌진을 피하면 → 지쳐 떨어졌을 때 공격!'; // [NEW] 가오리
   return boss.isGuardian && getCrystals().length > 0 ? '기둥 위 회복 수정을 먼저 깨고 → 땅에 앉았을 때 옆에서 공격!' : '하늘에서는 잘 안 통해요 → 땅에 앉았을 때 옆에서 공격!'; // [NEW] 용
 }
 
@@ -417,7 +418,7 @@ function sitDown(boss, dt, pace) {
   flyTo(boss, boss.rest, Math.min(12, gap.length() * 2), gap.length() < 4 ? 5 : 1.6, dt); // [NEW] 가까우면 살며시
   if (gap.length() > 1.2 && boss.sitTime === 0) { faceFlight(boss, dt); if (boss.phaseTime > 9) boss.sitTime = 0.01; return; } // [NEW] 아직 내려가는 중
   if (boss.sitTime === 0) { boss.jawTime = 1; playEffect('bossInhale'); } // [NEW] 앉자마자 숨을 들이쉼
-  boss.sitTime += dt * (boss.sitTime < 4.4 ? pace : 1);         // [NEW] 화나면 공격만 빨라짐 (지친 시간은 같음)
+  boss.sitTime += dt * (boss.sitTime < 4.4 ? pace : 1 / getRules().rest);         // [NEW] 화나면 공격만 빨라짐 (지친 시간은 같음)
   boss.body.rotation.x += (0 - boss.body.rotation.x) * Math.min(1, dt * 4); // [NEW] 몸을 바로
   boss.body.rotation.z += (0 - boss.body.rotation.z) * Math.min(1, dt * 4); // [NEW] 기울었던 몸을 똑바로
   const isBreathing = boss.sitTime > 1 && boss.sitTime < 3.4;   // [NEW] 숨결을 뿜는 중
@@ -496,7 +497,7 @@ function moveManta(boss, dt) {
     boss.hadOrbs = false;                                       // [NEW] 한 번만
     showMessage('🌊 보호 구슬을 다 깼어요! 돌진을 피하면 지쳐서 떨어져요', 3.5); // [NEW] 다음 할 일
     playEffect('bossHurt');                                     // [NEW] 아파함
-    if (boss.phase === 'circle') startAim(boss, 3);             // [NEW] 바로 돌진 준비
+    if (boss.phase === 'circle') startAim(boss, getRules().dashes); // [NEW] 바로 돌진 준비
   }
   callMantalings(boss);                                         // [NEW] 많이 다치면 부하를 부름
   if (boss.phase === 'circle') {                                // [NEW] 사람 둘레를 낮게 돎
@@ -506,7 +507,7 @@ function moveManta(boss, dt) {
     faceFlight(boss, dt);                                       // [NEW] 가는 쪽 보기
     boss.rainTimer -= dt;                                       // [NEW] 다음 별비까지
     if (boss.rainTimer <= 0 && !state.isGameOver) { boss.rainTimer = 4.2; rainStars(); } // [NEW] 별비
-    if (boss.phaseTime > 9) startAim(boss, CONFIG.MANTA_DASHES); // [NEW] 돌진 준비
+    if (boss.phaseTime > 9) startAim(boss, getRules().dashes); // [NEW] 돌진 준비
   } else if (boss.phase === 'aim') aimDash(boss, dt);           // [NEW] 겨누는 중
   else if (boss.phase === 'dash') dash(boss, dt);               // [NEW] 돌진
   else lieStunned(boss, dt);                                    // [NEW] 지쳐 있음
@@ -523,7 +524,7 @@ function rainStars() {
 
 /** [NEW] 돌진을 겨누기 시작한다 */
 function startAim(boss, dashes) {
-  if (dashes) boss.dashCount = dashes;                          // [NEW] 몇 번 할지
+  if (dashes) { boss.dashCount = dashes; boss.dashPlan = dashes; } // [NEW] 몇 번 할지 (처음 횟수도 기억)
   setPhase(boss, 'aim');                                        // [NEW] 겨눔
   const side = boss.position.clone().sub(state.position).setY(0); // [NEW] 지금 있는 쪽
   if (side.lengthSq() < 1) side.set(Math.random() - 0.5, 0, Math.random() - 0.5); // [NEW] 바로 위면 아무 쪽
@@ -534,7 +535,7 @@ function startAim(boss, dashes) {
 
 /** [NEW] 낮게 내려와 사람을 겨눈다. 마지막에 방향을 정하고 바닥에 줄을 긋는다 */
 function aimDash(boss, dt) {
-  const wait = boss.dashCount === CONFIG.MANTA_DASHES ? 2 : 1.35; // [NEW] 첫 돌진은 조금 더 기다림
+  const wait = boss.dashCount === boss.dashPlan ? 2 : 1.35; // [NEW] 첫 돌진은 조금 더 기다림
   flyTo(boss, boss.aimFrom.clone().setY(state.position.y + 0.3), Math.min(20, boss.position.distanceTo(boss.aimFrom) * 3 + 2), 4, dt); // [NEW] 자리로
   turnTo(boss, boss.hasLine ? Math.atan2(boss.dashDir.x, boss.dashDir.z) : getYawToPlayer(boss), 9, dt); // [NEW] 사람 보기
   boss.body.rotation.x += (-0.25 - boss.body.rotation.x) * Math.min(1, dt * 5); // [NEW] 고개를 듦 (달려들 자세)
@@ -592,7 +593,7 @@ function lieStunned(boss, dt) {
   boss.body.rotation.x += (0.12 - boss.body.rotation.x) * Math.min(1, dt * 4); // [NEW] 고개를 숙임
   const spin = boss.phaseTime * 5;                              // [NEW] 머리 위 별
   if (Math.random() < dt * 14) spawnColorParticles(boss.position.x + Math.sin(boss.yaw) * 2 + Math.cos(spin) * 0.8 - 0.5, boss.position.y + 1.9, boss.position.z + Math.cos(boss.yaw) * 2 + Math.sin(spin) * 0.8 - 0.5, 0xffe27a, 1); // [NEW] 빙글빙글
-  if (boss.phaseTime < CONFIG.MANTA_STUN_SECONDS) return;       // [NEW] 아직 지침
+  if (boss.phaseTime < CONFIG.MANTA_STUN_SECONDS * getRules().rest) return;       // [NEW] 아직 지침
   setPhase(boss, 'circle');                                     // [NEW] 다시 날아오름
   boss.rainTimer = 2;                                           // [NEW] 곧 별비
   spawnOrbs(boss);                                              // [NEW] 구슬도 다시
@@ -650,7 +651,7 @@ function updateBossDeath(boss, dt) {
   const { x, y, z } = boss.position;                            // 사라진 자리
   removeMob(boss);                                              // 없앰
   playEffect('explosion', 0.8);                                 // 쿵
-  spawnXpOrbs(CONFIG.BOSS_XP, x, y, z);                         // 경험치
+  spawnXpOrbs(Math.round(CONFIG.BOSS_XP * getRules().xp), x, y, z);                         // [NEW] 경험치
   completeGoal(boss.kind);                                      // [NEW] 모험 일지
   const rewardId = boss.kind === 'dragon' ? ITEM_ID.starStaff : ITEM_ID.waveBoomerang; // [NEW] 보스마다 다른 무기
   if (!state.isCreative) spawnDrop(rewardId, 1, state.position.x, state.position.y + 1.2, state.position.z); // [NEW] 내 앞에

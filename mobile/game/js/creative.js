@@ -6,6 +6,7 @@
  */
 
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
+import { renderDifficulty } from './difficulty.js'; // [NEW] 난이도 설명
 import { BLOCK_TYPES, BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { ITEM_TYPES, isItem, getItemName } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { createSlotElement, drawSlotIcon, renderHotbar } from './inventory.js'; // 칸 그림(inventory.js)에서 가져옵니다.
@@ -103,6 +104,7 @@ export function applyMode() {
   creativeSection.classList.toggle('is-hidden', !state.isCreative); // 물건 목록
   modeButton.textContent = state.isCreative ? '🛠️ 크리에이티브 모드 · 눌러서 서바이벌로' : '⚔️ 서바이벌 모드 · 눌러서 크리에이티브로'; // 단추 글
   modeButton.setAttribute('aria-pressed', String(state.isCreative)); // 켜짐 상태
+  renderDifficulty();                                           // [NEW] 난이도 설명도 모드에 맞게
 }
 
 /** 크리에이티브 ↔ 서바이벌 */

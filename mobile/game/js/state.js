@@ -88,5 +88,6 @@ export const state = {
   isBlocking: false,                                            // [NEW] 방패로 막고 있는지
   pushX: 0,                                                     // [NEW] 보스에게 밀리는 빠르기 (좌우)
   pushZ: 0,                                                     // [NEW] 보스에게 밀리는 빠르기 (앞뒤)
+  difficulty: 'normal',                                         // [NEW] 난이도 ('easy' 쉬움, 'normal' 보통, 'hard' 어려움)
   isJournalOpen: false,                                         // [NEW] 모험 일지를 열었는지 (J 키)
 };

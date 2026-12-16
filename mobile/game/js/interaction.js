@@ -162,9 +162,6 @@ export function isInsidePlayer(x, y, z) {
 }
 
 /**
- * 조준한 블록을 다 캐서 부순다. 얻은 블록은 인벤토리에 들어가고, 물가였다면 물이 흘러든다.
- */
-/**
  * 지금 든 도구가 그 블록에 맞는 도구인지와 등급을 본다.
  * @returns {{held: object|null, isRightTool: boolean, canHarvest: boolean}}
  */
@@ -228,6 +225,9 @@ function breakDetachedLadders(x, y, z) {
   });
 }
 
+/**
+ * 조준한 블록을 다 캐서 부순다. 얻은 블록은 인벤토리에 들어가고, 물가였다면 물이 흘러든다.
+ */
 export function breakTargetBlock() {
   const target = state.target;                                  // 지금 조준한 블록입니다.
   if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.

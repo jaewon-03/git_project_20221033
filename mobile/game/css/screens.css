@@ -87,34 +87,41 @@ kbd { display: inline-block; min-width: 1.8em; margin-right: 3px; padding: 2px 6
 .warp-icon { flex: none; width: 32px; font-size: 1.4rem; text-align: center; } /* 단추 왼쪽 그림 글자 */
 @media (max-width: 860px) { .palette-grid { grid-template-columns: repeat(9, 46px); max-height: 230px; } } /* 세로로 쌓이면 가방과 같은 폭 */
 @media (max-width: 520px) { .palette-grid { grid-template-columns: repeat(8, 32px); max-height: 190px; } .palette-tab { padding: 5px 8px; font-size: 0.75rem; } } /* 폰 */
-@media (max-width: 380px) { .inventory-panel { padding: 14px 12px; } .bag-grid { grid-template-columns: repeat(9, 28px); } .palette-grid { grid-template-columns: repeat(8, 28px); } .bag-grid .inventory-slot { width: 28px; height: 28px; } } /* [NEW] 아주 좁은 폰에서는 칸을 더 작게 (오른쪽이 안 넘치게) */
+@media (max-width: 380px) { .inventory-panel { padding: 14px 12px; } .bag-grid { grid-template-columns: repeat(9, 28px); } .palette-grid { grid-template-columns: repeat(8, 28px); } .bag-grid .inventory-slot { width: 28px; height: 28px; } } /* [NEW] [NEW] 아주 좁은 폰에서는 칸을 더 작게 (오른쪽이 안 넘치게) */
 
-/* [NEW] ===== 주민과 거래 ===== */
-.trade-section.is-hidden, .inventory-panel.is-trade #craft-section, .inventory-panel.is-trade .creative-section { display: none; } /* [NEW] 거래할 때는 만들기·목록을 숨김 */
-.trade-section .station-info { color: #7be08a; } /* [NEW] 에메랄드 색 글자 */
-.trade { justify-content: space-between; } /* [NEW] 주는 것과 받는 것을 양쪽에 */
-.trade-part { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; } /* [NEW] 그림과 이름 */
-.trade-part small { font-size: 0.8rem; word-break: keep-all; } /* [NEW] 이름과 개수 */
-.trade-arrow { flex: none; color: #ffd23a; font-weight: 800; } /* [NEW] 가운데 화살표 */
+/* [NEW] [NEW] ===== 주민과 거래 ===== */
+.trade-section.is-hidden, .inventory-panel.is-trade #craft-section, .inventory-panel.is-trade .creative-section { display: none; } /* [NEW] [NEW] 거래할 때는 만들기·목록을 숨김 */
+.trade-section .station-info { color: #7be08a; } /* [NEW] [NEW] 에메랄드 색 글자 */
+.trade { justify-content: space-between; } /* [NEW] [NEW] 주는 것과 받는 것을 양쪽에 */
+.trade-part { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; } /* [NEW] [NEW] 그림과 이름 */
+.trade-part small { font-size: 0.8rem; word-break: keep-all; } /* [NEW] [NEW] 이름과 개수 */
+.trade-arrow { flex: none; color: #ffd23a; font-weight: 800; } /* [NEW] [NEW] 가운데 화살표 */
 
-/* [NEW] ===== 모험 일지 ===== */
-#journal-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 15, 25, 0.6); z-index: 9; cursor: default; } /* [NEW] 화면을 덮는 막 */
-#journal-screen.is-hidden { display: none; } /* [NEW] 닫으면 숨김 */
-.journal-panel { display: flex; flex-direction: column; box-sizing: border-box; width: min(880px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; background: rgba(28, 32, 40, 0.95); word-break: keep-all; } /* [NEW] 가운데 판 */
-.journal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } /* [NEW] 제목과 닫기를 양쪽에 */
-.journal-close { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-weight: 700; cursor: pointer; } /* [NEW] 닫기 단추 */
-.journal-close:hover, .journal-close:focus-visible { border-color: #ffd23a; background: rgba(255, 210, 58, 0.22); } /* [NEW] 올리면 노랗게 */
-.journal-track { flex: none; height: 8px; margin-bottom: 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; } /* [NEW] 막대 틀 */
-#journal-fill { width: 0; height: 100%; background: linear-gradient(#ffe27a, #e0a020); } /* [NEW] 이룬 만큼 */
-.journal-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding-right: 6px; align-content: start; } /* [NEW] PC는 두 칸 */
-.journal-chapter { margin: 0 0 6px; font-size: 0.92rem; color: #ffd23a; } /* [NEW] 장 이름 */
-.journal-goals { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; } /* [NEW] 목표들 */
-.journal-goal { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: rgba(255, 255, 255, 0.06); } /* [NEW] 목표 한 줄 */
-.journal-goal strong { display: block; font-size: 0.92rem; } /* [NEW] 목표 이름 */
-.journal-goal small { display: block; color: #c9d3de; font-size: 0.78rem; line-height: 1.4; } /* [NEW] 하는 법 */
-.journal-mark { font-size: 0.74rem; font-weight: 700; color: #b6c1cc; white-space: nowrap; } /* [NEW] 오른쪽 표시 */
-.journal-goal.is-next { border-color: #ffd23a; background: rgba(255, 210, 58, 0.14); } /* [NEW] 다음 목표 강조 */
-.journal-goal.is-next .journal-mark { color: #ffd23a; } /* [NEW] 노란 글자 */
-.journal-goal.is-done { border-color: rgba(123, 224, 138, 0.5); background: rgba(60, 170, 90, 0.18); } /* [NEW] 이룬 목표는 초록 */
-.journal-goal.is-done .journal-mark { color: #7be08a; } /* [NEW] 초록 글자 */
-@media (max-width: 760px) { .journal-list { grid-template-columns: minmax(0, 1fr); } .journal-panel { padding: 14px 12px; } } /* [NEW] 좁은 화면은 한 칸 */
+/* [NEW] [NEW] ===== 모험 일지 ===== */
+#journal-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 15, 25, 0.6); z-index: 9; cursor: default; } /* [NEW] [NEW] 화면을 덮는 막 */
+#journal-screen.is-hidden { display: none; } /* [NEW] [NEW] 닫으면 숨김 */
+.journal-panel { display: flex; flex-direction: column; box-sizing: border-box; width: min(880px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; background: rgba(28, 32, 40, 0.95); word-break: keep-all; } /* [NEW] [NEW] 가운데 판 */
+.journal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } /* [NEW] [NEW] 제목과 닫기를 양쪽에 */
+.journal-close { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-weight: 700; cursor: pointer; } /* [NEW] [NEW] 닫기 단추 */
+.journal-close:hover, .journal-close:focus-visible { border-color: #ffd23a; background: rgba(255, 210, 58, 0.22); } /* [NEW] [NEW] 올리면 노랗게 */
+.journal-track { flex: none; height: 8px; margin-bottom: 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; } /* [NEW] [NEW] 막대 틀 */
+#journal-fill { width: 0; height: 100%; background: linear-gradient(#ffe27a, #e0a020); } /* [NEW] [NEW] 이룬 만큼 */
+.journal-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding-right: 6px; align-content: start; } /* [NEW] [NEW] PC는 두 칸 */
+.journal-chapter { margin: 0 0 6px; font-size: 0.92rem; color: #ffd23a; } /* [NEW] [NEW] 장 이름 */
+.journal-goals { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; } /* [NEW] [NEW] 목표들 */
+.journal-goal { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: rgba(255, 255, 255, 0.06); } /* [NEW] [NEW] 목표 한 줄 */
+.journal-goal strong { display: block; font-size: 0.92rem; } /* [NEW] [NEW] 목표 이름 */
+.journal-goal small { display: block; color: #c9d3de; font-size: 0.78rem; line-height: 1.4; } /* [NEW] [NEW] 하는 법 */
+.journal-mark { font-size: 0.74rem; font-weight: 700; color: #b6c1cc; white-space: nowrap; } /* [NEW] [NEW] 오른쪽 표시 */
+.journal-goal.is-next { border-color: #ffd23a; background: rgba(255, 210, 58, 0.14); } /* [NEW] [NEW] 다음 목표 강조 */
+.journal-goal.is-next .journal-mark { color: #ffd23a; } /* [NEW] [NEW] 노란 글자 */
+.journal-goal.is-done { border-color: rgba(123, 224, 138, 0.5); background: rgba(60, 170, 90, 0.18); } /* [NEW] [NEW] 이룬 목표는 초록 */
+.journal-goal.is-done .journal-mark { color: #7be08a; } /* [NEW] [NEW] 초록 글자 */
+@media (max-width: 760px) { .journal-list { grid-template-columns: minmax(0, 1fr); } .journal-panel { padding: 14px 12px; } } /* [NEW] [NEW] 좁은 화면은 한 칸 */
+
+/* [NEW] ===== 난이도 ===== */
+.difficulty-box { display: flex; justify-content: center; gap: 6px; margin: -6px auto 0; max-width: 340px; cursor: default; } /* [NEW] [NEW] 단추 세 개를 한 줄로 */
+.difficulty-box button { flex: 1; padding: 9px 6px; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 10px; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 0.9rem; font-weight: 700; white-space: nowrap; cursor: pointer; } /* [NEW] [NEW] 단추 하나 */
+.difficulty-box button:hover, .difficulty-box button:focus-visible { border-color: #ffd23a; } /* [NEW] [NEW] 올리면 노란 테두리 */
+.difficulty-box button[aria-pressed="true"] { border-color: #ffd23a; background: rgba(255, 210, 58, 0.3); } /* [NEW] [NEW] 고른 단추 */
+.difficulty-note { margin: 6px 0 16px; min-height: 1.4em; font-size: 0.85rem; color: #ffe9a8; } /* [NEW] [NEW] 설명 글 */

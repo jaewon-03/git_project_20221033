@@ -11,6 +11,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
+import { getRules } from './difficulty.js'; // [NEW] 난이도 배율
 import { scene, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_ID, isLiquid, isOpaque } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock, findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
@@ -439,7 +440,7 @@ function trySpawn() {
   if (state.dimension !== 'over') {                             // 다른 세계는 그 세계 몬스터만
     const count = mobs.filter((mob) => mob.type.attack !== 'boss' && !mob.type.isBossPart).length; // [NEW] 보스는 빼고 셈
     const isHell = state.dimension === 'hell';                  // 지옥인지
-    if (count >= (isHell ? CONFIG.HELL_MOB_CAP : CONFIG.VOID_MOB_CAP)) return; // 꽉 참
+    if (count >= (isHell ? CONFIG.HELL_MOB_CAP : CONFIG.VOID_MOB_CAP) * getRules().mobs) return; // [NEW] 난이도 · 꽉 참
     const spot = isHell ? findCaveSpot(false) : findSpawnSpot(false); // 지옥은 동굴 바닥, 공허는 섬 위
     if (spot) spawnMob(isHell ? pickWeighted(HELL_SPAWN_TABLE) : 'wanderer', spot.x, spot.y, spot.z); // 내보냄
     return;                                                     // 끝
@@ -447,12 +448,12 @@ function trySpawn() {
   const night = isNight();                                                // 밤인지
   const caveCount = mobs.filter((mob) => mob.isCave).length;                  // 동굴에서 생긴 몬스터 수
   const hostileCount = mobs.filter((mob) => mob.type.hostile && !mob.isCave && !mob.isSpawned && !mob.type.isBossPart).length; // [NEW] 땅 위 몬스터 수
-  if (caveCount < CONFIG.CAVE_HOSTILE_CAP) {                                   // 동굴 자리가 남으면 (낮에도)
+  if (caveCount < CONFIG.CAVE_HOSTILE_CAP * getRules().mobs) { // [NEW] 난이도 ·                                   // 동굴 자리가 남으면 (낮에도)
     const cave = findCaveSpot();                                               // 어두운 자리를 찾아
     if (cave) spawnMob(pickWeighted(NIGHT_SPAWN_TABLE), cave.x, cave.y, cave.z).isCave = true; // 몬스터를 만들고 표시
   }
   const animalCount = mobs.filter((mob) => !mob.type.hostile && !mob.isKept && mob.kind !== 'villager').length;                         // [NEW] 지금 동물 수
-  if (hostileCount < (night ? CONFIG.HOSTILE_CAP_NIGHT : CONFIG.HOSTILE_CAP_DAY)) { // 몬스터가 모자라면
+  if (hostileCount < (night ? CONFIG.HOSTILE_CAP_NIGHT : CONFIG.HOSTILE_CAP_DAY) * getRules().mobs) { // [NEW] 난이도 · 몬스터가 모자라면
     const kind = night ? pickWeighted(NIGHT_SPAWN_TABLE) : 'spider';      // 밤엔 섞어서, 낮엔 거미만
     const spot = findSpawnSpot(false);                                    // 자리
     if (spot && !isTorchLit(Math.floor(spot.x), spot.y, Math.floor(spot.z))) spawnMob(kind, spot.x, spot.y, spot.z); // 횃불로 밝힌 곳에는 안 나옴
@@ -481,6 +482,7 @@ export function spawnStartingAnimals() {
  */
 export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.position, byPlayer = true) { // byPlayer: 플레이어가 때렸는지 (폭발이면 경험치 없음)
   if (mob.dyingTime >= 0) return;                                         // 이미 쓰러지는 중이면 무시
+  if (from && byPlayer && mob.type.hostile && mob.type.attack !== 'orb') damage *= getRules().hit; // [NEW] 난이도 (보호 구슬은 그대로)
   mob.health -= from && mob.type.attack === 'boss' ? scaleBossDamage(mob, damage) : damage; // [NEW] 보스는 때에 따라 통하는 정도가 다름
   if (from && byPlayer) mob.lastHitByPlayer = true;                                   // 플레이어(또는 플레이어 화살)가 때렸으면 경험치를 줌
   mob.hurtTime = 0.3;                                                     // 0.3초 동안 빨갛게
@@ -550,7 +552,7 @@ function finishDeath(mob) {
     const id = getIdByKey(key);                                           // 이름 → 번호
     if (count > 0 && id !== null) spawnDrop(id, count, x, y + 0.5, z);    // 땅에 떨어뜨립니다.
   });
-  if (mob.lastHitByPlayer) spawnXpOrbs(mob.type.hostile ? 5 : 1 + Math.floor(Math.random() * 3), x, y + 0.5, z); // 경험치 구슬 (몬스터 5, 동물 1~3)
+  if (mob.lastHitByPlayer) spawnXpOrbs(mob.type.hostile ? Math.round(5 * getRules().xp) : 1 + Math.floor(Math.random() * 3), x, y + 0.5, z); // [NEW] 경험치 구슬 (몬스터 5, 동물 1~3)
   removeMob(mob);                                                         // 사라집니다.
 }
 

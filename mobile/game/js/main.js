@@ -8,6 +8,7 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
+import { setUpDifficulty } from './difficulty.js'; // [NEW] 난이도 단추
 import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { scene, camera, renderer, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { loadBlockTextures } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
@@ -120,6 +121,7 @@ renderer.info.autoReset = false;        // 통계도 그릴 때마다 지우지 
 registerInputEvents();                  // 키보드·마우스 이벤트를 연결합니다.
 const loadedCount = loadChangedBlocks(); // 저장해 둔 블록을 먼저 불러옵니다. (청크를 만들 때 덮어써야 하므로 청크보다 먼저)
 loadSettings();                         // 저장해 둔 소리·음악 설정을 불러옵니다.
+setUpDifficulty();                      // [NEW] 난이도 단추를 연결하고 저장해 둔 난이도를 보여 줍니다.
 loadInventory();                        // 저장해 둔 인벤토리를 불러옵니다. (없으면 처음 블록)
 loadChests();                           // 상자 안에 넣어 둔 물건을 불러옵니다.
 createHotbar();                         // 아래쪽 9칸을 만듭니다.

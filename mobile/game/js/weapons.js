@@ -1,6 +1,7 @@
 /**
  * weapons.js  [NEW] 새 파일
- * 특별한 무기: 용의 별 지팡이(별똥), 가오리 부메랑(던지면 돌아옴), 별빛 검(때리면 별이 떨어짐).
+ * 역할: 특별한 무기: 용의 별 지팡이(별똥), 가오리 부메랑(던지면 돌아옴), 별빛 검(때리면 별이 떨어짐).
+ * 사용처: interaction.js가 지팡이·부메랑·별빛 검을 쓸 때 부르고, main.js가 매 프레임 updateWeapons(dt)를 부른다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값

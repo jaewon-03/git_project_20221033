@@ -1,6 +1,7 @@
 /**
  * meteors.js  [NEW] 새 파일
- * 밤에 가끔 유성이 떨어진다. 떨어진 자리에는 구덩이와 별조각 광석이 생기고, 빛기둥이 위치를 알려 준다.
+ * 역할: 밤에 가끔 유성이 떨어진다. 떨어진 자리에는 구덩이와 별조각 광석이 생기고, 빛기둥이 위치를 알려 준다.
+ * 사용처: main.js가 매 프레임 updateMeteors(dt)를 부르고, travel.js가 세계를 옮길 때 clearMeteor()를 부른다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값

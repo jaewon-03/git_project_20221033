@@ -7,6 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
+import { getRules } from './difficulty.js'; // [NEW] 난이도 배율
 import { healthBar, healthFill, healthText, damageFlash, gameOverScreen, gameOverDetail, gameOverReason, hungerBar, hungerFill, hungerText, showMessage } from './ui.js'; // 배고픔 막대·안내 글 // 화면 요소(ui.js)에서 가져옵니다.
 import { clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { moveBodyAlongAxis } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
@@ -38,6 +39,7 @@ export function updateHealthBar() {
  */
 export function damagePlayer(amount, from, reason) {
   if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
+  amount = Math.max(1, Math.round(amount * getRules().hurt));                  // [NEW] 난이도만큼 덜하거나 더 아픔
   if (blockAttack(amount, from)) { state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; return; } // [NEW] 방패로 막음
   hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
@@ -82,7 +84,7 @@ export function updateHealth(dt) {
   if (state.health >= CONFIG.MAX_HEALTH) return;                               // 가득이면 끝
   if (state.hunger < CONFIG.REGEN_MIN_HUNGER) return;                          // 배가 고프면 체력이 차지 않습니다.
   if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // 다친 지 얼마 안 됐으면 기다립니다.
-  state.regenAmount += CONFIG.REGEN_PER_SECOND * dt;                           // 회복량을 모으고
+  state.regenAmount += CONFIG.REGEN_PER_SECOND * getRules().regen * dt; // [NEW] 난이도 ·                           // 회복량을 모으고
   if (state.regenAmount < 1) return;                                           // 1이 안 되면 다음 프레임에
   const gain = Math.floor(state.regenAmount);                                  // 정수만큼
   state.regenAmount -= gain;                                                   // 쓰고
@@ -92,12 +94,12 @@ export function updateHealth(dt) {
   updateHealthBar();                                                           // 체력바를 맞춥니다.
 }
 
-/** 배고픔 막대를 지금 값에 맞춘다. */
 /** 체력을 바로 채운다. (황금 사과) */
 export function healPlayer(amount) {
   state.health = Math.min(CONFIG.MAX_HEALTH, state.health + amount);              // 최대 체력까지만
   updateHealthBar();                                                              // 막대를 바꿉니다.
 }
+/** [NEW] 배고픔 막대를 지금 값에 맞춘다. */
 export function updateHungerBar() {
   const ratio = state.hunger / CONFIG.MAX_HUNGER;                              // 배부른 비율 (0~1)
   hungerFill.style.width = `${ratio * 100}%`;                                  // 그만큼 막대를 채웁니다.
@@ -122,7 +124,7 @@ export function changeHunger(amount) {
 function updateHunger(dt) {
   const isMoving = state.bobAmount > 0.3;                                      // 걷는 중인지 (걸음 흔들림으로 판단)
   const pace = state.isSprinting ? 3 : isMoving ? 1 : 0.5;                     // 달리면 3배, 서 있으면 절반
-  state.hungerTimer += dt * pace;                                              // 시간을 모으고
+  state.hungerTimer += dt * pace * getRules().hunger; // [NEW] 난이도 ·                                              // 시간을 모으고
   if (state.hungerTimer >= CONFIG.HUNGER_SECONDS) {                            // 정한 시간이 차면
     state.hungerTimer -= CONFIG.HUNGER_SECONDS;                                // 한 번 쓴 시간만큼 빼고
     changeHunger(-1);                                                          // 배고픔 1 감소
@@ -132,7 +134,7 @@ function updateHunger(dt) {
   state.starveTimer += dt;                                                     // 굶는 시간
   if (state.starveTimer < CONFIG.STARVE_SECONDS) return;                       // 아직이면 기다림
   state.starveTimer = 0;                                                       // 굶는 타이머를 처음으로
-  const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - CONFIG.STARVE_MIN_HEALTH); // 정한 체력 아래로는 안 내려감
+  const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - getRules().starveFloor); // [NEW] 난이도 · 정한 체력 아래로는 안 내려감
   if (damage > 0) hurtPlayer(damage, null, '굶주려 쓰러졌어요');                 // 체력이 줄어듭니다.
 }
 

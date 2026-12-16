@@ -121,7 +121,7 @@ export function loadInventory() {
 /** 소리·음악 켜고 끈 설정을 저장한다. */
 export function saveSettings() {
   try {                                                         // 저장이 막혀도 게임은 계속
-    localStorage.setItem(CONFIG.SETTINGS_STORAGE_KEY, JSON.stringify({ isMuted: state.isMuted, isMusicOn: state.isMusicOn })); // 켜고 끈 설정을 글자로 저장
+    localStorage.setItem(CONFIG.SETTINGS_STORAGE_KEY, JSON.stringify({ isMuted: state.isMuted, isMusicOn: state.isMusicOn, difficulty: state.difficulty })); // [NEW] 난이도도 같이 · 켜고 끈 설정을 글자로 저장
   } catch (error) {                                             // 실패하면
     console.warn('설정을 저장하지 못했어요:', error);              // 이유만 남깁니다.
   }
@@ -133,6 +133,7 @@ export function loadSettings() {
     const saved = JSON.parse(localStorage.getItem(CONFIG.SETTINGS_STORAGE_KEY) || 'null'); // 없으면 null
     if (saved && typeof saved.isMuted === 'boolean') state.isMuted = saved.isMuted; // 참·거짓일 때만
     if (saved && typeof saved.isMusicOn === 'boolean') state.isMusicOn = saved.isMusicOn; // 참·거짓일 때만
+    if (saved && Object.hasOwn(CONFIG.DIFFICULTY, saved.difficulty)) state.difficulty = saved.difficulty; // [NEW] 있는 난이도일 때만
   } catch (error) {                                             // 읽기에 실패하면
     console.warn('설정을 불러오지 못해 기본값으로 시작해요:', error); // 이유만 남깁니다.
   }

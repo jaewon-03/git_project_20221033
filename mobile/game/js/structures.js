@@ -1,7 +1,8 @@
 /**
  * structures.js  [NEW] 새 파일
- * 마을과 지하 유적: 어디에 있는지 정하고, 블록 목록을 만들고, 상자 안 보물과 몬스터 소환석을 맡는다.
+ * 역할: 마을과 지하 유적: 어디에 있는지 정하고, 블록 목록을 만들고, 상자 안 보물과 몬스터 소환석을 맡는다.
  * 자리는 세계 씨앗으로 정하므로 언제 다시 와도 같은 곳에 있다.
+ * 사용처: world.js가 청크를 만들 때 stampStructures()로 건물을 세우고, chests.js가 보물을, travel.js·survival.js가 findNearest()로 자리를 묻는다.
  */
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태

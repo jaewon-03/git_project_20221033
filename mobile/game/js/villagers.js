@@ -1,6 +1,7 @@
 /**
  * villagers.js  [NEW] 새 파일
- * 마을 주민: 직업별 모습, 에메랄드 거래 목록과 거래 창, 마을에 주민 세우기를 맡는다.
+ * 역할: 마을 주민: 직업별 모습, 에메랄드 거래 목록과 거래 창, 마을에 주민 세우기를 맡는다.
+ * 사용처: interaction.js가 주민을 우클릭할 때 거래 창을 열고, mobs.js·main.js가 주민을 세우고 그린다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값
