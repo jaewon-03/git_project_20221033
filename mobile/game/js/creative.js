@@ -19,7 +19,7 @@ import { showMessage, modeButton, paletteTabs, paletteGrid, paletteHelp, warpPan
 // 손에 들 수 없는 블록 (물·용암은 양동이로, 문·사다리·밀은 물건으로 놓음)
 const HIDDEN_BLOCKS = new Set(['air', 'water', 'lava', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hellPortalX', 'hellPortalZ', 'starPortal']);
 // 자연에서 나는 블록 (나머지 블록은 '건축' 탭)
-const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'mossBrick', 'spawner', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']); // '자연·광석' 탭에 넣을 블록
+const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'deepStone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'mossBrick', 'spawner', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']); // '자연·광석' 탭에 넣을 블록
 const TOOL_KINDS = new Set(['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'bow', 'armor', 'lighter', 'bucket', 'compass', 'ammo', 'pearl', 'eye', 'rod', 'shield', 'staff', 'boomerang', 'potion']); // 도구 탭에 넣을 종류
 
 /** 블록·물건이 들어갈 탭 이름. 목록에 없으면 null */

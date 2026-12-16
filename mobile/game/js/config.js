@@ -6,6 +6,10 @@
 
 import { DETAIL_CONFIG } from './config-details.js'; // 몹·보스·무기의 세부 값(config-details.js)에서 가져옵니다.
 
+// [NEW] 세계의 위아래 끝. 땅 높이는 4~24이고, 그 아래로 64칸까지 더 파 내려갈 수 있다
+const WORLD_TOP = 48;        // [NEW] 꼭대기 높이(블록)
+const WORLD_BOTTOM = -64;    // [NEW] 맨 아래 높이(블록)
+
 export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   // ----- 플레이어 움직임 -----
   PLAYER_SPEED: 5,          // 초당 이동하는 블록 수 (걷는 느낌이 나도록 맞춘 값)
@@ -28,7 +32,7 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   WATER_MAX_SINK: 2.5,      // 물속에서 가라앉는 최대 속도(블록/초)
   SWIM_UP_SPEED: 3.2,       // 물속에서 스페이스를 누르면 떠오르는 속도(블록/초)
   SPAWN_DROP: 3,            // 시작할 때 땅보다 몇 칸 위에서 떨어질지
-  FALL_LIMIT_Y: -20,        // 이 높이보다 아래로 떨어지면 시작 위치로 돌려보낸다
+  FALL_LIMIT_Y: WORLD_BOTTOM - 20, // [NEW] 이 높이보다 아래로 떨어지면 시작 위치로 돌려보낸다 (세계 바닥보다 더 아래)
   REACH_DISTANCE: 5,        // 블록을 조준·부수기·놓기 할 수 있는 최대 거리(블록). 팔 길이 느낌
   ATTACK_REACH: 3.5,        // 좀비를 때릴 수 있는 최대 거리(블록)
   PLAYER_WIDTH: 0.6,        // 플레이어 몸 폭(블록). 내 몸과 겹치는 자리에는 블록을 놓지 않는다
@@ -51,7 +55,9 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
 
   // ----- 세계 -----
   CHUNK_SIZE: 16,           // 한 청크(땅 조각)의 가로·세로 블록 수
-  WORLD_HEIGHT: 48,         // 세계의 최대 높이(블록). 산 위에 쌓을 공간까지 생각한 값
+  WORLD_HEIGHT: WORLD_TOP,  // [NEW] 세계의 꼭대기 높이(블록). 산 위에 쌓을 공간까지 생각한 값
+  WORLD_BOTTOM_Y: WORLD_BOTTOM, // [NEW] 세계의 맨 아래 높이. 여기는 부술 수 없는 기반암이다
+  WORLD_LAYERS: WORLD_TOP - WORLD_BOTTOM, // [NEW] 바닥부터 꼭대기까지 층 수
   RENDER_DISTANCE: 4,       // 내 주변 몇 청크까지 보여 줄지. 3 → 4로 늘려 멀리까지 보이게 했다 (64블록)
   UNLOAD_MARGIN: 1,         // 보이는 범위보다 이만큼 더 멀어져야 청크를 정리한다. (경계에서 생겼다 사라졌다 반복하지 않게)
   CHUNKS_PER_FRAME: 1,      // 한 프레임에 새로 만들 청크 수. 한꺼번에 만들면 화면이 멈칫하므로 나눠서 만든다
@@ -68,18 +74,30 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   TREE_MAX_TRUNK: 6,        // 나무 기둥 최대 높이(블록)
   ORE_CELL: 4,              // 광맥을 놓는 격자 크기(블록). 이 칸마다 광석 종류별로 광맥이 하나 생길 수 있다
   ORE_VEINS: [              // 광석 종류: key 블록, minY·maxY 높이, salt 무늬 번호, chance 격자 한 칸에 날 확률, radius 크기. 앞에 있는 것이 먼저
-    { key: 'diamondOre', minY: 1, maxY: 6, salt: 200, chance: 0.055, radius: 0.95 }, // 다이아몬드: 아주 깊은 곳에 작게
-    { key: 'goldOre', minY: 1, maxY: 11, salt: 210, chance: 0.075, radius: 1.05 },    // 금: 깊은 곳
-    { key: 'redOre', minY: 1, maxY: 8, salt: 220, chance: 0.15, radius: 1.15 },     // 붉은 수정: 깊은 곳에 빛나는 무리
-    { key: 'lapisOre', minY: 1, maxY: 12, salt: 230, chance: 0.07, radius: 1.05 },  // 청금석: 드묾
-    { key: 'ironOre', minY: 1, maxY: 24, salt: 240, chance: 0.17, radius: 1.15 },   // 철: 흔함
-    { key: 'copperOre', minY: 4, maxY: 24, salt: 250, chance: 0.17, radius: 1.35 }, // 구리: 얕은 곳에 큰 무리
-    { key: 'coalOre', minY: 2, maxY: 24, salt: 260, chance: 0.24, radius: 1.4 },    // 석탄: 가장 흔함
+    { key: 'diamondOre', minY: -63, maxY: -16, salt: 200, chance: 0.07, radius: 0.95 }, // [NEW] 다이아몬드: 아주 깊은 곳에 작게
+    { key: 'goldOre', minY: -63, maxY: 6, salt: 210, chance: 0.075, radius: 1.05 }, // [NEW] 금: 깊은 곳
+    { key: 'redOre', minY: -63, maxY: -10, salt: 220, chance: 0.13, radius: 1.15 }, // [NEW] 붉은 수정: 깊은 곳에 빛나는 무리
+    { key: 'lapisOre', minY: -50, maxY: 12, salt: 230, chance: 0.07, radius: 1.05 }, // [NEW] 청금석: 드묾
+    { key: 'ironOre', minY: -45, maxY: 24, salt: 240, chance: 0.17, radius: 1.15 }, // [NEW] 철: 흔함
+    { key: 'copperOre', minY: -20, maxY: 24, salt: 250, chance: 0.17, radius: 1.35 }, // [NEW] 구리: 얕은 곳에 큰 무리
+    { key: 'coalOre', minY: -20, maxY: 24, salt: 260, chance: 0.24, radius: 1.4 }, // [NEW] 석탄: 얕은 곳에 가장 흔함
   ],
   EMERALD_CHANCE: 0.006,    // 눈 덮인 높은 산속 돌 한 칸이 에메랄드 광석일 확률 (산에서만 나옴)
   CAVE_SCALE: 0.075,        // 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
   CAVE_WIDTH: 0.11,         // 동굴 굵기 (클수록 굴이 넓고 많음)
-  CAVE_LAVA_Y: 2,           // 지상 세계 동굴에서 이 높이 아래 빈 곳은 용암이 고인다
+  CAVE_LAVA_Y: -54,         // [NEW] 지상 세계 동굴에서 이 높이 아래 빈 곳은 용암이 고인다
+  CAVE_FLATNESS: 1.6,       // [NEW] 굴이 위아래로 납작한 정도 (클수록 옆으로 긴 굴)
+  DEEP_CAVE_WIDTH: 0.14,    // [NEW] 0보다 깊은 곳의 굴 굵기
+  CAVERN_SCALE: 0.035,      // [NEW] 큰 동굴 무늬 크기 (작을수록 방이 큼)
+  CAVERN_FLATNESS: 1.8,     // [NEW] 큰 동굴이 납작한 정도
+  CAVERN_ROUGHNESS: 0.22,   // [NEW] 큰 동굴 벽이 울퉁불퉁한 정도
+  CAVERN_LIMIT: 0.3,        // [NEW] 큰 동굴 기준값 (작을수록 동굴이 넓고 많음)
+  CAVERN_TOP_Y: -6,         // [NEW] 큰 동굴이 생기는 가장 높은 높이
+  CAVERN_FADE: 8,           // [NEW] 큰 동굴 천장이 닫히는 두께(블록)
+  DEEP_STONE_Y: -8,         // [NEW] 이 높이부터 아래는 모두 깊은돌 (0부터 여기까지는 돌과 섞임)
+  BEDROCK_LAYERS: 4,        // [NEW] 바닥 기반암이 울퉁불퉁하게 섞이는 층 수
+  LAYER_VIEW_CHUNKS: 2,     // [NEW] 이 안의 청크는 땅 위와 깊은 땅속을 모두 그린다
+  LAYER_VIEW_MARGIN: 10,    // [NEW] 두 층의 경계에서 이만큼 벗어나면 먼 청크의 반대쪽 층을 숨긴다(블록)
   WATER_SPREAD_LIMIT: 32,   // 물가 블록을 부수면 물이 흘러드는 최대 칸 수
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
 
@@ -259,6 +277,9 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   PORTAL_LAVA_GAP: 4,       // 새 지옥문을 세울 때 용암과 떨어질 칸 수
   PORTAL_BUILD_REACH: 20,   // 새 문을 세울 자리를 찾는 거리
   HELL_LAVA_Y: 7,           // 지옥 용암 바다 높이
+  HELL_CRUST_TOP: 0,        // [NEW] 용암 바다 밑바닥 바위층의 위쪽 높이
+  HELL_CRUST_BOTTOM: -8,    // [NEW] 바위층의 아래쪽 높이. 이 밑으로 깊은 지옥 동굴이 펼쳐진다
+  HELL_DEEP_LAVA_Y: -54,    // [NEW] 깊은 지옥 동굴 바닥의 용암 높이
   HELL_ROOF_Y: 47,          // 지옥 천장(기반암) 높이
   HELL_DENSITY: 0.1,        // 클수록 지옥이 더 넓게 비어 있음
   HELL_QUARTZ: { salt: 320, chance: 0.16, radius: 1.25 }, // 석영 광맥: 무늬 번호·확률·크기
@@ -267,6 +288,10 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   ANCIENT_MAX_Y: 14,        // 고대 광석이 나오는 가장 높은 높이
   VOID_ISLAND_RADIUS: 46,   // 공허의 섬 가운데 섬 반지름
   VOID_SURFACE_Y: 18,       // 가운데 섬 땅 높이
+  VOID_ISLAND_DEPTH: 48,    // [NEW] 가운데 섬이 가장 두꺼운 곳의 두께(블록)
+  VOID_OUTER_DEPTH: 34,     // [NEW] 바깥 작은 섬의 가장 두꺼운 두께(블록)
+  VOID_CAVE_ROOF: 6,        // [NEW] 섬 속 동굴 위에 남기는 두께
+  VOID_CAVE_FLOOR: 3,       // [NEW] 섬 속 동굴 아래에 남기는 두께
   VOID_OUTER_START: 80,     // 이 거리부터 작은 바깥 섬들이 나옴
   VOID_PILLARS: 8,          // 흑요석 기둥 수
   VOID_PILLAR_RADIUS: 27,   // 기둥이 둘러선 원의 반지름
@@ -317,6 +342,7 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   VILLAGE_RADIUS: 18,            // 마을 반지름 (나무를 심지 않는 범위)
   DUNGEON_CELL: 44,              // 이 칸마다 지하 유적이 하나쯤 있음
   DUNGEON_CHANCE: 0.55,          // 지하 유적이 있을 확률
+  DUNGEON_MIN_Y: -40,            // [NEW] 지하 유적이 생기는 가장 깊은 높이
   SPAWNER_DISTANCE: 14,          // 이 안에 들어오면 소환석이 움직임
   SPAWNER_SECONDS: 5,            // 소환 간격(초)
   SPAWNER_CAP: 4,                // 유적 안에 한꺼번에 있는 몬스터 수

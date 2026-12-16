@@ -48,7 +48,7 @@ export function getEmittedLight(blockId) {
 function spreadLight(levels, count) {
   const width = regionWidth;                                                        // 범위 한 변
   const area = regionArea;                                                          // 한 층의 칸 수
-  const height = CONFIG.WORLD_HEIGHT;                                               // 세계 높이
+  const height = CONFIG.WORLD_LAYERS;                                               // [NEW] 세계의 층 수
   const queue = regionQueue;                                                        // 번질 칸 번호를 담는 줄 (처음 칸이 들어 있음)
   let head = 0;                                                                    // 줄에서 꺼낼 자리
   let tail = count;                                                                // 줄에 넣을 자리
@@ -58,7 +58,7 @@ function spreadLight(levels, count) {
     head = (head + 1) % capacity;                                                  // 다음 자리로 (빙 돌아가는 줄)
     const level = levels[index];                                                   // 그 칸의 빛
     if (level <= 1) continue;                                                      // 더 번질 빛이 없으면 건너뜀
-    const y = (index / area) | 0;                                                  // 칸 번호 → 높이
+    const y = (index / area) | 0;                                                  // 칸 번호 → 층 (0이 세계 바닥)
     const rest = index - y * area;                                                 // 그 층 안 번호
     const z = (rest / width) | 0;                                                  // 앞뒤 위치
     const x = rest - z * width;                                                    // 좌우 위치
@@ -97,54 +97,95 @@ function spreadLight(levels, count) {
 // 계산에 쓰는 배열은 한 번만 만들어 계속 다시 씁니다. (PERF: 청크마다 새로 만들면 메모리 정리가 잦아 멈칫함)
 const regionWidth = CONFIG.CHUNK_SIZE + CONFIG.LIGHT_PADDING * 2;                  // 계산하는 범위 한 변 (청크 + 둘레)
 const regionArea = regionWidth * regionWidth;                                      // 한 층 칸 수
-const regionTotal = regionArea * CONFIG.WORLD_HEIGHT;                              // 전체 칸 수
+const regionTotal = regionArea * CONFIG.WORLD_LAYERS;                              // [NEW] 전체 칸 수
 const regionFilter = new Uint8Array(regionTotal);                                  // 칸마다 빛을 막는 정도
+const regionIds = new Uint8Array(regionTotal);                                     // [NEW] 칸마다 블록 번호
 const regionSky = new Uint8Array(regionTotal);                                     // 칸마다 하늘빛
 const regionBlock = new Uint8Array(regionTotal);                                   // 칸마다 횃불빛
+const toLayer = (y) => y - CONFIG.WORLD_BOTTOM_Y;                                  // [NEW] 높이 → 바닥에서 몇 번째 층
 const regionQueue = new Int32Array(regionTotal * 2);                               // 번질 칸 줄 (한 칸이 두 번 들어가도 넘치지 않게 칸 수의 2배)
+
+const openFloor = new Int16Array(regionArea);                                      // [NEW] 기둥마다 하늘빛이 그대로(15) 닿는 가장 낮은 층
+const litFloor = new Int16Array(regionArea);                                       // [NEW] 기둥마다 하늘빛이 조금이라도 닿는 가장 낮은 층
 
 /**
  * 기둥 하나를 위에서 아래로 훑어 막는 정도·하늘빛·빛나는 칸을 채운다.
  * @param {{rx:number, rz:number, originX:number, originZ:number}} column - 범위 안 기둥 자리
- * @param {number} skySeeds - 지금까지 모은 하늘빛 처음 칸 수
- * @param {number[]} blockSeeds - 횃불 칸 번호 목록 (여기에 더함)
- * @returns {number} 늘어난 하늘빛 처음 칸 수
+ * @param {number[]} blockSeeds - 횃불·용암 칸 번호 목록 (여기에 더함)
  */
-function fillLightColumn({ rx, rz, originX, originZ }, skySeeds, blockSeeds) {
+function fillLightColumn({ rx, rz, originX, originZ }, blockSeeds) {
   const coords = toChunkCoords(originX + rx, originZ + rz);                    // 그 기둥이 속한 청크
   const other = chunks.get(coords.key);                                        // 그 청크 (안 만들었으면 없음)
-  let level = MAX_LIGHT;                                                       // 하늘에서 내려오는 빛
-  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                                      // 위에서 아래로
-    const index = rx + rz * regionWidth + y * regionArea;                      // 범위 안 칸 번호
+  const columnIndex = rx + rz * regionWidth;                                   // [NEW] 기둥 번호
+  openFloor[columnIndex] = 0;                                                  // [NEW] 안 만든 청크면 빛을 보낼 필요가 없으므로 0
+  litFloor[columnIndex] = CONFIG.WORLD_LAYERS;                                 // [NEW] 아직 빛이 닿은 층이 없음
+  let level = other ? MAX_LIGHT : 0;                                           // [NEW] 하늘에서 내려오는 빛
+  for (let layer = CONFIG.WORLD_LAYERS - 1; layer >= 0; layer--) {             // [NEW] 위에서 아래로
+    const index = columnIndex + layer * regionArea;                            // [NEW] 범위 안 칸 번호
     if (!other) {                                                       // 안 만든 청크는 막힌 것으로 봄
       regionFilter[index] = MAX_LIGHT;                                  // 빛이 못 지나가게
+      regionIds[index] = 0;                                             // [NEW] 블록은 없는 것으로
       continue;                                                         // 다음으로 넘어감
     }
-    const blockId = other.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 그 칸 블록
+    const blockId = other.blocks[getBlockIndex(coords.localX, layer + CONFIG.WORLD_BOTTOM_Y, coords.localZ)]; // [NEW] 그 칸 블록
     const filter = LIGHT_FILTER[blockId];                                      // 빛을 막는 정도
     regionFilter[index] = filter;                                              // 기억
+    regionIds[index] = blockId;                                                // [NEW] 블록 번호도 기억 (mesher.js가 이웃을 빨리 찾게)
     level = filter >= MAX_LIGHT ? 0 : Math.max(0, level - filter);             // 막히면 0, 나뭇잎·물은 조금 줄어듦 (하늘빛은 곧게 내려올 때는 줄지 않음)
     regionSky[index] = level;                                                  // 그 칸 하늘빛
-    if (level > 1) regionQueue[skySeeds++] = index;                            // 옆으로 번질 처음 칸
+    if (level === MAX_LIGHT) openFloor[columnIndex] = layer;                   // [NEW] 하늘빛이 그대로 닿는 층
+    if (level > 1) litFloor[columnIndex] = layer;                              // [NEW] 빛이 닿는 층
     const emit = LIGHT_EMIT[blockId];                                          // 이 칸이 내는 빛
     if (emit > 0) {                                                     // 횃불이면 처음 칸
       regionBlock[index] = emit;                                        // 내는 빛을 적고
       blockSeeds.push(index);                                           // 여기서부터 번지게
     }
   }
-  return skySeeds;                                              // 늘어난 수
+}
+
+/**
+ * 하늘빛이 옆으로 번질 처음 칸을 줄에 넣는다.
+ * PERF: 둘레 기둥도 모두 하늘이 뚫려 있는 높이는 번질 곳이 없으므로 넣지 않는다. (땅 위 빈칸이 대부분이라 크게 빨라짐)
+ * @returns {number} 줄에 넣은 칸 수
+ */
+function queueSkySeeds() {
+  let count = 0;                                                               // [NEW] 넣은 칸 수
+  for (let column = 0; column < regionArea; column++) {                        // [NEW] 기둥마다
+    const rx = column % regionWidth;                                           // [NEW] 기둥 x
+    let highest = openFloor[column];                                           // [NEW] 이 높이까지만 살펴봄
+    if (rx > 0) highest = Math.max(highest, openFloor[column - 1]);            // [NEW] 왼쪽 기둥이 더 높은 곳에서 막혔으면 거기까지
+    if (rx < regionWidth - 1) highest = Math.max(highest, openFloor[column + 1]); // [NEW] 오른쪽 기둥
+    if (column >= regionWidth) highest = Math.max(highest, openFloor[column - regionWidth]); // [NEW] 뒤 기둥
+    if (column < regionArea - regionWidth) highest = Math.max(highest, openFloor[column + regionWidth]); // [NEW] 앞 기둥
+    for (let layer = litFloor[column]; layer <= highest; layer++) {            // [NEW] 빛이 닿는 층부터
+      const index = column + layer * regionArea;                               // [NEW] 칸 번호
+      if (regionSky[index] > 1) regionQueue[count++] = index;                  // [NEW] 옆으로 번질 처음 칸
+    }
+  }
+  return count;                                                                // [NEW] 넣은 수
+}
+
+/** 빛나는 칸(횃불·용암) 중 둘레로 빛을 보낼 수 있는 칸만 줄에 넣는다. PERF: 용암 호수 속처럼 둘레가 모두 밝거나 막힌 칸은 뺀다 */
+function queueBlockSeeds(blockSeeds) {
+  let count = 0;                                                               // [NEW] 넣은 칸 수
+  const sides = [1, -1, regionWidth, -regionWidth, regionArea, -regionArea];   // [NEW] 이웃 여섯 칸까지의 번호 차이
+  for (const index of blockSeeds) {                                            // [NEW] 빛나는 칸마다
+    const level = regionBlock[index] - 1;                                      // [NEW] 이웃에 줄 수 있는 빛
+    const canSpread = sides.some((side) => regionFilter[index + side] < MAX_LIGHT && regionBlock[index + side] < level); // [NEW] 더 어둡고 뚫린 이웃이 있는지
+    if (canSpread) regionQueue[count++] = index;                               // [NEW] 있으면 번지게 함
+  }
+  return count;                                                                // [NEW] 넣은 수
 }
 
 /** 계산한 빛을 청크 안 칸마다 기억한다. (하늘빛 4비트 + 횃불빛 4비트) */
 function storeChunkLight(chunk) {
   const size = CONFIG.CHUNK_SIZE;                               // 청크 크기
-  const height = CONFIG.WORLD_HEIGHT;                           // 세계 높이
   const pad = CONFIG.LIGHT_PADDING;                             // 둘레 칸 수
-  if (!chunk.light) chunk.light = new Uint8Array(size * size * height);            // 청크 빛 배열 (처음 한 번)
-  for (let y = 0; y < height; y++) {                                               // 청크 안 칸마다
+  if (!chunk.light) chunk.light = new Uint8Array(size * size * CONFIG.WORLD_LAYERS); // [NEW] 청크 빛 배열 (처음 한 번)
+  for (let y = CONFIG.WORLD_BOTTOM_Y; y < CONFIG.WORLD_HEIGHT; y++) {              // [NEW] 청크 안 칸마다
     for (let localZ = 0; localZ < size; localZ++) {                                // 앞뒤
       for (let localX = 0; localX < size; localX++) {                              // 좌우
-        const index = localX + pad + (localZ + pad) * regionWidth + y * regionArea; // 범위 안 번호
+        const index = localX + pad + (localZ + pad) * regionWidth + toLayer(y) * regionArea; // [NEW] 범위 안 번호
         chunk.light[getBlockIndex(localX, y, localZ)] = (regionSky[index] << 4) | regionBlock[index]; // 하늘 4비트 + 횃불 4비트로 기억
       }
     }
@@ -154,7 +195,7 @@ function storeChunkLight(chunk) {
 /**
  * 청크(와 둘레)의 빛을 계산한다. 청크 안 칸의 빛은 chunk.light에 기억하고, 둘레까지 담은 범위를 돌려준다. (mesher.js가 씀)
  * @param {object} chunk - 그릴 청크
- * @returns {{sky: Uint8Array, block: Uint8Array, filter: Uint8Array, originX: number, originZ: number}} 계산한 범위
+ * @returns {{sky: Uint8Array, block: Uint8Array, filter: Uint8Array, ids: Uint8Array, originX: number, originZ: number}} 계산한 범위
  */
 export function computeChunkLight(chunk) {
   const size = CONFIG.CHUNK_SIZE;                                                  // 청크 크기
@@ -163,18 +204,16 @@ export function computeChunkLight(chunk) {
   const originZ = chunk.cz * size - pad;                                           // 범위 시작 월드 z
   regionSky.fill(0);                                                               // 하늘빛을 비우고
   regionBlock.fill(0);                                                             // 횃불빛도 비웁니다.
-  let skyCount = 0;                                                                // 하늘빛 처음 칸 수
   const blockSeeds = [];                                                           // 횃불 칸 번호들
   for (let rz = 0; rz < regionWidth; rz++) {                                       // 범위 안 기둥마다
     for (let rx = 0; rx < regionWidth; rx++) {                                     // 하나씩 돌며
-      skyCount = fillLightColumn({ rx, rz, originX, originZ }, skyCount, blockSeeds); // 기둥 하나를 채움
+      fillLightColumn({ rx, rz, originX, originZ }, blockSeeds);                   // [NEW] 기둥 하나를 채움
     }
   }
-  spreadLight(regionSky, skyCount); // 하늘빛을 동굴 입구·처마 밑으로 번지게
-  blockSeeds.forEach((index, i) => { regionQueue[i] = index; });                   // 횃불 칸을 줄에 넣고
-  spreadLight(regionBlock, blockSeeds.length); // 횃불빛을 번지게
+  spreadLight(regionSky, queueSkySeeds()); // [NEW] 하늘빛을 동굴 입구·처마 밑으로 번지게
+  spreadLight(regionBlock, queueBlockSeeds(blockSeeds)); // [NEW] 횃불빛을 번지게
   storeChunkLight(chunk);                                       // 청크에 기억
-  return { sky: regionSky, block: regionBlock, filter: regionFilter, originX, originZ }; // 메시 만들 때 쓰는 범위
+  return { sky: regionSky, block: regionBlock, filter: regionFilter, ids: regionIds, originX, originZ }; // 메시 만들 때 쓰는 범위
 }
 
 /**
@@ -183,13 +222,35 @@ export function computeChunkLight(chunk) {
  */
 export function readRegionLight(region, x, y, z) {
   if (y >= CONFIG.WORLD_HEIGHT) return MAX_LIGHT << 4;                             // 세계 위는 하늘
-  if (y < 0) return -1;                                                            // 세계 아래는 막힘
+  if (y < CONFIG.WORLD_BOTTOM_Y) return -1;                                        // [NEW] 세계 아래는 막힘
   const rx = x - region.originX;                                                   // 범위 안 x
   const rz = z - region.originZ;                                                   // 범위 안 z
   if (rx < 0 || rz < 0 || rx >= regionWidth || rz >= regionWidth) return MAX_LIGHT << 4; // 범위 밖(거의 없음)은 밝게
-  const index = rx + rz * regionWidth + y * regionArea;                            // 칸 번호
+  const index = rx + rz * regionWidth + toLayer(y) * regionArea;                   // [NEW] 칸 번호
   if (region.filter[index] >= MAX_LIGHT) return -1;                                // 꽉 찬 블록 안은 빛이 없음 (평균에서 뺌)
   return (region.sky[index] << 4) | region.block[index];                           // 두 빛을 한 숫자로
+}
+
+/** 범위 안 칸 번호: 월드 좌표 (x, y, z)를 배열 번호로 바꾼다 */
+export function getRegionIndex(region, x, y, z) {
+  return (x - region.originX) + (z - region.originZ) * regionWidth + toLayer(y) * regionArea; // [NEW] 가로 + 앞뒤 + 층
+}
+
+/** (dx, dy, dz)만큼 떨어진 칸까지의 배열 번호 차이 */
+export function getRegionStep(dx, dy, dz) {
+  return dx + dz * regionWidth + dy * regionArea;                                  // [NEW] 한 칸 옆은 1, 앞은 한 줄, 위는 한 층
+}
+
+/**
+ * 이 칸이 사방이 꽉 찬 블록에 묻혀 있어 한 면도 안 보이는지. (청크 안쪽 칸만 물어봄)
+ * PERF: 땅속 블록은 대부분 묻혀 있어서, 이웃 블록을 하나씩 찾지 않고 계산해 둔 표로 바로 거른다.
+ * @param {{index:number, layer:number}} cell - 칸 번호와 층
+ */
+export function isBuried({ filter }, { index, layer }) {
+  if (layer === 0 || layer === CONFIG.WORLD_LAYERS - 1) return false;              // [NEW] 세계 맨 위·맨 아래는 바깥이 빈 곳
+  return filter[index + 1] >= MAX_LIGHT && filter[index - 1] >= MAX_LIGHT          // [NEW] 좌우
+    && filter[index + regionWidth] >= MAX_LIGHT && filter[index - regionWidth] >= MAX_LIGHT // [NEW] 앞뒤
+    && filter[index + regionArea] >= MAX_LIGHT && filter[index - regionArea] >= MAX_LIGHT; // [NEW] 위아래
 }
 
 /**
@@ -198,7 +259,7 @@ export function readRegionLight(region, x, y, z) {
  */
 export function getLightLevels(x, y, z) {
   if (y >= CONFIG.WORLD_HEIGHT) return MAX_LIGHT << 4;                             // 세계 위는 하늘
-  if (y < 0) return 0;                                                             // 세계 아래는 깜깜
+  if (y < CONFIG.WORLD_BOTTOM_Y) return 0;                                         // [NEW] 세계 아래는 깜깜
   const coords = toChunkCoords(x, z);                                              // 어느 청크인지
   const chunk = chunks.get(coords.key);                                            // 그 청크
   if (!chunk || !chunk.light) return MAX_LIGHT << 4;                               // 아직 계산 전이면 밝게

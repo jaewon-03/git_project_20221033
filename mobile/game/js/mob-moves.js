@@ -87,7 +87,7 @@ export function hoverAbove(mob, dt) {
   const x = Math.floor(mob.position.x);                         // 칸
   const z = Math.floor(mob.position.z);                         // 앞뒤 칸
   let floor = Math.floor(mob.position.y);                       // 바닥 찾기
-  while (floor > mob.position.y - 8 && getBlock(x, floor - 1, z) === BLOCK_ID.air && floor > 1) floor -= 1; // 아래로 내려가며 (용암 위도 바닥으로 봄)
+  while (floor > mob.position.y - 8 && getBlock(x, floor - 1, z) === BLOCK_ID.air && floor > CONFIG.WORLD_BOTTOM_Y + 1) floor -= 1; // 아래로 내려가며 (용암 위도 바닥으로 봄)
   const isChasing = isMobAggressive(mob) && mob.position.distanceTo(state.position) < CONFIG.MOB_FOLLOW_DISTANCE; // 쫓는 중인지
   const target = Math.max(floor + 1.2, isChasing ? state.position.y + 2 : floor + 2) + Math.sin(mob.idleTime * 1.3) * 0.4; // 가려는 높이
   const wanted = Math.max(-2.2, Math.min(2.2, (target - mob.position.y) * 1.6)); // 바라는 속도

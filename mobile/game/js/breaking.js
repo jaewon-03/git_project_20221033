@@ -14,6 +14,7 @@ import { getSelectedItemId, wearSelectedTool } from './inventory.js'; // 인벤�
 import { playBlockSound } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { shatterCrystal } from './boss-crystals.js'; // 회복 수정(boss-crystals.js)에서 가져옵니다.
 import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { CONFIG } from './config.js'; // [NEW] 세계 바닥 높이(config.js)를 가져옵니다.
 import { spawnBreakParticles } from './particles.js'; // 파편(particles.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { spawnXpOrbs } from './survival.js'; // 경험치(survival.js)에서 가져옵니다.
@@ -45,6 +46,10 @@ export function breakBlockAt(x, y, z, canHarvest) {
   const brokenId = getBlock(x, y, z);                           // 부수기 전 블록
   if (brokenId === BLOCK_ID.air) return false;                  // 빈 칸은 부술 것이 없음
   if (BLOCK_TYPES[brokenId].unbreakable && !state.isCreative) return false; // 기반암·문 틀은 크리에이티브에서만 부술 수 있음
+  if (brokenId === BLOCK_ID.bedrock && y === CONFIG.WORLD_BOTTOM_Y) { // [NEW] 세계의 맨 밑바닥은 크리에이티브에서도
+    showMessage('세계의 맨 밑바닥이에요 · 더는 팔 수 없어요');       // [NEW] 부수면 세계 밖으로 떨어지므로 막음
+    return false;                                               // [NEW] 부수지 않음
+  }
   if (BLOCK_TYPES[brokenId].crystal) return shatterCrystal(x, y, z); // 회복 수정은 터짐
   if (!setBlock(x, y, z, BLOCK_ID.air)) return false;           // 공기로 바꿔 지웁니다.
   if (brokenId === BLOCK_ID.spawner) completeGoal('spawner');     // 소환석을 부숨

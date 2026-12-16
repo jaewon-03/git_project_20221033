@@ -109,6 +109,7 @@ export const BLOCK_TYPES = [
   { key: 'brewingStand', name: '물약 솥', color: 0x55555f, faces: { top: 'brew-top', side: 'brew-side', bottom: 'furnace-top' }, shape: 'slab', height: 0.75, solid: true, opaque: false, light: 6, hardness: 1.6, sound: 'stone', tool: 'pickaxe', needsTool: 1, station: true }, // 88: 물약 솥 (우클릭하면 물약 만들기)
   { key: 'mossBrick', name: '이끼 벽돌', color: 0x5a6258, faces: { top: 'moss-brick', side: 'moss-brick', bottom: 'moss-brick' }, solid: true, opaque: true, hardness: 1.8, sound: 'stone', tool: 'pickaxe', needsTool: 1 }, // 89: 이끼 벽돌 (지하 유적의 벽)
   { key: 'hayBlock', name: '밀짚 더미', color: 0xd0a640, faces: { top: 'hay-top', side: 'hay-side', bottom: 'hay-top' }, solid: true, opaque: true, hardness: 0.5, sound: 'grass' }, // 90: 밀짚 더미 (마을 밭 옆, 밀 9개로 만듦)
+  { key: 'deepStone', name: '깊은돌', color: 0x4c4e58, faces: { top: 'deep-stone', side: 'deep-stone', bottom: 'deep-stone' }, solid: true, opaque: true, hardness: 2.2, sound: 'stone', tool: 'pickaxe', needsTool: 1, drop: 'stone' }, // [NEW] 91: 깊은돌 (0보다 깊은 땅속, 돌보다 단단하고 캐면 돌이 나옴)
 ];
 export const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -269,6 +270,7 @@ export const TEXTURE_TILES = [
   { name: 'moss-brick', fallbackColor: '#5a6258' }, // 이끼 벽돌
   { name: 'hay-side', fallbackColor: '#d0a640' },   // 밀짚 더미 옆면
   { name: 'hay-top', fallbackColor: '#dcb450' },    // 밀짚 더미 윗면
+  { name: 'deep-stone', fallbackColor: '#4c4e58' }, // [NEW] 깊은돌
 ];
 export const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.

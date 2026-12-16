@@ -199,7 +199,7 @@ export function loadPlayer() {
   state.fallStartY = state.position.y;                          // 떨어진 높이를 처음으로
   state.needsPortalExit = true;                                 // 문 안에서 저장했어도 바로 이동하지 않게
   state.isFlying = state.isCreative && saved.isFlying === true; // 날던 중이면 그대로
-  if (position[1] < 0 || isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) { // 막혔으면 시작 자리로
+  if (position[1] < CONFIG.WORLD_BOTTOM_Y || isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) { // [NEW] 세계 밖이거나 막혔으면 시작 자리로
     placePlayerAtSpawn();                                       // 시작 자리로 돌려보냄
     updateChunks(9);                                            // 둘레 땅을 미리 만듦
     return;                                                     // 여기서 끝
@@ -237,7 +237,7 @@ export function loadChangedBlocks() {
       saved.forEach((item) => {                                 // 하나씩
         if (!Array.isArray(item) || item.length !== 4 || !item.every(Number.isInteger)) return; // 이상한 값은 건너뜀
         const [x, y, z, blockId] = item;                        // 좌표와 블록 번호
-        if (y < 0 || y >= CONFIG.WORLD_HEIGHT || blockId < 0 || blockId >= BLOCK_TYPES.length) return; // 범위를 벗어나면 건너뜀
+        if (y < CONFIG.WORLD_BOTTOM_Y || y >= CONFIG.WORLD_HEIGHT || blockId < 0 || blockId >= BLOCK_TYPES.length) return; // 범위를 벗어나면 건너뜀
         changes.set(toBlockKey(x, y, z), blockId);              // 기억
       });
     } catch (error) {                                           // 못 읽으면

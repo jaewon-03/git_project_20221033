@@ -91,7 +91,8 @@ function findSpawnSpot(needGrass) {
     const x = Math.floor(state.position.x + Math.sin(angle) * distance); // 칸 x
     const z = Math.floor(state.position.z + Math.cos(angle) * distance); // 칸 z
     const y = findSurfaceY(x, z);                                         // 서 있을 높이
-    if (y <= 1 || y >= CONFIG.WORLD_HEIGHT - 2) continue;                 // 청크가 없거나(0) 너무 높으면 다시
+    if (y <= CONFIG.WORLD_BOTTOM_Y + 1 || y >= CONFIG.WORLD_HEIGHT - 2) continue; // [NEW] 땅이 없거나 너무 높으면 다시
+    if (Math.abs(y - state.position.y) > CONFIG.MOB_SPAWN_HEIGHT) continue; // [NEW] 깊은 땅속에 있을 때 땅 위에 생기면 바로 사라지므로 건너뜀
     if (isLiquid(getBlock(x, y, z))) continue;                            // 물속이면 다시
     if (needGrass && getBlock(x, y - 1, z) !== BLOCK_ID.grass) continue;  // 동물은 잔디 위에만
     return { x: x + 0.5, y, z: z + 0.5 };                                 // 칸 가운데
@@ -118,7 +119,7 @@ function findCaveSpot(needDark = true) {
     const x = Math.floor(state.position.x + Math.sin(angle) * distance); // 칸 x
     const z = Math.floor(state.position.z + Math.cos(angle) * distance); // 칸 z
     const top = Math.floor(state.position.y) + CONFIG.CAVE_SPAWN_HEIGHT; // 찾기 시작할 높이
-    for (let y = top; y > top - CONFIG.CAVE_SPAWN_HEIGHT * 2 && y > 1; y--) { // 위에서 아래로 내려오며
+    for (let y = top; y > top - CONFIG.CAVE_SPAWN_HEIGHT * 2 && y > CONFIG.WORLD_BOTTOM_Y + 1; y--) { // 위에서 아래로 내려오며
       const isFloor = isOpaque(getBlock(x, y - 1, z)) && getBlock(x, y, z) === BLOCK_ID.air && getBlock(x, y + 1, z) === BLOCK_ID.air; // 바닥 위 두 칸이 빈 곳
       if (isFloor && (!needDark || isDarkCave(x, y, z))) return { x: x + 0.5, y, z: z + 0.5 }; // 어두우면 여기 (지옥은 밝아도 됨)
     }

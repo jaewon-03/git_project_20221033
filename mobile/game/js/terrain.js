@@ -6,6 +6,7 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { createCaveColumn } from './caves.js'; // [NEW] 동굴 모양(caves.js)에서 가져옵니다.
 
 // 노이즈: 가까운 곳끼리는 비슷하고 먼 곳은 달라지는 "자연스러운 무작위" 값(-1~1)입니다. 산과 계곡 높이에 씁니다.
 
@@ -142,42 +143,57 @@ function findOre(x, y, z, height) {
   if (height >= CONFIG.SNOW_HEIGHT && hashToUnit(x, y, z, 290) < CONFIG.EMERALD_CHANCE) return BLOCK_ID.emeraldOre; // 높은 산속 에메랄드
   return null;                                                // 그냥 돌
 }
+
 /**
  * 노이즈 규칙대로 (x, y, z)에 원래 있어야 할 블록 번호를 구한다. (사람이 바꾸기 전 모습, 나무는 빼고)
- * 바다 높이보다 낮은 곳은 물, 물가와 물 밑은 모래, 땅속 돌 사이에 석탄·철 광석.
  * @returns {number} 블록 번호
  */
 export function getGeneratedBlock(x, y, z) {
-  const height = getTerrainHeight(x, z);              // 이 기둥의 땅 높이입니다.
-  return getBlockInColumn(x, y, z, height);           // 높이를 알고 있으면 아래 함수를 바로 씁니다. (청크 만들 때 높이를 한 번만 계산)
+  return createTerrainColumn(x, z, getTerrainHeight(x, z))(y); // [NEW] 기둥을 만들어 한 칸만 물어봄
 }
 
 /**
- * 땅 높이를 이미 알 때 (x, y, z)의 원래 블록을 구한다.
+ * 기둥 하나(x, z)의 높이마다 원래 블록을 알려 주는 함수를 만든다.
+ * 바다 높이보다 낮은 곳은 물, 물가와 물 밑은 모래, 땅속은 돌과 광석·동굴, 깊은 곳은 깊은돌, 맨 아래는 기반암.
+ * PERF: 청크를 만들 때 기둥마다 한 번만 만들면 동굴 무늬를 다시 쓸 수 있어 빠르다.
  * @param {number} height - 이 기둥의 땅 높이
- * @returns {number} 블록 번호
+ * @returns {function(number): number} 높이 y를 넣으면 블록 번호를 주는 함수
  */
-export function getBlockInColumn(x, y, z, height) {
-  if (y > height) return y <= CONFIG.SEA_LEVEL ? BLOCK_ID.water : BLOCK_ID.air; // 땅보다 위는 공기, 바다 높이 아래면 물입니다.
-  if (y === 0) return BLOCK_ID.bedrock;               // 맨 아래는 부술 수 없는 기반암
-  if (isCave(x, y, z, height)) return y <= CONFIG.CAVE_LAVA_Y ? BLOCK_ID.lava : BLOCK_ID.air; // 동굴은 비우고, 아주 깊은 곳은 용암이 고입니다.
-  const isShore = height <= CONFIG.SEA_LEVEL;         // 물가이거나 물 밑인지
-  if (y === height) {                                 // 맨 위 블록은
-    if (height >= CONFIG.SNOW_HEIGHT) return BLOCK_ID.snow; // 높은 산이면 눈
-    return isShore ? BLOCK_ID.sand : BLOCK_ID.grass;  // 물가면 모래, 아니면 잔디입니다.
-  }
-  if (y > height - 1 - CONFIG.DIRT_DEPTH) return isShore ? BLOCK_ID.sand : BLOCK_ID.dirt; // 그 아래 몇 칸은 흙입니다. 물가는 모래
-  if (y < height - 4 && y > 0) {                      // 충분히 깊은 땅속이면 광석이 섞일 수 있습니다.
-    const ore = findOre(x, y, z, height);                    // 광맥 안에 있는지
-    if (ore !== null) return ore;                            // 광석이면 그 블록
-  }
-  return BLOCK_ID.stone;                              // 더 깊은 땅속은 돌입니다.
+export function createTerrainColumn(x, z, height) {
+  const isCave = createCaveColumn(x, z, height);               // [NEW] 이 기둥의 동굴
+  const isShore = height <= CONFIG.SEA_LEVEL;                  // [NEW] 물가이거나 물 밑인지
+  return (y) => {                                              // [NEW] 높이마다
+    if (y > height) return y <= CONFIG.SEA_LEVEL ? BLOCK_ID.water : BLOCK_ID.air; // [NEW] 땅보다 위는 공기, 바다 높이 아래면 물입니다.
+    if (isBedrock(x, y, z)) return BLOCK_ID.bedrock;           // [NEW] 맨 아래는 부술 수 없는 기반암
+    if (isCave(y)) return y <= CONFIG.CAVE_LAVA_Y ? BLOCK_ID.lava : BLOCK_ID.air; // [NEW] 동굴은 비우고, 아주 깊은 곳은 용암이 고입니다.
+    if (y === height) {                                        // [NEW] 맨 위 블록은
+      if (height >= CONFIG.SNOW_HEIGHT) return BLOCK_ID.snow;  // [NEW] 높은 산이면 눈
+      return isShore ? BLOCK_ID.sand : BLOCK_ID.grass;         // [NEW] 물가면 모래, 아니면 잔디입니다.
+    }
+    if (y > height - 1 - CONFIG.DIRT_DEPTH) return isShore ? BLOCK_ID.sand : BLOCK_ID.dirt; // [NEW] 그 아래 몇 칸은 흙입니다. 물가는 모래
+    const ore = y < height - 4 ? findOre(x, y, z, height) : null; // [NEW] 충분히 깊은 땅속이면 광석이 섞일 수 있습니다.
+    return ore ?? getRock(x, y, z);                            // [NEW] 광석이 없으면 그냥 돌
+  };
 }
 
-// ===== 동굴 =====
+/** 세계 바닥의 기반암인지. 맨 아래층은 모두, 그 위 몇 층은 드문드문 섞여 바닥이 울퉁불퉁하다 */
+function isBedrock(x, y, z) {
+  const layer = y - CONFIG.WORLD_BOTTOM_Y;                     // [NEW] 바닥에서 몇 번째 층인지
+  if (layer >= CONFIG.BEDROCK_LAYERS) return false;            // [NEW] 충분히 높으면 아님 (대부분)
+  return hashToUnit(x, y, z, 37) < 1 - layer / CONFIG.BEDROCK_LAYERS; // [NEW] 위로 갈수록 드물게 (맨 아래는 항상)
+}
+
+/** 땅속의 바탕 돌: 0 위는 돌, 깊은 곳은 깊은돌, 그 사이는 섞임 */
+function getRock(x, y, z) {
+  if (y >= 0) return BLOCK_ID.stone;                           // [NEW] 얕은 땅속
+  const depth = y / CONFIG.DEEP_STONE_Y;                       // [NEW] 얼마나 깊은지 (1 이상이면 모두 깊은돌)
+  return hashToUnit(x, y, z, 38) < depth ? BLOCK_ID.deepStone : BLOCK_ID.stone; // [NEW] 내려갈수록 깊은돌이 많아짐
+}
+
+// ===== 3D 노이즈 (동굴 모양은 caves.js) =====
 
 /** 0~1 사이 값을 부드러운 곡선으로 (값 노이즈 사이를 매끄럽게 이음) */
-function fade(t) {
+export function fade(t) { // [NEW] caves.js도 씀
   return t * t * (3 - 2 * t);                          // 처음과 끝이 완만한 곡선
 }
 
@@ -197,22 +213,6 @@ export function valueNoise3D(x, y, z, salt) {
   const bottom = lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), tx), lerp(corner(0, 0, 1), corner(1, 0, 1), tx), tz); // 아래 네 꼭짓점을 섞고
   const top = lerp(lerp(corner(0, 1, 0), corner(1, 1, 0), tx), lerp(corner(0, 1, 1), corner(1, 1, 1), tx), tz);    // 위 네 꼭짓점을 섞은 뒤
   return lerp(bottom, top, ty);                                                 // 위아래를 섞습니다.
-}
-
-/**
- * (x, y, z)가 동굴(빈 굴)인지. 무늬 두 장이 모두 0 근처인 곳만 비워서 구불구불한 굴이 생긴다.
- * 바다·호수 밑은 천장을 두껍게 남겨 물이 새 보이지 않게 하고, 마른 땅에서는 가끔 땅 위로 입구가 뚫린다.
- * @param {number} height - 이 기둥의 땅 높이
- */
-function isCave(x, y, z, height) {
-  const isDryLand = height > CONFIG.SEA_LEVEL + 2;                              // 물가에서 떨어진 마른 땅인지
-  if (y > (isDryLand ? height : height - 4)) return false;                      // 물 밑은 천장을 4칸 남김
-  const scale = CONFIG.CAVE_SCALE;                                                  // 굴 무늬 크기
-  const firstPattern = valueNoise3D(x * scale, y * scale * 1.6, z * scale, 31);                        // 첫 번째 무늬 (위아래로 촘촘하게 해서 굴이 옆으로 길게)
-  if (Math.abs(firstPattern) > CONFIG.CAVE_WIDTH) return false;                            // 0에서 멀면 동굴이 아님 (PERF: 두 번째 무늬는 계산 안 함)
-  const secondPattern = valueNoise3D(x * scale + 100, y * scale * 1.6, z * scale - 100, 47);            // 두 번째 무늬
-  const width = CONFIG.CAVE_WIDTH * (y >= height - 1 ? 0.6 : 1);                // 땅 위로 뚫리는 입구는 좁게
-  return Math.abs(secondPattern) < width && Math.abs(firstPattern) < width;                            // 두 무늬가 모두 0 근처면 동굴
 }
 
 // ===== 나무 =====

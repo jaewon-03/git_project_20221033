@@ -109,10 +109,10 @@ function isSnowyColumn(x, z) {
 function getRainFloor(x, z) {
   const bx = Math.floor(x);                                // 칸 x
   const bz = Math.floor(z);                                // 칸 z
-  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {     // 위에서 아래로
+  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= CONFIG.WORLD_BOTTOM_Y; y--) { // [NEW] 위에서 아래로
     if (getBlock(bx, y, bz) !== BLOCK_ID.air) return y + 1; // 처음 만나는 블록 위
   }
-  return 0;                                                // 아무것도 없으면 바닥
+  return CONFIG.WORLD_BOTTOM_Y;                            // [NEW] 아무것도 없으면 바닥
 }
 
 /** 빗줄기 하나를 플레이어 둘레 위쪽에서 다시 내리게 한다. */

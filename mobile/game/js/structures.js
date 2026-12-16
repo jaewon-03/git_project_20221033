@@ -54,8 +54,9 @@ function getDungeonInCell(cellX, cellZ) {
     const x = cellX * cell + 8 + Math.floor(hashToUnit(cellX, 1, cellZ, 131) * (cell - 16)); // 칸 안쪽 자리
     const z = cellZ * cell + 8 + Math.floor(hashToUnit(cellX, 1, cellZ, 132) * (cell - 16)); // 유적 가운데 z
     const ground = Math.min(...[[0, 0], [4, 4], [-4, 4], [4, -4], [-4, -4]].map(([dx, dz]) => getTerrainHeight(x + dx, z + dz))); // 위쪽 땅 높이
-    const room = ground - 9;                                       // 방이 들어갈 수 있는 가장 높은 바닥
-    if (room >= 2) found = { x, y: 2 + Math.floor(hashToUnit(cellX, 2, cellZ, 133) * (room - 1)), z, key, kind: ['zombie', 'skeleton', 'spider'][Math.floor(hashToUnit(cellX, 3, cellZ, 134) * 3)] }; // 땅이 충분히 두꺼우면
+    const highest = ground - 9;                                    // [NEW] 방이 들어갈 수 있는 가장 높은 바닥
+    const lowest = CONFIG.DUNGEON_MIN_Y;                           // [NEW] 가장 깊은 바닥
+    found = { x, y: lowest + Math.floor(hashToUnit(cellX, 2, cellZ, 133) * (highest - lowest + 1)), z, key, kind: ['zombie', 'skeleton', 'spider'][Math.floor(hashToUnit(cellX, 3, cellZ, 134) * 3)] }; // [NEW] 그 사이 아무 깊이
   }
   dungeons.set(key, found);                                        // 기억
   return found;                                                    // 결과
@@ -268,7 +269,7 @@ function getBlocksByChunk(place, build) {
   if (place.blocks) return place.blocks;                           // 이미 만듦
   const cells = new Map();                                         // 자리 → 블록 (나중에 놓은 것이 이김)
   build((x, y, z, id) => {                                         // 짓기
-    if (y > 0 && y < CONFIG.WORLD_HEIGHT) cells.set(`${x},${y},${z}`, [x, y, z, id]); // 세계 높이 안이면 담음
+    if (y > CONFIG.WORLD_BOTTOM_Y && y < CONFIG.WORLD_HEIGHT) cells.set(`${x},${y},${z}`, [x, y, z, id]); // 세계 높이 안이면 담음
   });
   place.blocks = new Map();                                        // 청크 → 목록
   place.chests = [];                                               // 상자 자리

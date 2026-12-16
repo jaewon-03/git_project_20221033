@@ -135,6 +135,7 @@ export const DETAIL_CONFIG = { // 세부 값 (CONFIG에 합쳐짐)
   EMBER_SHOT_SECONDS: 0.38,       // 이어서 쏘는 간격(초)
   EMBER_BALL_SPEED: 13,           // 불씨 정령의 불덩이 속도(블록/초)
   EMBER_SHOOT_DISTANCE: 20,       // 불씨 정령이 쏘는 거리(블록)
+  MOB_SPAWN_HEIGHT: 40,           // [NEW] 플레이어와 위아래로 이보다 멀면 땅 위에 몹을 만들지 않음(블록)
   MOB_SPAWN_TRIES: 6,             // 몹이 설 자리를 찾아보는 횟수
 
   // ----- 플레이어 몸 세부 값 -----

@@ -98,6 +98,7 @@ export function findTargetBlock() {
   const meshes = [];                                            // 광선이 맞을 수 있는 물체 목록입니다.
   chunks.forEach((chunk) => {                                   // 청크 땅 그림만 모읍니다. 물 그림은 빼서 물 너머 블록을 캘 수 있게
     if (chunk.mesh) meshes.push(chunk.mesh);                    // 그려진 청크만 담음
+    if (chunk.deepMesh) meshes.push(chunk.deepMesh);            // [NEW] 깊은 땅속도 조준할 수 있게
   });
   const hit = raycaster.intersectObjects(meshes, false)[0];     // 가장 가까이 맞은 것 하나입니다.
   const gate = findTargetGate(hit ? hit.distance : CONFIG.REACH_DISTANCE); // 앞에 울타리 문이 있으면

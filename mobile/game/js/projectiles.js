@@ -160,7 +160,7 @@ export function teleportRandomly(body, reach) {
   for (let tries = 0; tries < CONFIG.TELEPORT_TRIES; tries++) {                    // 여러 번 시도
     const x = Math.floor(body.position.x + (Math.random() * 2 - 1) * reach); // 후보 x
     const z = Math.floor(body.position.z + (Math.random() * 2 - 1) * reach); // 후보 z
-    for (let y = Math.floor(body.position.y) + 6; y > Math.max(1, body.position.y - 8); y--) { // 위에서 아래로
+    for (let y = Math.floor(body.position.y) + 6; y > Math.max(CONFIG.WORLD_BOTTOM_Y + 1, body.position.y - 8); y--) { // 위에서 아래로
       const spot = new THREE.Vector3(x + 0.5, y, z + 0.5);      // 설 자리
       if (!isSolid(getBlock(x, y - 1, z)) || isBodyBlocked(spot, body.width, body.height) || getBlock(x, y, z) !== 0) continue; // 발판이 있고 비어 있어야 함
       spawnColorParticles(body.position.x - 0.5, body.position.y + 0.5, body.position.z - 0.5, 0xa060e0, 8); // 떠난 자리

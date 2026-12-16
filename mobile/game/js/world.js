@@ -8,11 +8,11 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_ID, BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
-import { getTerrainHeight, getBlockInColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
+import { getTerrainHeight, createTerrainColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { getDimensionBlock, fillDimensionColumn, getAltar, forEachAltarBlock } from './dimensions.js'; // 다른 세계 지형(dimensions.js)에서 가져옵니다.
 import { stampStructures, isInVillage } from './structures.js'; // 마을·지하 유적
 import { buildChunkMesh } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
-import { lightInfoChanged } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
+import { lightInfoChanged, getLightLevels, getEmittedLight } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 
 // 블록 수천 개를 하나씩 물체로 만들면 매우 느리므로, 16×16 기둥 묶음(청크)마다 숫자 배열에 담습니다.
@@ -52,7 +52,23 @@ export function toChunkCoords(x, z) {
  */
 export function getBlockIndex(localX, y, localZ) {
   const size = CONFIG.CHUNK_SIZE;                     // 청크 크기입니다.
-  return localX + localZ * size + y * size * size;    // 한 층(16×16)씩 쌓인 순서입니다.
+  return localX + localZ * size + (y - CONFIG.WORLD_BOTTOM_Y) * size * size; // [NEW] 한 층(16×16)씩 쌓인 순서입니다. 세계 바닥이 첫 층
+}
+
+const recentChunk = { cx: NaN, cz: NaN, chunk: null };           // [NEW] 바로 전에 찾은 청크
+
+/** 청크 번호로 청크를 찾는다. PERF: 이웃한 블록을 잇달아 묻는 일이 많아, 바로 전과 같은 청크면 다시 찾지 않는다 */
+function findChunk(cx, cz) {
+  if (cx === recentChunk.cx && cz === recentChunk.cz) return recentChunk.chunk; // [NEW] 조금 전과 같은 청크
+  recentChunk.cx = cx;                                          // [NEW] 번호를 기억하고
+  recentChunk.cz = cz;                                          // [NEW] 앞뒤 번호도
+  recentChunk.chunk = chunks.get(`${cx},${cz}`) ?? null;        // [NEW] 목록에서 찾음 (없으면 null)
+  return recentChunk.chunk;                                     // [NEW] 찾은 청크
+}
+
+/** 청크 목록이 바뀌었으니 기억한 청크를 잊는다 */
+function forgetRecentChunk() {
+  recentChunk.cx = NaN;                                         // [NEW] NaN은 어떤 번호와도 같지 않아 다음에 꼭 새로 찾음
 }
 
 /**
@@ -60,14 +76,16 @@ export function getBlockIndex(localX, y, localZ) {
  * @returns {number} 블록 번호 (0이면 공기)
  */
 export function getBlock(x, y, z) {
-  if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return BLOCK_ID.air;   // 세계 높이 밖은 공기입니다.
-  const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
-  const chunk = chunks.get(coords.key);                         // 그 청크를 꺼냅니다.
+  if (y < CONFIG.WORLD_BOTTOM_Y || y >= CONFIG.WORLD_HEIGHT) return BLOCK_ID.air; // [NEW] 세계 높이 밖은 공기입니다.
+  const size = CONFIG.CHUNK_SIZE;                               // [NEW] 청크 크기
+  const cx = Math.floor(x / size);                              // [NEW] 청크 번호 x
+  const cz = Math.floor(z / size);                              // [NEW] 청크 번호 z
+  const chunk = findChunk(cx, cz);                              // [NEW] 그 청크를 꺼냅니다.
   if (!chunk) {                                                  // 아직 안 만든(또는 정리한) 청크면
     const changed = changedBlocks.get(toBlockKey(x, y, z));     // 사람이 바꾼 블록이 먼저이고
     return changed !== undefined ? changed : getDimensionBlock(x, y, z); // 없으면 원래 지형으로 답합니다.
   }
-  return chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 저장된 블록 번호입니다.
+  return chunk.blocks[getBlockIndex(x - cx * size, y, z - cz * size)]; // [NEW] 저장된 블록 번호입니다.
 }
 
 /**
@@ -76,7 +94,7 @@ export function getBlock(x, y, z) {
  */
 export function createChunk(cx, cz) {
   const size = CONFIG.CHUNK_SIZE;                                            // 청크 크기입니다.
-  const blocks = new Uint8Array(size * size * CONFIG.WORLD_HEIGHT);          // 칸마다 블록 번호 1바이트(0~255)입니다.
+  const blocks = new Uint8Array(size * size * CONFIG.WORLD_LAYERS);          // [NEW] 칸마다 블록 번호 1바이트(0~255)입니다.
   const heights = new Int16Array(size * size);                               // 기둥마다 땅 높이 (풀·꽃 심을 때 다시 씀)
   for (let localZ = 0; localZ < size; localZ++) {                            // 앞뒤로 한 줄씩
     for (let localX = 0; localX < size; localX++) {                          // 좌우로 한 칸씩
@@ -89,8 +107,9 @@ export function createChunk(cx, cz) {
       const height = getTerrainHeight(worldX, worldZ);                       // 이 기둥 높이는 한 번만 계산합니다. (PERF)
       heights[localX + localZ * size] = height;                              // 기억해 둡니다.
       const top = Math.max(height, CONFIG.SEA_LEVEL);                        // 물이 차는 곳은 바다 높이까지 채웁니다.
-      for (let y = 0; y <= top; y++) {                                       // 바닥부터 땅(또는 물) 높이까지
-        blocks[getBlockIndex(localX, y, localZ)] = getBlockInColumn(worldX, y, worldZ, height); // 블록을 채웁니다.
+      const getBlockAt = createTerrainColumn(worldX, worldZ, height);        // [NEW] 이 기둥의 높이마다 블록을 알려 주는 함수
+      for (let y = top; y >= CONFIG.WORLD_BOTTOM_Y; y--) {                   // [NEW] 땅(또는 물) 높이부터 바닥까지
+        blocks[getBlockIndex(localX, y, localZ)] = getBlockAt(y);            // [NEW] 블록을 채웁니다.
       }
     }
   }
@@ -101,8 +120,9 @@ export function createChunk(cx, cz) {
     stampStructures(cx, cz, (x, y, z, blockId) => { blocks[getBlockIndex(x - cx * size, y, z - cz * size)] = blockId; }); // 마을과 지하 유적을 얹음
   }
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
-  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null, lavaMesh: null, isMeshed: false }; // 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
+  const chunk = { cx, cz, blocks, mesh: null, deepMesh: null, waterMesh: null, lavaMesh: null, isMeshed: false }; // 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
+  forgetRecentChunk();                                                       // [NEW] 기억한 청크를 새로 찾게 함
   return chunk;                                                              // 만든 청크를 돌려줍니다.
 }
 
@@ -115,7 +135,7 @@ function stampAltar(cx, cz, blocks) {
   forEachAltarBlock((x, y, z, blockId) => {                        // 제단 블록마다
     const localX = x - cx * size;                                  // 청크 안 칸 x
     const localZ = z - cz * size;                                  // 청크 안 칸 z
-    if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y < 1 || y >= CONFIG.WORLD_HEIGHT) return; // 이 청크 밖
+    if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y >= CONFIG.WORLD_HEIGHT) return; // [NEW] 이 청크 밖
     blocks[getBlockIndex(localX, y, localZ)] = blockId;            // 놓음
   });
 }
@@ -210,13 +230,14 @@ export function applyChangedBlocks(cx, cz, blocks) {
  * @param {object} chunk - 정리할 청크
  */
 export function removeChunk(chunk) {
-  [chunk.mesh, chunk.waterMesh, chunk.lavaMesh].forEach((mesh) => { // 땅·물·용암 그림 모두
+  [chunk.mesh, chunk.deepMesh, chunk.waterMesh, chunk.lavaMesh].forEach((mesh) => { // [NEW] 땅·깊은 땅속·물·용암 그림 모두
     if (!mesh) return;                                          // 없으면 건너뛰고
     scene.remove(mesh);                                         // 무대에서 빼고
     mesh.geometry.dispose();                                    // 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
   });
   lightDirtyKeys.delete(`${chunk.cx},${chunk.cz}`);             // 다시 그릴 목록에서도 뺍니다.
   chunks.delete(`${chunk.cx},${chunk.cz}`);                     // 목록에서 지웁니다.
+  forgetRecentChunk();                                          // [NEW] 기억한 청크를 새로 찾게 함
 }
 
 /**
@@ -238,9 +259,16 @@ function prepareNeighbors(cx, cz, limit) {
   return made;                                                  // 이웃이 모두 준비됨
 }
 
-/** (x, z)의 빛이 닿는 거리 안에 있는 청크를 모두 '다시 그릴 목록'에 넣는다. */
-function markLightDirty(x, z) {
-  const reach = CONFIG.LIGHT_PADDING;                           // 빛을 계산할 때 둘레로 보는 거리
+/**
+ * 블록이 바뀐 자리의 빛이 닿는 청크를 모두 '다시 그릴 목록'에 넣는다.
+ * PERF: 그 자리와 둘레의 빛 단계보다 멀리는 달라질 수 없다. 그래서 깜깜한 땅속을 팔 때는 옆 청크를 다시 그리지 않는다.
+ * @param {number} emitted - 바뀌기 전·후 블록이 내는 빛 중 센 것
+ */
+function markLightDirty(x, y, z, emitted) {
+  const levels = [[0, 0, 0], ...FLUID_SIDES, [0, -1, 0]].map(([dx, dy, dz]) => getLightLevels(x + dx, y + dy, z + dz)); // [NEW] 이 칸과 이웃 여섯 칸의 빛
+  const strongest = Math.max(emitted, ...levels.map((level) => Math.max(level >> 4, level & 15))); // [NEW] 가장 센 빛 (하늘빛·횃불빛)
+  if (strongest === 0) return;                                  // [NEW] 깜깜하면 바뀌는 빛이 없음
+  const reach = Math.min(CONFIG.LIGHT_PADDING, strongest);      // [NEW] 빛은 한 칸에 1씩 줄어드니 이 거리까지만
   const from = toChunkCoords(x - reach, z - reach);             // 왼쪽 위 청크
   const to = toChunkCoords(x + reach, z + reach);               // 오른쪽 아래 청크
   for (let cz = from.cz; cz <= to.cz; cz++) {                   // 앞뒤로
@@ -279,7 +307,20 @@ export function updateChunks(budget = CONFIG.CHUNKS_PER_FRAME) {
   chunks.forEach((chunk) => {                                   // 있는 청크마다
     const far = Math.max(Math.abs(chunk.cx - center.cx), Math.abs(chunk.cz - center.cz)); // 몇 청크 떨어졌는지
     if (far > unloadDistance) removeChunk(chunk);               // 멀어졌으면 정리합니다.
+    else hideUnseenLayers(chunk, far);                          // [NEW] 안 보이는 층은 숨깁니다.
   });
+}
+
+/**
+ * 먼 청크에서 내가 있는 쪽이 아닌 층(땅 위 또는 깊은 땅속)을 숨긴다. 땅에 가려 어차피 안 보이는 곳이다.
+ * PERF: 깊은 땅속 동굴까지 모두 그리면 삼각형이 두 배가 넘으므로, 필요한 층만 그린다.
+ * @param {number} far - 플레이어에게서 떨어진 청크 수
+ */
+function hideUnseenLayers(chunk, far) {
+  const isNear = far <= CONFIG.LAYER_VIEW_CHUNKS || state.dimension === 'void'; // [NEW] 가까우면 구멍으로 보일 수 있고, 떠 있는 섬은 밖에서 다 보임
+  const height = state.position.y - CONFIG.DEEP_STONE_Y;        // [NEW] 두 층의 경계에서 얼마나 위에 있는지
+  if (chunk.mesh) chunk.mesh.visible = isNear || height > -CONFIG.LAYER_VIEW_MARGIN; // [NEW] 깊이 내려갔으면 먼 땅 위는 숨김
+  if (chunk.deepMesh) chunk.deepMesh.visible = isNear || height < CONFIG.LAYER_VIEW_MARGIN; // [NEW] 땅 위에 있으면 먼 땅속은 숨김
 }
 
 /** 빛이 달라진 청크를 정한 수만큼만 다시 그린다. (한꺼번에 그리면 화면이 멈칫하므로) */
@@ -301,14 +342,14 @@ function redrawLightDirtyChunks(limit) {
  * @returns {boolean} 바꿨으면 true
  */
 function writeBlock(x, y, z, blockId, touchedKeys) {
-  if (y < 0 || y >= CONFIG.WORLD_HEIGHT) return false;          // 세계 높이 밖에는 놓을 수 없습니다.
+  if (y < CONFIG.WORLD_BOTTOM_Y || y >= CONFIG.WORLD_HEIGHT) return false; // [NEW] 세계 높이 밖에는 놓을 수 없습니다.
   const coords = toChunkCoords(x, z);                           // 어느 청크인지 찾습니다.
   const chunk = chunks.get(coords.key);                         // 그 청크입니다.
   if (!chunk) return false;                                     // 만들어지지 않은 곳은 바꾸지 않습니다.
   const index = getBlockIndex(coords.localX, y, coords.localZ);  // 배열 칸 번호
   const oldId = chunk.blocks[index];                            // 바꾸기 전 블록
   chunk.blocks[index] = blockId;                                // 블록 번호를 바꿉니다.
-  if (lightInfoChanged(oldId, blockId)) markLightDirty(x, z);   // 빛을 막거나 내는 정도가 바뀌면 빛이 닿는 이웃 청크도 다시 그릴 목록에
+  if (lightInfoChanged(oldId, blockId)) markLightDirty(x, y, z, Math.max(getEmittedLight(oldId), getEmittedLight(blockId))); // [NEW]  // 빛을 막거나 내는 정도가 바뀌면 빛이 닿는 이웃 청크도 다시 그릴 목록에
   if (BLOCK_TYPES[oldId].grows) growingBlocks.delete(toBlockKey(x, y, z)); // 묘목·밀을 치웠으면 자라는 목록에서 빼고
   if (BLOCK_TYPES[blockId].grows) growingBlocks.add(toBlockKey(x, y, z)); // 심었으면 넣습니다.
   // NOTE: 나무는 지형 공식(getGeneratedBlock)에 없어서, '원래와 같으면 지우기'를 하면 부순 나무가 다시 생깁니다. 그래서 바꾼 블록은 항상 기억합니다.
@@ -400,7 +441,7 @@ function spreadFluid(x, y, z, fluidId) {
       const ny = cy + dy;                                       // 높이
       const nz = cz + dz;                                       // 앞뒤
       const key = toBlockKey(nx, ny, nz);                       // 이웃 키입니다.
-      if (seen.has(key) || ny < 0 || getBlock(nx, ny, nz) !== BLOCK_ID.air) continue; // 본 칸·막힌 칸은 건너뜁니다.
+      if (seen.has(key) || ny < CONFIG.WORLD_BOTTOM_Y || getBlock(nx, ny, nz) !== BLOCK_ID.air) continue; // 본 칸·막힌 칸은 건너뜁니다.
       seen.add(key);                                            // 봤다고 표시하고
       queue.push([nx, ny, nz]);                                 // 채울 목록에 넣습니다.
     }
@@ -441,8 +482,8 @@ export function pourFluid(x, y, z, fluidId) {
  * @returns {number} 서 있을 수 있는 높이(발 위치)
  */
 export function findSurfaceY(x, z) {
-  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                         // 위에서부터 내려오며
+  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= CONFIG.WORLD_BOTTOM_Y; y--) {     // [NEW] 위에서부터 내려오며
     if (isSolid(getBlock(x, y, z))) return y + 1;                             // 처음 만나는 단단한 블록 바로 위입니다. 물은 건너뜁니다.
   }
-  return 0;                                                                    // 블록이 없으면 바닥입니다.
+  return CONFIG.WORLD_BOTTOM_Y;                                                // [NEW] 블록이 없으면 세계 바닥입니다.
 }

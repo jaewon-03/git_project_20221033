@@ -28,7 +28,7 @@ function glowMaterial(color, opacity) {
 /** 근처 땅 높이를 찾는다. 없으면 null (공허 위) */
 export function findGround(x, z, nearY) {
   const [bx, bz] = [Math.floor(x), Math.floor(z)];                 // 블록 자리
-  for (let y = Math.floor(nearY) + 4; y > Math.max(0, nearY - 12); y--) { // 조금 위에서 아래로
+  for (let y = Math.floor(nearY) + 4; y > Math.max(CONFIG.WORLD_BOTTOM_Y, nearY - 12); y--) { // 조금 위에서 아래로
     if (isSolid(getBlock(bx, y - 1, bz)) && !isSolid(getBlock(bx, y, bz))) return y; // 땅 바로 위
   }
   return null;                                                     // 땅이 없음
