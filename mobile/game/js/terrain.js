@@ -24,12 +24,13 @@ export function createRandom(seed) {
   };
 }
 
-/**
- * 2D 심플렉스 노이즈 함수를 만든다. 씨앗이 같으면 같은 지형이 나온다.
- * @param {number} seed - 씨앗 숫자
- * @returns {function(number, number): number} (x, y)를 넣으면 -1~1 값을 주는 함수
- */
-export function createNoise2D(seed) {
+// 노이즈 격자 값들
+const GRADIENTS = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]; // 꼭짓점마다 고를 기울기 8가지입니다.
+const SKEW = 0.5 * (Math.sqrt(3) - 1);                 // 정사각형 격자를 삼각형 격자로 비트는 값입니다.
+const UNSKEW = (3 - Math.sqrt(3)) / 6;                 // 다시 되돌리는 값입니다.
+
+/** 0~255를 씨앗에 따라 섞어, 두 번 이어 붙인 표를 만든다. */
+function createShuffledTable(seed) {
   const random = createRandom(seed);                     // 섞을 때 쓸 무작위 함수입니다.
   const shuffled = new Uint8Array(256);                  // 0~255를 섞어 둘 표입니다.
   for (let i = 0; i < 256; i++) shuffled[i] = i;         // 0, 1, 2, … 255를 넣습니다.
@@ -39,18 +40,24 @@ export function createNoise2D(seed) {
   }
   const perm = new Uint8Array(512);                      // 범위를 넘지 않게 두 번 이어 붙인 표입니다.
   for (let i = 0; i < 512; i++) perm[i] = shuffled[i & 255]; // 표를 채웁니다.
-  const GRADIENTS = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]; // 꼭짓점마다 고를 기울기 8가지입니다.
-  const SKEW = 0.5 * (Math.sqrt(3) - 1);                 // 정사각형 격자를 삼각형 격자로 비트는 값입니다.
-  const UNSKEW = (3 - Math.sqrt(3)) / 6;                 // 다시 되돌리는 값입니다.
+  return perm;                                                  // 섞은 표
+}
 
-  /** 삼각형 꼭짓점 하나가 이 점에 주는 영향(값)을 구한다. */
-  function getCornerValue(gradientIndex, dx, dy) {
-    const falloff = 0.5 - dx * dx - dy * dy;             // 꼭짓점에서 멀수록 작아지고, 일정 거리 밖이면 0 이하입니다.
-    if (falloff <= 0) return 0;                          // 너무 멀면 영향이 없습니다.
-    const gradient = GRADIENTS[gradientIndex % 8];       // 이 꼭짓점의 기울기입니다.
-    return falloff ** 4 * (gradient[0] * dx + gradient[1] * dy); // 거리 감쇠 × 기울기 방향 값입니다.
-  }
+/** 삼각형 꼭짓점 하나가 이 점에 주는 영향(값)을 구한다. */
+function getCornerValue(gradientIndex, dx, dy) {
+  const falloff = 0.5 - dx * dx - dy * dy;             // 꼭짓점에서 멀수록 작아지고, 일정 거리 밖이면 0 이하입니다.
+  if (falloff <= 0) return 0;                          // 너무 멀면 영향이 없습니다.
+  const gradient = GRADIENTS[gradientIndex % 8];       // 이 꼭짓점의 기울기입니다.
+  return falloff ** 4 * (gradient[0] * dx + gradient[1] * dy); // 거리 감쇠 × 기울기 방향 값입니다.
+}
 
+/**
+ * 2D 심플렉스 노이즈 함수를 만든다. 씨앗이 같으면 같은 지형이 나온다.
+ * @param {number} seed - 씨앗 숫자
+ * @returns {function(number, number): number} (x, y)를 넣으면 -1~1 값을 주는 함수
+ */
+export function createNoise2D(seed) {
+  const perm = createShuffledTable(seed);                       // 씨앗으로 섞은 표
   return function noise2D(x, y) { // (x, y) 자리의 노이즈 값을 주는 함수
     const skew = (x + y) * SKEW;                         // 비튼 좌표로 바꿉니다.
     const cellX = Math.floor(x + skew);                  // 이 점이 들어 있는 칸의 x 번호입니다.

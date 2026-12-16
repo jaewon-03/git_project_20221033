@@ -39,6 +39,97 @@ function animateHead(mob, distance, dt) {
   mob.head.rotation.set(mob.headPitch, mob.headYaw, 0, 'YXZ');            // 머리에 적용 (좌우 먼저, 그다음 위아래)
 }
 
+/** 불씨 정령: 고리가 서로 반대로 돌고 머리가 둥실 떠 있다. */
+function animateRings(mob, dt) {
+  mob.rings.forEach(({ ring, spin }) => { ring.rotation.y += spin * dt * 2.4; }); // 고리
+  mob.head.position.y = 1.15 + Math.sin(mob.idleTime * 2.2) * 0.07; // 둥실
+}
+
+/** 꼬마 가오리: 두 날개를 같이 젓는다. */
+function flapMantaling(mob) {
+  mob.arms.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * (Math.sin(mob.idleTime * 9) * 0.45 + 0.1); }); // 양쪽이 같이
+  mob.head.position.y = 0.5 + Math.sin(mob.idleTime * 2.6) * 0.06; // 둥실
+}
+
+/** 용암 방울: 뛸 때 길어지고 땅에 닿으면 납작해진다. */
+function squashBlob(mob, dt) {
+  const stretch = mob.isOnGround ? (mob.hopTimer < 0.25 ? 0.72 : 1) : 1 + Math.min(0.25, Math.abs(mob.velocityY) * 0.04); // 세로 길이
+  mob.squash = smoothTo(mob.squash ?? 1, stretch, 14, dt);    // 말랑하게
+  mob.body.scale.set(1 / Math.sqrt(mob.squash), mob.squash, 1 / Math.sqrt(mob.squash)); // 부피는 그대로
+}
+
+/** 다리를 걸음에 맞춰 흔든다. (거미·네 발·두 발) */
+function swingLegs(mob, swing) {
+  if (mob.kind === 'spider') {                                            // 거미: 다리가 번갈아 앞뒤로
+    mob.legs.forEach((leg, i) => { leg.rotation.y = leg.userData.baseY + (i % 2 ? swing : -swing) * 0.4; }); // 하나씩 돌며
+    return;                                                               // 다른 다리 동작은 없음
+  }
+  if (mob.legs.length === 4) {                                            // 네 발: 대각선끼리 같이
+    mob.legs.forEach((leg, i) => { leg.rotation.x = i === 0 || i === 3 ? swing : -swing; }); // 하나씩 돌며
+  } else {                                                                // 두 발
+    mob.legs[0].rotation.x = swing;                                       // 왼다리
+    mob.legs[1].rotation.x = -swing;                                      // 오른다리
+  }
+}
+
+/** 좀비: 팔을 앞으로 내밀고 흔든다. */
+function moveZombieArms(mob, { swing, breathe }) {
+  mob.arms[0].rotation.x = -Math.PI / 2.3 + swing * 0.15 + breathe;     // 왼팔을 앞으로 뻗고 흔들림 숨쉬기
+  mob.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15 - breathe;     // 오른팔도 반대로
+  mob.arms[0].rotation.z = Math.sin(mob.idleTime * 1.3) * 0.05;         // 팔이 좌우로도 살짝 흐느적
+  mob.arms[1].rotation.z = -Math.sin(mob.idleTime * 1.3 + 1) * 0.05;    // 오른팔은 조금 늦게
+}
+
+/** 도깨비: 화나면 방망이를 치켜들고, 금을 받으면 들여다본다. */
+function moveGoblinArms(mob, { swing, breathe, dt }) {
+  mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 7, dt); // 드는 정도
+  mob.peek = smoothTo(mob.peek ?? 0, mob.barterTime > 0 ? 1 : 0, 8, dt); // 들여다보는 정도
+  mob.arms[1].rotation.x = swing * 0.7 * (1 - mob.raise) - mob.raise * (1.9 + Math.sin(mob.idleTime * 9) * 0.35); // 방망이 팔
+  mob.arms[0].rotation.x = -swing * 0.7 * (1 - mob.peek) - mob.peek * 1.7 + breathe; // 금을 든 팔
+}
+
+/** 그림자 방랑자: 화나면 두 팔을 뻗고 머리를 떤다. */
+function moveWandererArms(mob, { swing, breathe, dt }) {
+  mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 6, dt); // 뻗는 정도
+  mob.arms[0].rotation.x = -mob.raise * 1.3 - swing * 0.4 + breathe; // 왼팔
+  mob.arms[1].rotation.x = -mob.raise * 1.3 + swing * 0.4 - breathe; // 오른팔
+  mob.head.position.x = mob.raise * Math.sin(mob.idleTime * 40) * 0.015; // 부들부들
+}
+
+/** 해골 궁수: 가까우면 활을 겨눈다. */
+function moveSkeletonArms(mob, { swing, breathe, dt, distance }) {
+  const aiming = distance < 16 && mob.type.hostile;                     // 가까우면 활을 겨눕니다.
+  mob.aimAmount = smoothTo(mob.aimAmount ?? 0, aiming ? 1 : 0, 6, dt);  // 활을 천천히 들어 올리고 내림
+  mob.arms[0].rotation.x = -Math.PI / 2 * mob.aimAmount + (-swing * 0.5 + breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 활 든 팔 부드럽게 들고, 머리 각도를 따라 위아래 조준
+  mob.arms[1].rotation.x = -Math.PI / 2.2 * mob.aimAmount + (swing * 0.5 - breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 시위 당기는 팔 같이
+}
+
+/** 주민: 거래할 때 두 손을 모은다. */
+function moveVillagerArms(mob, { swing, breathe, dt }) {
+  mob.offer = smoothTo(mob.offer ?? 0, isTrading(mob) ? 1 : 0, 6, dt); // 손을 내민 정도
+  mob.arms[0].rotation.x = (-swing * 0.7 + breathe) * (1 - mob.offer) - mob.offer * 1.1; // 왼팔
+  mob.arms[1].rotation.x = (swing * 0.7 - breathe) * (1 - mob.offer) - mob.offer * 1.1; // 오른팔
+}
+
+/** 닭: 떨어지거나 도망칠 때 날개를 파닥인다. */
+function flapChickenWings(mob, { dt }) {
+  const flapping = !mob.isOnGround || clock.elapsedTime < mob.fleeUntil; // 공중이거나 도망치는 중인지
+  mob.flapAmount = smoothTo(mob.flapAmount ?? 0, flapping ? 1 : 0, 10, dt); // 날개를 펴는 정도 (부드럽게)
+  const flap = (Math.sin(clock.elapsedTime * 30) * 0.6 + 0.6) * mob.flapAmount; // 공중이거나 도망칠 때 날개를 파닥임 펴는 정도를 곱함
+  mob.arms[0].rotation.z = flap;                                        // 왼날개
+  mob.arms[1].rotation.z = -flap;                                       // 오른날개
+}
+
+// 팔을 쓰는 몹마다 알맞은 팔 동작 (몹 종류 → 함수)
+const ARM_MOTIONS = {
+  zombie: moveZombieArms,       // 앞으로 내밀기
+  goblin: moveGoblinArms,       // 방망이·금
+  wanderer: moveWandererArms,   // 뻗기
+  skeleton: moveSkeletonArms,   // 활 겨누기
+  villager: moveVillagerArms,   // 거래
+  chicken: flapChickenWings,    // 날개
+};
+
 /** 다리·팔을 움직인다. (걸을 때만 흔들림) 걸은 거리만큼 걸음이 진행되고, 세기는 부드럽게 커지고 작아짐 */
 export function animateMob(mob, isMoving, distance, dt, moved) {
   mob.idleTime += dt;                                                     // 숨 쉬는 동작 시간
@@ -47,62 +138,10 @@ export function animateMob(mob, isMoving, distance, dt, moved) {
   mob.walkTime += isMoving ? dt : 0;                                      // 걷는 동안만 시간이 흐름
   const swing = Math.sin(mob.walkPhase) * 0.6 * mob.walkAmount;          // 흔드는 각도 걸음 세기를 곱해 부드럽게
   animateHead(mob, distance, dt);                                         // 머리 (플레이어 바라보기·풀 뜯기)
-  if (mob.rings) {                                              // 불씨 정령: 고리가 서로 반대로 돎
-    mob.rings.forEach(({ ring, spin }) => { ring.rotation.y += spin * dt * 2.4; }); // 고리
-    mob.head.position.y = 1.15 + Math.sin(mob.idleTime * 2.2) * 0.07; // 둥실
-    return;                                                     // 끝
-  }
-  if (mob.kind === 'mantaling') {                                 // 꼬마 가오리: 날갯짓
-    mob.arms.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * (Math.sin(mob.idleTime * 9) * 0.45 + 0.1); }); // 양쪽이 같이
-    mob.head.position.y = 0.5 + Math.sin(mob.idleTime * 2.6) * 0.06; // 둥실
-    return;                                                       // 다리는 없음
-  }
-  if (mob.type.hops) {                                          // 용암 방울: 뛸 때 길어지고 닿으면 납작
-    const stretch = mob.isOnGround ? (mob.hopTimer < 0.25 ? 0.72 : 1) : 1 + Math.min(0.25, Math.abs(mob.velocityY) * 0.04); // 세로 길이
-    mob.squash = smoothTo(mob.squash ?? 1, stretch, 14, dt);    // 말랑하게
-    mob.body.scale.set(1 / Math.sqrt(mob.squash), mob.squash, 1 / Math.sqrt(mob.squash)); // 부피는 그대로
-    return;                                                     // 끝
-  }
-  if (mob.kind === 'spider') {                                            // 거미: 다리가 번갈아 앞뒤로
-    mob.legs.forEach((leg, i) => { leg.rotation.y = leg.userData.baseY + (i % 2 ? swing : -swing) * 0.4; }); // 하나씩 돌며
-    return;                                                               // 여기서 끝냅니다.
-  }
-  if (mob.legs.length === 4) {                                            // 네 발: 대각선끼리 같이
-    mob.legs.forEach((leg, i) => { leg.rotation.x = i === 0 || i === 3 ? swing : -swing; }); // 하나씩 돌며
-  } else {                                                                // 두 발
-    mob.legs[0].rotation.x = swing;                                       // 왼다리
-    mob.legs[1].rotation.x = -swing;                                      // 오른다리
-  }
+  if (mob.rings) { animateRings(mob, dt); return; }                       // 불씨 정령
+  if (mob.kind === 'mantaling') { flapMantaling(mob); return; }           // 꼬마 가오리
+  if (mob.type.hops) { squashBlob(mob, dt); return; }                     // 용암 방울
+  swingLegs(mob, swing);                                                  // 다리
   const breathe = Math.sin(mob.idleTime * 1.8) * 0.04;                    // 서 있을 때 팔이 살짝 흔들리는 숨쉬기
-  if (mob.kind === 'zombie') {                                            // 좀비: 팔을 앞으로 내밀고 흔듦
-    mob.arms[0].rotation.x = -Math.PI / 2.3 + swing * 0.15 + breathe;     // 왼팔을 앞으로 뻗고 흔들림 숨쉬기
-    mob.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15 - breathe;     // 오른팔도 반대로
-    mob.arms[0].rotation.z = Math.sin(mob.idleTime * 1.3) * 0.05;         // 팔이 좌우로도 살짝 흐느적
-    mob.arms[1].rotation.z = -Math.sin(mob.idleTime * 1.3 + 1) * 0.05;    // 오른팔은 조금 늦게
-  } else if (mob.kind === 'goblin') {                           // 도깨비: 화나면 방망이를 치켜들고, 금을 받으면 들여다봄
-    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 7, dt); // 드는 정도
-    mob.peek = smoothTo(mob.peek ?? 0, mob.barterTime > 0 ? 1 : 0, 8, dt); // 들여다보는 정도
-    mob.arms[1].rotation.x = swing * 0.7 * (1 - mob.raise) - mob.raise * (1.9 + Math.sin(mob.idleTime * 9) * 0.35); // 방망이 팔
-    mob.arms[0].rotation.x = -swing * 0.7 * (1 - mob.peek) - mob.peek * 1.7 + breathe; // 금을 든 팔
-  } else if (mob.kind === 'wanderer') {                         // 방랑자: 화나면 두 팔을 뻗음
-    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 6, dt); // 뻗는 정도
-    mob.arms[0].rotation.x = -mob.raise * 1.3 - swing * 0.4 + breathe; // 왼팔
-    mob.arms[1].rotation.x = -mob.raise * 1.3 + swing * 0.4 - breathe; // 오른팔
-    mob.head.position.x = mob.raise * Math.sin(mob.idleTime * 40) * 0.015; // 부들부들
-  } else if (mob.kind === 'skeleton') {                                   // 해골: 가까우면 활을 겨눔
-    const aiming = distance < 16 && mob.type.hostile;                     // 가까우면 활을 겨눕니다.
-    mob.aimAmount = smoothTo(mob.aimAmount ?? 0, aiming ? 1 : 0, 6, dt);  // 활을 천천히 들어 올리고 내림
-    mob.arms[0].rotation.x = -Math.PI / 2 * mob.aimAmount + (-swing * 0.5 + breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 활 든 팔 부드럽게 들고, 머리 각도를 따라 위아래 조준
-    mob.arms[1].rotation.x = -Math.PI / 2.2 * mob.aimAmount + (swing * 0.5 - breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 시위 당기는 팔 같이
-  } else if (mob.kind === 'villager') {                           // 주민: 거래할 때 두 손을 모음
-    mob.offer = smoothTo(mob.offer ?? 0, isTrading(mob) ? 1 : 0, 6, dt); // 손을 내민 정도
-    mob.arms[0].rotation.x = (-swing * 0.7 + breathe) * (1 - mob.offer) - mob.offer * 1.1; // 왼팔
-    mob.arms[1].rotation.x = (swing * 0.7 - breathe) * (1 - mob.offer) - mob.offer * 1.1; // 오른팔
-  } else if (mob.kind === 'chicken') {                                    // 닭: 떨어지거나 도망칠 때 날개를 파닥
-    const flapping = !mob.isOnGround || clock.elapsedTime < mob.fleeUntil; // 공중이거나 도망치는 중인지
-    mob.flapAmount = smoothTo(mob.flapAmount ?? 0, flapping ? 1 : 0, 10, dt); // 날개를 펴는 정도 (부드럽게)
-    const flap = (Math.sin(clock.elapsedTime * 30) * 0.6 + 0.6) * mob.flapAmount; // 공중이거나 도망칠 때 날개를 파닥임 펴는 정도를 곱함
-    mob.arms[0].rotation.z = flap;                                        // 왼날개
-    mob.arms[1].rotation.z = -flap;                                       // 오른날개
-  }
+  ARM_MOTIONS[mob.kind]?.(mob, { swing, breathe, dt, distance });         // 팔을 쓰는 종류면 팔 동작
 }

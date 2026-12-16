@@ -11,7 +11,7 @@ import { getSelectedItemId, renderHotbar } from './inventory.js';  // 든 물건
 import { scheduleSave } from './storage.js';                       // 저장
 import { spawnColorParticles } from './particles.js';              // 불티
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { showMessage } from './ui.js';                             // 안내 글
 
 /** 막을 때 쓸 방패를 찾는다. */

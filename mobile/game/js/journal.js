@@ -7,7 +7,7 @@ import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태
 import { addXp } from './survival.js';                             // 경험치
 import { setPlaying, handleStartClick } from './input.js';         // 멈춤·이어 하기
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { journalScreen, journalList, journalCount, journalFill, journalToast } from './ui.js'; // 화면
 
 // 목표: [이름표, 그림, 제목, 하는 법, 경험치, 이 물건을 얻으면 이룸(없으면 다른 파일이 알려 줌)]

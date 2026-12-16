@@ -261,6 +261,76 @@ function updateChunkPart(chunk, oldMesh, data, material) {
   return mesh;                                                             // 만든 물체입니다.
 }
 
+const SPECIAL_SHAPES = new Set(['cross', 'box', 'portal', 'fence', 'gate']); // 따로 그리는 모양들
+
+/**
+ * 네모가 아닌 블록(풀·상자·문·사다리·울타리·세계 문)을 그 모양대로 넣는다.
+ * @param {{solid:object, water:object}} layers - 땅 꼭짓점 목록과 반투명 꼭짓점 목록
+ * @param {{localX:number, y:number, localZ:number, worldX:number, worldZ:number, blockId:number}} cell - 그릴 칸
+ * @param {object} region - 칸마다 빛을 계산해 둔 범위
+ * @returns {boolean} 여기서 그렸으면 true (네모 블록이면 false)
+ */
+function pushShapedBlock({ solid, water }, cell, region) {
+  const { localX, y, localZ, worldX, worldZ, blockId } = cell;  // 칸 정보
+  const shape = getBlockShape(blockId);                         // 블록 모양
+  if (!SPECIAL_SHAPES.has(shape)) return false;                 // 네모 블록 (대부분 여기서 끝나서 빠름)
+  const light = getCellLight(region, worldX, y, worldZ);        // 그 칸의 빛
+  if (shape === 'cross') {                                      // X자 그림 블록 (풀·꽃·횃불)
+    pushCrossFaces(solid, localX, y, localZ, blockId, 0.92, light); // 비스듬한 판 두 장
+  } else if (shape === 'box') {                                 // 상자·문·사다리
+    pushBoxFaces(solid, localX, y, localZ, blockId, { ...getDoorHalf(worldX, y, worldZ, blockId), light }); // 작은 상자 모양으로
+  } else if (shape === 'portal') {                              // 다른 세계로 가는 문
+    pushBoxFaces(water, localX, y, localZ, blockId, { light }); // 반투명하게
+  } else {                                                      // 울타리·울타리 문
+    getFenceBoxes(worldX, y, worldZ, blockId).forEach((box) => pushBoxFaces(solid, localX, y, localZ, blockId, { light, box })); // 막대마다
+  }
+  return true;                                                  // 그렸음
+}
+
+/**
+ * 네모 블록의 한 면(꼭짓점 4개와 삼각형 2개)을 목록에 넣는다.
+ * @param {object} target - 꼭짓점 목록 (땅·물·용암 중 하나)
+ * @param {object} cell - 그릴 칸 (lowerTop: 수면이라 윗면을 낮추는지, liquid: 물·용암인지)
+ * @param {{face:object, region:object}} side - 그릴 면과 빛 범위
+ */
+function pushCubeFace(target, cell, { face, region }) {
+  const { localX, y, localZ, worldX, worldZ, blockId, liquid, lowerTop, blockHeight } = cell; // 칸 정보
+  const uv = getTileUV(getFaceTile(blockId, face));                 // 이 면에 쓸 텍스처 칸 범위입니다. 앞면 그림도
+  const firstVertex = target.positions.length / 3;                  // 이번 면 첫 꼭짓점 번호입니다.
+  for (const corner of face.corners) {                          // 꼭짓점 4개를
+    const cornerY = corner[1] === 1 && lowerTop ? WATER_SURFACE : corner[1] * blockHeight; // 수면이면 위쪽 꼭짓점을 낮춥니다. 낮은 블록도 낮춤
+    const cornerV = face.dir[1] === 0 ? corner[4] * blockHeight : corner[4]; // 옆면은 그림 아래쪽만 씁니다. (낮은 블록이 찌그러지지 않게)
+    target.positions.push(localX + corner[0], y + cornerY, localZ + corner[2]); // 위치를 넣습니다.
+    target.normals.push(face.dir[0], face.dir[1], face.dir[2]);     // 방향을 넣습니다.
+    target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + cornerV * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
+    const brightness = liquid ? 1 : AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다. 물은 그늘 없음
+    target.colors.push(brightness, brightness, brightness);         // 밝기를 색으로 넣습니다.
+    const light = getVertexLight(region, worldX, y, worldZ, face, corner); // 이 꼭짓점의 하늘빛·횃불빛 (둘레 칸 평균)
+    target.lights.push(light[0], light[1]);                         // 빛을 넣습니다.
+  }
+  target.indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // 삼각형 2개입니다.
+}
+
+/**
+ * 네모 블록에서 밖으로 보이는 면만 넣는다. 가려진 면은 만들지 않는다. (PERF)
+ * @param {object} layers - 땅·물·용암 꼭짓점 목록
+ */
+function pushCubeBlock({ solid, water, lava }, cell, region) {
+  const { y, worldX, worldZ, blockId } = cell;                  // 칸 정보
+  const liquid = isLiquid(blockId);                                 // 물인지
+  const target = isLava(blockId) ? lava : liquid ? water : solid;      // 용암·물은 따로 모읍니다.
+  const blockHeight = getBlockHeight(blockId);                      // 블록 높이 (침대는 1보다 낮음)
+  const lowerTop = liquid && !isLiquid(getBlock(worldX, y + 1, worldZ)); // 위가 물이 아니면 수면이라 윗면을 조금 낮춥니다.
+  cell.liquid = liquid;                                         // 면을 그릴 때 쓸 정보를 더함: 액체인지
+  cell.lowerTop = lowerTop;                                     // 수면이라 낮출지
+  cell.blockHeight = blockHeight;                               // 블록 높이
+  for (const face of CUBE_FACES) {                                  // 6면을 하나씩 봅니다.
+    const neighbor = getBlock(worldX + face.dir[0], y + face.dir[1], worldZ + face.dir[2]); // 면 바깥 칸입니다.
+    if (!shouldDrawFace(blockId, neighbor) && !(blockHeight < 1 && face.dir[1] === 1)) continue; // 가려진 면은 건너뜁니다. 낮은 블록 윗면은 위가 막혀도 보임
+    pushCubeFace(target, cell, { face, region });               // 이 면을 넣습니다.
+  }
+}
+
 /**
  * 청크의 보이는 면만 모아 메시(그림)로 만든다. 땅(불투명·구멍 난 블록)과 물(반투명)을 따로 만든다.
  * PERF: 블록마다 물체를 만들지 않고 청크 하나를 물체 2개로 합친다. 다른 블록에 가려진 면은 아예 만들지 않는다.
@@ -268,9 +338,7 @@ function updateChunkPart(chunk, oldMesh, data, material) {
  */
 export function buildChunkMesh(chunk) {
   const size = CONFIG.CHUNK_SIZE;                     // 청크 크기입니다.
-  const solid = createMeshData();                     // 땅 블록 꼭짓점 목록입니다.
-  const water = createMeshData();                     // 물 꼭짓점 목록입니다.
-  const lava = createMeshData();                                           // 용암 면을 담을 곳
+  const layers = { solid: createMeshData(), water: createMeshData(), lava: createMeshData() }; // 땅·물·용암 꼭짓점 목록
   const region = computeChunkLight(chunk);            // 이 청크와 둘레의 칸마다 빛을 먼저 계산합니다.
   for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) {                         // 아래층부터
     for (let localZ = 0; localZ < size; localZ++) {                       // 앞뒤로
@@ -279,45 +347,17 @@ export function buildChunkMesh(chunk) {
         if (blockId === BLOCK_ID.air) continue;                           // 공기는 그리지 않습니다.
         const worldX = chunk.cx * size + localX;                          // 월드 x입니다.
         const worldZ = chunk.cz * size + localZ;                          // 월드 z입니다.
-        const liquid = isLiquid(blockId);                                 // 물인지
-        const target = isLava(blockId) ? lava : liquid ? water : solid;      // 용암·물은 따로 모읍니다.
-        const shape = getBlockShape(blockId);                             // 블록 모양
-        if (shape === 'cross') { pushCrossFaces(solid, localX, y, localZ, blockId, 0.92, getCellLight(region, worldX, y, worldZ)); continue; } // X자 그림 블록은 따로 그립니다. 그 칸의 빛으로
-        if (shape === 'box') { pushBoxFaces(solid, localX, y, localZ, blockId, { ...getDoorHalf(worldX, y, worldZ, blockId), light: getCellLight(region, worldX, y, worldZ) }); continue; } // 상자·문·사다리는 작은 상자 모양으로 그 칸의 빛
-        if (shape === 'portal') { pushBoxFaces(water, localX, y, localZ, blockId, { light: getCellLight(region, worldX, y, worldZ) }); continue; } // 다른 세계로 가는 문은 반투명하게
-        if (shape === 'fence' || shape === 'gate') {                      // 울타리·울타리 문은 막대 여러 개로
-          const light = getCellLight(region, worldX, y, worldZ);          // 그 칸의 빛
-          getFenceBoxes(worldX, y, worldZ, blockId).forEach((box) => pushBoxFaces(solid, localX, y, localZ, blockId, { light, box })); // 막대마다
-          continue;                                                       // 다음 칸으로
-        }
-        const blockHeight = getBlockHeight(blockId);                      // 블록 높이 (침대는 1보다 낮음)
-        const lowerTop = liquid && !isLiquid(getBlock(worldX, y + 1, worldZ)); // 위가 물이 아니면 수면이라 윗면을 조금 낮춥니다.
-        for (const face of CUBE_FACES) {                                  // 6면을 하나씩 봅니다.
-          const neighbor = getBlock(worldX + face.dir[0], y + face.dir[1], worldZ + face.dir[2]); // 면 바깥 칸입니다.
-          if (!shouldDrawFace(blockId, neighbor) && !(blockHeight < 1 && face.dir[1] === 1)) continue; // 가려진 면은 건너뜁니다. 낮은 블록 윗면은 위가 막혀도 보임
-          const uv = getTileUV(getFaceTile(blockId, face));               // 이 면에 쓸 텍스처 칸 범위입니다. 앞면 그림도
-          const firstVertex = target.positions.length / 3;                // 이번 면 첫 꼭짓점 번호입니다.
-          for (const corner of face.corners) {                            // 꼭짓점 4개를
-            const cornerY = corner[1] === 1 && lowerTop ? WATER_SURFACE : corner[1] * blockHeight; // 수면이면 위쪽 꼭짓점을 낮춥니다. 낮은 블록도 낮춤
-            const cornerV = face.dir[1] === 0 ? corner[4] * blockHeight : corner[4]; // 옆면은 그림 아래쪽만 씁니다. (낮은 블록이 찌그러지지 않게)
-            target.positions.push(localX + corner[0], y + cornerY, localZ + corner[2]); // 위치를 넣습니다.
-            target.normals.push(face.dir[0], face.dir[1], face.dir[2]);   // 방향을 넣습니다.
-            target.uvs.push(uv.left + corner[3] * (uv.right - uv.left), uv.bottom + cornerV * (uv.top - uv.bottom)); // 텍스처 좌표를 넣습니다.
-            const brightness = liquid ? 1 : AO_BRIGHTNESS[getVertexAmbientOcclusion(worldX, y, worldZ, face, corner)]; // 구석 그늘 밝기입니다. 물은 그늘 없음
-            target.colors.push(brightness, brightness, brightness);       // 밝기를 색으로 넣습니다.
-            const light = getVertexLight(region, worldX, y, worldZ, face, corner); // 이 꼭짓점의 하늘빛·횃불빛 (둘레 칸 평균)
-            target.lights.push(light[0], light[1]);                       // 빛을 넣습니다.
-          }
-          target.indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1, firstVertex + 3); // 삼각형 2개입니다.
-        }
+        const cell = { localX, y, localZ, worldX, worldZ, blockId }; // 이 칸의 정보
+        if (pushShapedBlock(layers, cell, region)) continue; // 풀·문·울타리 같은 모양 블록은 따로 그립니다.
+        pushCubeBlock(layers, cell, region);                    // 네모 블록은 보이는 면만 그립니다.
       }
     }
   }
-  chunk.mesh = updateChunkPart(chunk, chunk.mesh, solid, blockMaterial);        // 땅 물체를 바꿉니다.
+  chunk.mesh = updateChunkPart(chunk, chunk.mesh, layers.solid, blockMaterial);        // 땅 물체를 바꿉니다.
   chunk.isMeshed = true;                                                                  // 화면에 그렸다고 표시합니다. (블록 데이터만 있는 청크와 구분)
-  chunk.waterMesh = updateChunkPart(chunk, chunk.waterMesh, water, waterMaterial); // 물 물체를 바꿉니다.
+  chunk.waterMesh = updateChunkPart(chunk, chunk.waterMesh, layers.water, waterMaterial); // 물 물체를 바꿉니다.
   if (chunk.waterMesh) chunk.waterMesh.renderOrder = 1;                          // 물은 땅을 다 그린 다음에 그려야 비쳐 보입니다.
-  chunk.lavaMesh = updateChunkPart(chunk, chunk.lavaMesh, lava, lavaMaterial); // 용암 그림
+  chunk.lavaMesh = updateChunkPart(chunk, chunk.lavaMesh, layers.lava, lavaMaterial); // 용암 그림
 }
 
 /**

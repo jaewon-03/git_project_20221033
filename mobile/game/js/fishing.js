@@ -17,7 +17,7 @@ import { spawnColorParticles } from './particles.js';              // 물방울
 import { getEyePosition, getLookDirection } from './view.js';      // 눈과 방향
 import { swingHand } from './hand.js';                             // 팔 휘두르기
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { showMessage } from './ui.js';                             // 안내 글
 
 // 낚이는 것: [이름, 나올 확률]

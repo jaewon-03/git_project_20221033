@@ -8,7 +8,7 @@ import { state } from './state.js';                                // 게임 상
 import { healPlayer } from './health.js';                          // 체력 채우기
 import { spawnColorParticles } from './particles.js';              // 반짝이
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { effectChip, showMessage } from './ui.js';                 // 화면 표시
 
 // 효과마다 그림 글자·이름·반짝이 색

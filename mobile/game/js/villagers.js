@@ -16,7 +16,7 @@ import { countItem, removeItem, addItem, drawSlotIcon } from './inventory.js'; /
 import { spawnDrop } from './drops.js';                            // 떨어진 물건
 import { spawnXpOrbs } from './survival.js';                       // 경험치 구슬
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { tradeTitle, tradeInfo, tradeList, showMessage } from './ui.js'; // 거래 창
 
 // 직업: 이름, 옷·앞치마·모자 색, 거래 [주는 것, 개수, 받는 것, 개수]

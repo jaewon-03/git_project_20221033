@@ -151,29 +151,20 @@ function applyOtherWorldSky(world, eye) {
   sunLight.position.set(eye.x + 40, eye.y + 100, eye.z + 25);     // 빛 방향
   stars.material.opacity = 1;                                     // 별은 늘 보임
 }
-/**
- * 시간을 흐르게 하고 하늘·빛·안개를 맞춘다. (매 프레임)
- * @param {number} dt - 흐른 시간(초)
- */
-export function updateSky(dt) {
-  if (state.isPlaying) state.timeOfDay = (state.timeOfDay + dt / CONFIG.DAY_LENGTH_SECONDS) % 1; // 게임 중일 때만 시간이 흐릅니다.
-  const angle = (state.timeOfDay - 0.25) * Math.PI * 2;      // 해의 각도 (0.25 해 뜸 → 0, 정오 → 90도)
-  sunDirection.set(Math.cos(angle), Math.sin(angle), 0.35).normalize(); // 동쪽(+x)에서 떠서 서쪽으로 집니다. (살짝 남쪽으로 기울임)
-  const sunHeight = sunDirection.y;                          // 해 높이 (-1 ~ 1)
-  const daylight = smoothStep(-0.18, 0.22, sunHeight);       // 낮 정도 (밤 0 ~ 낮 1)
+/** 해 높이와 날씨에 맞는 하늘색을 정한다. */
+function updateSkyColor(sunHeight, daylight) {
   const sunset = Math.max(0, 1 - Math.abs(sunHeight) / 0.28) * 0.75; // 해가 지평선 근처일 때 노을 정도
   skyColor.copy(nightColor).lerp(dayColor, daylight).lerp(sunsetColor, sunset); // 밤 → 낮 색을 섞고 노을을 더합니다.
-  const darkness = getWeatherDarkness();                     // 비·천둥으로 어두운 정도 (0~0.6)
+  const darkness = getWeatherDarkness();                        // 비·천둥으로 어두운 정도 (0~0.6)
   skyColor.lerp(stormMix.copy(stormColor).multiplyScalar(0.25 + daylight * 0.75), state.rainLevel * 0.7).multiplyScalar(1 - darkness * 0.5); // 비가 오면 잿빛으로 어둡게
   skyColor.lerp(flashColor, getLightningGlow() * 0.8);       // 번개가 치면 순간 하얗게
   scene.background.copy(skyColor);                           // 하늘색
-  const eye = camera.position;                                    // 카메라 자리를 기준으로 하늘을 둡니다.
+}
+
+/** 눈이 물속·용암 속인지에 따라 안개와 화면 색을 바꾼다. */
+function updateFog(daylight) {
   underwaterTint.classList.toggle('is-active', state.isHeadInWater); // 물속이면 화면을 파랗게 덮습니다.
   lavaTint.classList.toggle('is-active', state.isHeadInLava);     // 용암 속이면 주황으로 덮습니다.
-  const world = getDimension();                                   // 지금 세계의 하늘 정보
-  sharedLightUniforms.uMinLight.value = world.minLight;           // 빛이 없는 곳의 밝기
-  [sun, moon, clouds].forEach((object) => { object.visible = world.hasSky; }); // 다른 세계에는 해·달·구름이 없음
-  stars.visible = state.dimension !== 'hell';                     // 별은 지옥만 빼고
   if (state.isHeadInLava) {                                       // 눈이 용암 속이면
     scene.fog.color.setHex(0xd2480e);                             // 주황으로
     scene.fog.near = 0; scene.fog.far = 2.5;                      // 코앞만 보임
@@ -186,16 +177,33 @@ export function updateSky(dt) {
     scene.fog.near = FOG_NEAR * (1 - state.rainLevel * 0.6); // 원래 안개 거리 비가 오면 가까이부터 뿌옇게
     scene.fog.far = FOG_FAR * (1 - state.rainLevel * 0.3);   // 안개 끝도 가까이
   }
+}
+
+/** 동굴에 들어가면 눈이 적응하듯 천천히 안개를 어둡게 한다. */
+function updateCaveLight(dt) {
   caveCheckTimer -= dt;                                      // 동굴 확인 간격
   if (caveCheckTimer <= 0) { caveCheckTimer = 0.25; caveTarget = measureSkyOpenness(); } // 0.25초마다 하늘이 보이는지 확인
   caveLight += (caveTarget - caveLight) * Math.min(1, dt * 1.5); // 눈이 적응하듯 천천히 어두워지고 밝아짐
-  // 동굴이 어두운 것은 이제 칸마다 빛(lighting.js)이 맡습니다. 그래서 동굴 안에서 밖을 봐도 바깥은 밝습니다.
+}
+
+/** 해·달 빛의 방향과 세기, 은은한 하늘빛의 세기를 맞춘다. */
+function updateSunLight(sunHeight, daylight) {
+  const eye = camera.position;                                  // 카메라 자리
+  const darkness = getWeatherDarkness();                        // 비·천둥으로 어두운 정도
   skyLight.intensity = (CONFIG.NIGHT_AMBIENT + (CONFIG.DAY_AMBIENT - CONFIG.NIGHT_AMBIENT) * daylight) * (1 - darkness * 0.45) + getLightningGlow() * 0.8; // 은은한 빛 세기 (비가 오면 어둡게, 번개는 밝게)
   const lightDirection = sunHeight > -0.05 ? sunDirection : sunDirection.clone().negate(); // 낮엔 해, 밤엔 반대편 달에서 빛이 옵니다.
   sunLight.position.copy(eye).addScaledVector(lightDirection, 100); // 빛 위치
   sunLight.target.position.copy(eye);                        // 카메라 쪽을 비춥니다.
   sunLight.intensity = (sunHeight > -0.05 ? CONFIG.SUN_INTENSITY * Math.max(0.15, daylight) : CONFIG.MOON_INTENSITY) * (1 - darkness * 1.2); // 해·달 빛 세기 (구름에 가려 약해짐)
   sunLight.color.set(sunHeight > -0.05 ? 0xfff1dc : 0xb8c8ff); // 햇빛은 따뜻하게, 달빛은 푸르게
+}
+
+/**
+ * 해·달·별을 카메라 둘레 먼 곳에 놓는다.
+ * @param {number} angle - 해의 각도
+ */
+function placeSkyObjects(angle, sunHeight) {
+  const eye = camera.position;                                  // 카메라 자리를 기준으로
   sun.position.copy(eye).addScaledVector(sunDirection, SKY_DISTANCE); // 해를 해 방향 먼 곳에
   sun.lookAt(eye);                                           // 판이 카메라를 보게 합니다.
   moon.position.copy(eye).addScaledVector(sunDirection, -SKY_DISTANCE); // 달은 해 반대편
@@ -205,16 +213,53 @@ export function updateSky(dt) {
   stars.material.opacity = (1 - smoothStep(-0.25, 0.05, sunHeight)) * (1 - state.rainLevel); // 밤에만 보입니다. 비 오면 구름에 가림
   sun.material.opacity = 1 - state.rainLevel * 0.9;          // 비 오면 해·달도 흐리게
   moon.material.opacity = 1 - state.rainLevel * 0.9;         // 투명도를 맞춥니다.
+}
+
+/** 구름 무늬를 바람에 흘려보내고 밝기를 맞춘다. */
+function updateClouds(daylight) {
+  const eye = camera.position;                                  // 구름 판은 머리 위를 따라다님
   clouds.position.set(eye.x, CONFIG.CLOUD_HEIGHT, eye.z);    // 구름 판은 머리 위를 따라다니고
   const wind = performance.now() / 1000 * CONFIG.CLOUD_SPEED; // 바람에 흘러간 거리
   cloudTexture.offset.set((eye.x + wind) / CLOUD_TILE, -eye.z / CLOUD_TILE); // 무늬는 세계에 고정된 채 바람에만 움직입니다.
-  cloudMaterial.color.setScalar((0.14 + daylight * 0.86) * (1 - darkness * 0.9)); // 밤에는 구름도 어둡게 비구름은 잿빛
+  cloudMaterial.color.setScalar((0.14 + daylight * 0.86) * (1 - getWeatherDarkness() * 0.9)); // 밤에는 구름도 어둡게 비구름은 잿빛
   cloudMaterial.opacity = 0.85 + state.rainLevel * 0.13;     // 비가 오면 구름이 짙게
-  if (!world.hasSky) applyOtherWorldSky(world, eye);              // 지옥·공허의 섬이면 하늘과 빛을 그 세계 것으로
-  if (hasEffect('night')) {                                      // 밤눈 물약: 어두운 곳도 환하게
-    sharedLightUniforms.uMinLight.value = 0.85;                  // 빛이 없어도 밝게
-    skyLight.intensity = Math.max(skyLight.intensity, 0.95);     // 하늘빛도
-    caveLight = 1;                                               // 동굴 안개도 걷힘
-  }
+}
+
+/** 밤눈 물약을 마셨으면 어두운 곳도 환하게 한다. */
+function applyNightVision() {
+  if (!hasEffect('night')) return;                              // 안 마셨으면 끝
+  sharedLightUniforms.uMinLight.value = 0.85;                  // 빛이 없어도 밝게
+  skyLight.intensity = Math.max(skyLight.intensity, 0.95);     // 하늘빛도
+  caveLight = 1;                                               // 동굴 안개도 걷힘
+}
+
+/** 오른쪽 위 시계에 지금 세계나 날씨·시각을 적는다. */
+function updateTimeIndicator() {
+  const world = getDimension();                                 // 지금 세계
   timeIndicator.textContent = !world.hasSky ? `${world.icon} ${world.name}` : `${getWeatherIcon() || (isNight() ? '🌙' : '☀️')} ${formatTimeOfDay(state.timeOfDay)}`; // 오른쪽 위 시계 비·눈·천둥이면 날씨 그림
+}
+
+/**
+ * 시간을 흐르게 하고 하늘·빛·안개를 맞춘다. (매 프레임)
+ * @param {number} dt - 흐른 시간(초)
+ */
+export function updateSky(dt) {
+  if (state.isPlaying) state.timeOfDay = (state.timeOfDay + dt / CONFIG.DAY_LENGTH_SECONDS) % 1; // 게임 중일 때만 시간이 흐릅니다.
+  const angle = (state.timeOfDay - 0.25) * Math.PI * 2;      // 해의 각도 (0.25 해 뜸 → 0, 정오 → 90도)
+  sunDirection.set(Math.cos(angle), Math.sin(angle), 0.35).normalize(); // 동쪽(+x)에서 떠서 서쪽으로 집니다. (살짝 남쪽으로 기울임)
+  const sunHeight = sunDirection.y;                          // 해 높이 (-1 ~ 1)
+  const daylight = smoothStep(-0.18, 0.22, sunHeight);       // 낮 정도 (밤 0 ~ 낮 1)
+  updateSkyColor(sunHeight, daylight);                          // 하늘색
+  const world = getDimension();                                   // 지금 세계의 하늘 정보
+  sharedLightUniforms.uMinLight.value = world.minLight;           // 빛이 없는 곳의 밝기
+  [sun, moon, clouds].forEach((object) => { object.visible = world.hasSky; }); // 다른 세계에는 해·달·구름이 없음
+  stars.visible = state.dimension !== 'hell';                     // 별은 지옥만 빼고
+  updateFog(daylight);                                          // 안개와 화면 색
+  updateCaveLight(dt);                                          // 동굴 안개 (칸마다 어두운 것은 lighting.js가 맡음)
+  updateSunLight(sunHeight, daylight);                          // 해·달 빛
+  placeSkyObjects(angle, sunHeight);                            // 해·달·별 자리
+  updateClouds(daylight);                                       // 구름
+  if (!world.hasSky) applyOtherWorldSky(world, camera.position);              // 지옥·공허의 섬이면 하늘과 빛을 그 세계 것으로
+  applyNightVision();                                           // 밤눈 물약
+  updateTimeIndicator();                                        // 시계
 }

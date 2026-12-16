@@ -13,7 +13,7 @@ import { getIdByKey } from './items.js'; // 물건(items.js)에서 가져옵니�
 import { spawnColorParticles } from './particles.js';              // 하트 대신 분홍 조각
 import { spawnXpOrbs } from './survival.js';                       // 경험치
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { showMessage } from './ui.js';                             // 안내 글
 
 const FEED = { pig: ['apple', 'mushroom'], cow: ['wheat'], sheep: ['wheat'], chicken: ['seeds'] }; // 동물마다 좋아하는 먹이

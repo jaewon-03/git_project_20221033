@@ -8,7 +8,7 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { getAudioParts } from './audio.js'; // 소리 도구(audio.js)에서 가져옵니다.
+import { getAudioParts } from './synth.js'; // 소리 만들기(synth.js)에서 가져옵니다.
 import { isNight } from './sky.js'; // 낮과 밤(sky.js)에서 가져옵니다.
 import { saveSettings } from './storage.js'; // 설정 저장(storage.js)에서 가져옵니다.
 
@@ -119,60 +119,71 @@ function playPiece(ctx) {
   return time - start + beat * 6;                         // 곡 길이
 }
 
+/** 다른 세계의 낮게 울리는 바람 소리를 낸다. */
+function playWind(ctx, out) {
+  const now = ctx.currentTime;                                // 지금 소리 시각
+  const oscillator = ctx.createOscillator();                  // 소리 만들기
+  oscillator.type = state.dimension === 'hell' ? 'sawtooth' : 'sine'; // 지옥은 거칠게, 공허는 맑게
+  const base = state.dimension === 'hell' ? 48 + Math.random() * 14 : 300 + Math.random() * 220; // 높이
+  oscillator.frequency.setValueAtTime(base, now);             // 시작 높이
+  oscillator.frequency.linearRampToValueAtTime(base * 0.8, now + 2.6); // 천천히 내려감
+  const soften = ctx.createBiquadFilter();                    // 부드럽게
+  soften.type = 'lowpass'; soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // 높은 소리를 깎음
+  const gain = ctx.createGain();                              // 크기
+  gain.gain.setValueAtTime(0, now);                           // 조용히 시작해서
+  gain.gain.linearRampToValueAtTime(1.6, now + 1.1);          // 커졌다가
+  gain.gain.linearRampToValueAtTime(0, now + 2.6);            // 사라짐
+  oscillator.connect(soften).connect(gain).connect(out);      // 이어 붙임
+  oscillator.start(now);                                      // 시작
+  oscillator.stop(now + 2.7);                                 // 끝
+}
+
+/** 새소리를 두세 번 짧게 낸다. */
+function playBirds(ctx, out) {
+  const count = 2 + Math.floor(Math.random() * 3);      // 2~4번
+  const base = 2200 + Math.random() * 900;              // 새마다 높이가 다름
+  for (let i = 0; i < count; i++) {                           // 짧은 지저귐을 이어서
+    const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
+    oscillator.type = 'sine';                           // 맑은 소리
+    const t = ctx.currentTime + i * 0.13;                           // 짧은 간격
+    oscillator.frequency.setValueAtTime(base, t);       // 낮은 데서
+    oscillator.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.06); // 휙 올라감
+    const gain = ctx.createGain();                      // 소리 크기 조절기
+    gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
+    gain.gain.exponentialRampToValueAtTime(1, t + 0.01); // 빠르게 커지고
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); // 천천히 사라집니다.
+    oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
+    oscillator.start(t);                                // 소리를 냅니다.
+    oscillator.stop(t + 0.1);                           // 정한 때에 소리를 멈춥니다.
+  }
+}
+
+/** 귀뚜라미 소리를 세 번씩 두 묶음 낸다. */
+function playCrickets(ctx, out) {
+  for (let i = 0; i < 6; i++) {                               // 짧은 떨림 6번
+    const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
+    oscillator.type = 'square';                         // 조금 거친 소리
+    oscillator.frequency.value = 4300;                  // 아주 높게
+    const t = ctx.currentTime + i * 0.07 + (i >= 3 ? 0.18 : 0);     // 세 번씩 두 묶음
+    const gain = ctx.createGain();                      // 소리 크기 조절기
+    gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.005); // 빠르게 커지고
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); // 천천히 사라집니다.
+    oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
+    oscillator.start(t);                                // 소리를 냅니다.
+    oscillator.stop(t + 0.05);                          // 정한 때에 소리를 멈춥니다.
+  }
+}
+
 /** 낮에는 새소리, 밤에는 풀벌레 소리 (음악과 따로, 작게) */
 function playAmbient(audio) {
   const ctx = audio.context;                              // 소리 도구
-  const now = ctx.currentTime;                            // 지금 소리 시각
   const out = ctx.createGain();                           // 이번 소리 크기
   out.gain.value = 0.05;                                  // 아주 작게
   out.connect(audio.master);                              // 전체 소리로 (M 키로 꺼짐)
-  if (state.dimension !== 'over') {                             // 다른 세계: 낮게 울리는 바람 소리
-    const oscillator = ctx.createOscillator();                  // 소리 만들기
-    oscillator.type = state.dimension === 'hell' ? 'sawtooth' : 'sine'; // 지옥은 거칠게, 공허는 맑게
-    const base = state.dimension === 'hell' ? 48 + Math.random() * 14 : 300 + Math.random() * 220; // 높이
-    oscillator.frequency.setValueAtTime(base, now);             // 시작 높이
-    oscillator.frequency.linearRampToValueAtTime(base * 0.8, now + 2.6); // 천천히 내려감
-    const soften = ctx.createBiquadFilter();                    // 부드럽게
-    soften.type = 'lowpass'; soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // 높은 소리를 깎음
-    const gain = ctx.createGain();                              // 크기
-    gain.gain.setValueAtTime(0, now);                           // 조용히 시작해서
-    gain.gain.linearRampToValueAtTime(1.6, now + 1.1);          // 커졌다가
-    gain.gain.linearRampToValueAtTime(0, now + 2.6);            // 사라짐
-    oscillator.connect(soften).connect(gain).connect(out);      // 이어 붙임
-    oscillator.start(now);                                      // 시작
-    oscillator.stop(now + 2.7);                                 // 끝
-  } else if (!isNight()) {                                      // 낮: 새소리
-    const count = 2 + Math.floor(Math.random() * 3);      // 2~4번
-    const base = 2200 + Math.random() * 900;              // 새마다 높이가 다름
-    for (let i = 0; i < count; i++) {                     // 하나씩 돌며
-      const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
-      oscillator.type = 'sine';                           // 맑은 소리
-      const t = now + i * 0.13;                           // 짧은 간격
-      oscillator.frequency.setValueAtTime(base, t);       // 낮은 데서
-      oscillator.frequency.exponentialRampToValueAtTime(base * 1.45, t + 0.06); // 휙 올라감
-      const gain = ctx.createGain();                      // 소리 크기 조절기
-      gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
-      gain.gain.exponentialRampToValueAtTime(1, t + 0.01); // 빠르게 커지고
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); // 천천히 사라집니다.
-      oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
-      oscillator.start(t);                                // 소리를 냅니다.
-      oscillator.stop(t + 0.1);                           // 정한 때에 소리를 멈춥니다.
-    }
-  } else {                                                // 밤: 귀뚤귀뚤
-    for (let i = 0; i < 6; i++) {                         // 짧은 떨림 6번
-      const oscillator = ctx.createOscillator();          // 음을 만드는 발생기
-      oscillator.type = 'square';                         // 조금 거친 소리
-      oscillator.frequency.value = 4300;                  // 아주 높게
-      const t = now + i * 0.07 + (i >= 3 ? 0.18 : 0);     // 세 번씩 두 묶음
-      const gain = ctx.createGain();                      // 소리 크기 조절기
-      gain.gain.setValueAtTime(0.0001, t);                // 거의 0에서 시작해
-      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.005); // 빠르게 커지고
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); // 천천히 사라집니다.
-      oscillator.connect(gain).connect(out);              // 소리 길을 연결합니다.
-      oscillator.start(t);                                // 소리를 냅니다.
-      oscillator.stop(t + 0.05);                          // 정한 때에 소리를 멈춥니다.
-    }
-  }
+  if (state.dimension !== 'over') playWind(ctx, out);         // 다른 세계: 바람
+  else if (!isNight()) playBirds(ctx, out);                   // 낮: 새소리
+  else playCrickets(ctx, out);                                // 밤: 귀뚤귀뚤
 }
 
 /**

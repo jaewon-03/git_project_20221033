@@ -13,7 +13,7 @@ import { toggleCreative, showWarpTab } from './creative.js'; // 크리에이티�
 import { hasPendingSave, saveGame, savePlayer, handleResetKey } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { handleForwardTap, handleSpaceTap } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
 import { cycleViewMode } from './view.js'; // 시점(view.js)에서 가져옵니다.
-import { unlockAudio, toggleMute } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
+import { unlockAudio, toggleMute } from './synth.js'; // 소리 만들기(synth.js)에서 가져옵니다.
 import { toggleMusic } from './music.js'; // 배경 음악(music.js)에서 가져옵니다.
 import { saveSettings } from './storage.js'; // 설정 저장(storage.js)에서 가져옵니다.
 import { openInventory, closeInventory, handleInventoryKey } from './crafting.js'; // 가방·만들기(crafting.js)에서 가져옵니다.

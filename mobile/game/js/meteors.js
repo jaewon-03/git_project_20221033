@@ -17,7 +17,7 @@ import { hitMob } from './mob-damage.js'; // 몹이 맞는 일(mob-damage.js)에
 import { damagePlayer } from './health.js';                        // 사람도 맞으면 아픔
 import { spawnColorParticles } from './particles.js';              // 불꽃
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { meteorChip, showMessage } from './ui.js';                 // 화면 표시
 
 const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); // 떨어지는 유성

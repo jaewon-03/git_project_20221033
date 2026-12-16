@@ -18,7 +18,7 @@ import { ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { wearSelectedTool } from './inventory.js';                 // 내구도
 import { getEyePosition, getLookDirection } from './view.js';      // 눈과 바라보는 방향
 import { swingHand } from './hand.js';                             // 팔 휘두르기
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 const flying = [];                                                 // 날아가는 것들
 const starGeometry = new THREE.OctahedronGeometry(0.28, 0);        // 별 모양 (마름모 덩어리)

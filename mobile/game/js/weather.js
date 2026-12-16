@@ -14,7 +14,8 @@ import { BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { getTerrainHeight } from './terrain.js'; // 지형(terrain.js)에서 가져옵니다. (눈 덮인 곳인지)
 import { lightningFlash } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
-import { playEffect, getAudioParts } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
+import { getAudioParts } from './synth.js'; // 소리 만들기(synth.js)에서 가져옵니다.
 
 const DROP_COUNT = CONFIG.RAIN_DROP_COUNT;              // 빗줄기(눈송이) 수
 const AREA = CONFIG.RAIN_AREA;                          // 플레이어 둘레 범위(블록)

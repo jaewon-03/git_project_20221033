@@ -12,7 +12,7 @@ import { isSolid } from './blocks.js';                             // 단단한 
 import { getBlock } from './world.js';                             // 블록 읽기
 import { damagePlayer } from './health.js';                        // 다치기
 import { spawnColorParticles } from './particles.js';              // 반짝이
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 const hazards = [];                                                // 지금 있는 위험한 것들
 const discGeometry = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2); // 바닥에 눕힌 원

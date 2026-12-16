@@ -72,6 +72,50 @@ function getFloorBelow(position) {
 }
 
 /**
+ * 플레이어 쪽으로 끌려오고, 아주 가까우면 주워진다.
+ * @returns {boolean} 다 주워져서 없애야 하면 true
+ */
+function pullDrop(drop, chest, dt) {
+  const position = drop.mesh.position;                                // 지금 위치
+  const distance = position.distanceTo(chest);                        // 플레이어까지 거리
+  position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
+  if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
+    const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // 인벤토리에 넣고
+    if (left < drop.count) playEffect('pickup');                 // 하나라도 들어갔으면 '뽁'
+    if (left === 0) return true;                 // 다 들어가면 사라집니다.
+    drop.count = left;                                           // 가방이 꽉 차면 남은 만큼 그대로 둡니다.
+    drop.age = 0;                                                // (바로 다시 끌려오지 않게 잠깐 쉼)
+  }
+  return false;                                                       // 아직 남아 있음
+}
+
+/**
+ * 물건을 중력에 맞춰 떨어뜨린다. 벽은 뚫지 못한다.
+ * @returns {boolean} 용암에 타서 없애야 하면 true
+ */
+function moveDrop(drop, dt) {
+  const position = drop.mesh.position;                                // 지금 위치
+  drop.velocity.y -= CONFIG.GRAVITY * dt;                        // 중력
+  const before = beforePosition.copy(position);                  // 움직이기 전 위치 (벽에 부딪히면 되돌림, PERF: 같은 벡터를 다시 씀)
+  position.addScaledVector(drop.velocity, dt);                   // 움직이고
+  const sideId = getBlock(Math.floor(position.x), Math.floor(before.y), Math.floor(position.z)); // 옆으로 들어간 칸 (움직이기 전 높이)
+  if (isSolid(sideId) && before.y - Math.floor(before.y) < getBlockHeight(sideId) - 0.01) { // 그 칸이 벽이면 (블록 윗면 위는 괜찮음)
+    position.x = before.x; position.z = before.z;                // 옆으로는 되돌리고
+    drop.velocity.x = 0; drop.velocity.z = 0;                    // 멈춰서 던진 물건이 벽을 뚫지 않게
+  }
+  const isFireproof = isItem(drop.id) && ITEM_TYPES[drop.id].fireproof; // 타지 않는 물건인지 (흑강)
+  if (isLava(getBlock(Math.floor(position.x), Math.floor(position.y), Math.floor(position.z))) && !isFireproof) { playEffect('fizz', 0.6); return true; } // 용암에 빠진 물건은 타 버림
+  const floor = getFloorBelow(position);                     // 바닥 높이
+  if (position.y < floor + 0.15) {                               // 닿았으면
+    position.y = floor + 0.15;                                   // 바닥 위에 멈추고
+    drop.velocity.set(0, 0, 0);                                  // 더 움직이지 않습니다.
+  }
+  drop.velocity.x *= Math.max(0, 1 - dt * 3);                    // 옆으로 튀는 힘은 금방 줄어듭니다.
+  drop.velocity.z *= Math.max(0, 1 - dt * 3);                    // 바닥에서 미끄러지다 멈춥니다. (z 방향)
+  return false;                                                       // 아직 남아 있음
+}
+
+/**
  * 떨어진 물건을 움직이고, 가까우면 줍는다. (매 프레임)
  * @param {number} dt - 흐른 시간(초)
  */
@@ -85,34 +129,9 @@ export function updateDrops(dt) {
     if (!drop.mesh.visible) { if (drop.age > CONFIG.DROP_LIFETIME) removeDrop(i); continue; } // 움직이지 않음 (돌아오면 그대로 있음)
     if (drop.age > CONFIG.DROP_LIFETIME) { removeDrop(i); continue; } // 오래되면 사라집니다.
     const position = drop.mesh.position;                             // 지금 위치
-    const distance = position.distanceTo(chest);                     // 플레이어까지 거리
-    if (drop.age > drop.pickupDelay && distance < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver) { // 조금 지난 뒤 가까우면 물건마다 기다리는 시간
-      position.lerp(chest, Math.min(1, dt * 8));                     // 플레이어 쪽으로 끌려옵니다.
-      if (distance < CONFIG.DROP_PICKUP_DISTANCE * 0.5) {            // 아주 가까우면 줍습니다.
-        const left = addItem(drop.id, drop.count, drop.durability, drop.enchants);  // 인벤토리에 넣고
-        if (left < drop.count) playEffect('pickup');                 // 하나라도 들어갔으면 '뽁'
-        if (left === 0) { removeDrop(i); continue; }                 // 다 들어가면 사라집니다.
-        drop.count = left;                                           // 가방이 꽉 차면 남은 만큼 그대로 둡니다.
-        drop.age = 0;                                                // (바로 다시 끌려오지 않게 잠깐 쉼)
-      }
-    } else {                                                         // 멀면 혼자 떨어집니다.
-      drop.velocity.y -= CONFIG.GRAVITY * dt;                        // 중력
-      const before = beforePosition.copy(position);                  // 움직이기 전 위치 (벽에 부딪히면 되돌림, PERF: 같은 벡터를 다시 씀)
-      position.addScaledVector(drop.velocity, dt);                   // 움직이고
-      const sideId = getBlock(Math.floor(position.x), Math.floor(before.y), Math.floor(position.z)); // 옆으로 들어간 칸 (움직이기 전 높이)
-      if (isSolid(sideId) && before.y - Math.floor(before.y) < getBlockHeight(sideId) - 0.01) { // 그 칸이 벽이면 (블록 윗면 위는 괜찮음)
-        position.x = before.x; position.z = before.z;                // 옆으로는 되돌리고
-        drop.velocity.x = 0; drop.velocity.z = 0;                    // 멈춰서 던진 물건이 벽을 뚫지 않게
-      }
-      if (isLava(getBlock(Math.floor(position.x), Math.floor(position.y), Math.floor(position.z))) && !(isItem(drop.id) && ITEM_TYPES[drop.id].fireproof)) { playEffect('fizz', 0.6); removeDrop(i); continue; } // 용암에 빠진 물건은 타 버림 (흑강은 괜찮음)
-      const floor = getFloorBelow(position);                     // 바닥 높이
-      if (position.y < floor + 0.15) {                               // 닿았으면
-        position.y = floor + 0.15;                                   // 바닥 위에 멈추고
-        drop.velocity.set(0, 0, 0);                                  // 더 움직이지 않습니다.
-      }
-      drop.velocity.x *= Math.max(0, 1 - dt * 3);                    // 옆으로 튀는 힘은 금방 줄어듭니다.
-      drop.velocity.z *= Math.max(0, 1 - dt * 3);                    // 바닥에서 미끄러지다 멈춥니다. (z 방향)
-    }
+    const canPull = drop.age > drop.pickupDelay && position.distanceTo(chest) < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver; // 조금 지난 뒤 가까우면 끌려옴
+    const isGone = canPull ? pullDrop(drop, chest, dt) : moveDrop(drop, dt); // 끌려오거나, 멀면 혼자 떨어집니다.
+    if (isGone) { removeDrop(i); continue; }                          // 주웠거나 타 버렸으면 없앰
     drop.spin += dt * 1.6;                                           // 천천히 돌고
     drop.mesh.rotation.y = drop.spin;                                // 빙글빙글 돕니다.
     drop.mesh.position.y += Math.sin(drop.age * 3) * 0.002;          // 살짝 위아래로 떠 있는 느낌

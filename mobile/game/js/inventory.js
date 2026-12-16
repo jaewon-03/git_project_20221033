@@ -12,7 +12,7 @@ import { BLOCK_TYPES, BLOCK_ID, atlasCanvas, TILE_INDEX, TILE_SIZE_PX, getBlockS
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { ITEM_ID, ITEM_TYPES, isItem, isTool, getItemName, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { drawItemIcon } from './item-sprites.js'; // 물건 그림(item-sprites.js)에서 가져옵니다.
-import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다. (도구가 부서지는 소리)
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { noticeItem } from './journal.js'; // 모험 일지
 
 const ICON_SIZE = 48;          // 칸 그림 그림판 크기(픽셀)

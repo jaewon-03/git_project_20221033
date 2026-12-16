@@ -73,11 +73,8 @@ function describeVillage() {
   setVillageHint(`시작 자리에서 ${name}쪽 약 ${Math.round(Math.hypot(dx, dz) / 10) * 10}칸 (해가 뜨는 쪽이 동쪽)`); // 안내
 }
 
-/**
- * 매 프레임 불리는 메인 루프. 입력은 이벤트로 이미 받아 두었으므로 갱신 → 그리기 순서로 진행한다.
- */
-function gameLoop() {
-  const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
+/** 플레이어 쪽(방패·걷기·카메라·조준·캐기)을 한 프레임 진행한다. 순서를 바꾸면 조준이 어긋난다. */
+function updatePlayerSide(dt) {
   updateShield(); // 방패로 막는지 (걷는 빠르기에 쓰여서 먼저)
   updatePlayer(dt);                                     // 갱신: 플레이어를 움직입니다.
   updateTravel(dt);                                             // 문에 들어가면 다른 세계로
@@ -85,6 +82,10 @@ function gameLoop() {
   updateChunks();                                       // 갱신: 주변 청크를 만들고 먼 청크를 정리합니다.
   updateTarget();                                       // 갱신: 조준한 블록을 찾습니다. (카메라를 옮긴 뒤에 해야 정확)
   updateActions(dt);                                    // 갱신: 꾹 눌러 캐기·계속 놓기
+}
+
+/** 움직이는 것들(조각·화살·몹·보스·떨어진 물건 등)을 한 프레임 진행한다. */
+function updateMovingThings(dt) {
   updateParticles(dt);                                  // 갱신: 부서진 조각을 움직이고 정리합니다.
   updateArrows(dt);                                     // 갱신: 화살이 날아가고 박힙니다.
   updateProjectiles(dt);                                        // 불덩이·공허 구슬
@@ -100,6 +101,10 @@ function gameLoop() {
   updateBossSpawns();                                           // 바깥 섬의 가오리 나타나기·멀어진 보스 정리
   updateBossBar();                                              // 보스 체력 막대
   updateDrops(dt);                                      // 갱신: 떨어진 물건이 돌고, 가까우면 주워집니다.
+}
+
+/** 몸 상태·식물·날씨·하늘·빛·음악과 손·캐릭터 그림을 한 프레임 진행한다. */
+function updateSurroundings(dt) {
   updateHealth(dt);                                     // 갱신: 체력이 천천히 찹니다. 배고픔도
   updateSurvival(dt);                                   // 갱신: 물속 숨, 경험치 구슬, 갑옷·숨·경험치 표시
   updatePlants(dt);                                     // 갱신: 심은 묘목·밀이 자랍니다.
@@ -111,12 +116,27 @@ function gameLoop() {
   updateHand(dt);                                       // 갱신: 손에 든 블록이 흔들립니다. 팔과 무기도
   updateAvatar(dt);                                     // 갱신: 3인칭 캐릭터가 걷고 팔을 휘두릅니다.
   updateDebug(dt);                                      // 갱신: F3 정보 화면
-  autoSaveTimer += dt;                                          // 자동 저장 시간
-  if (autoSaveTimer >= CONFIG.AUTO_SAVE_SECONDS && state.isPlaying) { autoSaveTimer = 0; savePlayer(); } // 때가 되면 자리·체력을 저장
+}
+
+/** 무대와 손을 화면에 그린다. */
+function drawFrame() {
   renderer.info.reset();                                // 그리기 통계(F3의 삼각형 수)를 프레임마다 새로 셉니다. (F3은 위에서 지난 프레임 값을 읽음)
   renderer.clear();                                     // 그리기: 화면을 비우고
   renderer.render(scene, camera);                       // 그리기: 무대를 카메라로 찍어 화면에 그립니다.
   renderHand();                                         // 그리기: 손을 맨 위에 덧그립니다.
+}
+
+/**
+ * 매 프레임 불리는 메인 루프. 입력은 이벤트로 이미 받아 두었으므로 갱신 → 그리기 순서로 진행한다.
+ */
+function gameLoop() {
+  const dt = Math.min(clock.getDelta(), CONFIG.MAX_DT); // 지난 프레임부터 흐른 시간(초)입니다. 너무 크면 자릅니다.
+  updatePlayerSide(dt);                   // 갱신: 플레이어 쪽
+  updateMovingThings(dt);                 // 갱신: 움직이는 것들
+  updateSurroundings(dt);                 // 갱신: 몸 상태와 둘레
+  autoSaveTimer += dt;                                          // 자동 저장 시간
+  if (autoSaveTimer >= CONFIG.AUTO_SAVE_SECONDS && state.isPlaying) { autoSaveTimer = 0; savePlayer(); } // 때가 되면 자리·체력을 저장
+  drawFrame();                            // 그리기
 }
 
 renderer.autoClear = false;             // 세계와 손을 두 번 나눠 그리므로 자동으로 지우지 않게 합니다. (gameLoop에서 직접 지움)

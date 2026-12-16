@@ -8,7 +8,7 @@ import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태
 import { difficultyBox, difficultyNote, showMessage } from './ui.js'; // 화면
 import { saveSettings } from './storage.js';                       // 설정 저장
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 /** 지금 난이도의 배율을 돌려준다. */
 export function getRules() {

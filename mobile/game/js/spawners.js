@@ -14,7 +14,7 @@ import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵�
 import { spawnMob } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js';              // 불꽃
 import { completeGoal } from './journal.js';                       // 모험 일지
-import { playEffect } from './audio.js';                           // 소리
+import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 let timer = 2;                                                     // 다음에 나올 때까지
 

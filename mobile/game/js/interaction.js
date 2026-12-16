@@ -90,48 +90,56 @@ export function handleSecondaryPress() {
   state.placeCooldown = CONFIG.PLACE_REPEAT_SECONDS;            // 다음은 조금 뒤에
 }
 
-/**
- * 꾹 누르고 있는 동안 캐기 진행·금 그림·계속 놓기를 처리한다. (매 프레임)
- * @param {number} dt - 흐른 시간(초)
- */
-export function updateActions(dt) {
-  state.attackCooldown = Math.max(0, state.attackCooldown - dt); // 때리기 쉬는 시간이 줄고
-  updateEating(dt);                                             // 음식 먹기
+/** 크리에이티브에서 왼쪽 버튼을 누르고 있으면 블록을 이어서 부순다. */
+function updateCreativeBreak(dt) {
   state.breakCooldown = Math.max(0, (state.breakCooldown ?? 0) - dt);     // 크리에이티브 부수기 간격
   if (state.isCreative && state.isPlaying && state.isBreakHeld && state.target && !state.targetMob && state.breakCooldown <= 0) { // 누르고 있으면
     breakTargetBlock();                                                   // 이어서 부숨
     swingHand();                                                          // 손도 흔듦
     state.breakCooldown = CONFIG.CREATIVE_BREAK_SECONDS;                  // 다음까지
   }
-  const target = state.target;                                  // 조준한 블록
-  const canDig = state.isPlaying && state.isBreakHeld && target && !state.targetMob && !state.isCreative; // 캐는 중인지 targetMob
-  if (!canDig) {                                                // 캐지 않으면
-    state.breaking.key = '';                                    // 진행을 버립니다. (손을 떼면 처음부터)
-    state.breaking.progress = 0;                                //
-  } else {                                                      // 캐는 중이면
-    const key = toBlockKey(target.x, target.y, target.z);       // 캐는 블록
-    if (key !== state.breaking.key) {                           // 다른 블록으로 바꿨으면
-      state.breaking.key = key;                                 // 처음부터
-      state.breaking.progress = 0;                              //
-      state.breaking.soundTimer = 0;                            //
-    }
-    const blockId = getBlock(target.x, target.y, target.z);     // 블록 번호
-    const type = BLOCK_TYPES[blockId];                          // 블록 종류
-    const { held, isRightTool, canHarvest } = getToolInfo(blockId); // 든 도구가 맞는지
-    const efficiency = getHeldEnchant('efficiency');                // 빠른 손 마법 단계
-    const toolBonus = isRightTool ? held.mineSpeed + (efficiency > 0 ? efficiency * efficiency + 1 : 0) : 1; // 알맞은 도구면 등급만큼 빠르고, 마법이면 더 빠름
-    const penalty = canHarvest ? 1 : 1 / 3.3;                   // 알맞은 곡괭이가 없으면 아주 느립니다.
-    const speed = (state.isInWater ? 0.5 : 1) * (state.isOnGround || state.isInWater ? 1 : 0.4) * toolBonus * penalty; // 물속에서는 캐는 속도가 절반입니다. 도구 배수 공중에서는 느림
-    if (type.unbreakable) state.breaking.progress = 0;           // 기반암은 금이 가지 않습니다.
-    else state.breaking.progress += type.hardness > 0 ? (dt * speed) / type.hardness : 1; // 단단할수록 천천히 찹니다. 풀·꽃(0)은 바로
-    state.breaking.soundTimer -= dt;                            // 톡톡 소리 간격
-    if (state.breaking.soundTimer <= 0) {                       // 때가 되면
-      playBlockSound(type.sound, 'dig');                        // 톡 소리를 내고
-      swingHand();                                              // 손을 휘두릅니다.
-      state.breaking.soundTimer = 0.25;                         // 0.25초마다
-    }
-    if (state.breaking.progress >= 1) breakTargetBlock();       // 다 차면 부서집니다.
+}
+
+/**
+ * 지금 블록을 캐는 빠르기를 구한다. (도구·마법·물속·공중)
+ * @param {{held:object, isRightTool:boolean, canHarvest:boolean}} tool - 든 도구가 그 블록에 맞는지
+ */
+function getDigSpeed({ held, isRightTool, canHarvest }) {
+  const efficiency = getHeldEnchant('efficiency');              // 빠른 손 마법 단계
+  const toolBonus = isRightTool ? held.mineSpeed + (efficiency > 0 ? efficiency * efficiency + 1 : 0) : 1; // 알맞은 도구면 등급만큼 빠르고, 마법이면 더 빠름
+  const penalty = canHarvest ? 1 : 1 / 3.3;                 // 알맞은 곡괭이가 없으면 아주 느립니다.
+  return (state.isInWater ? 0.5 : 1) * (state.isOnGround || state.isInWater ? 1 : 0.4) * toolBonus * penalty; // 물속에서는 캐는 속도가 절반입니다. 도구 배수 공중에서는 느림
+}
+
+/** 캐기 진행을 버리고 처음으로 되돌린다. */
+function resetDigging(key) {
+  state.breaking.key = key;                                     // 지금 캐는 블록 (없으면 빈 글자)
+  state.breaking.progress = 0;                                  // 진행은 처음부터
+}
+
+/** 조준한 블록을 조금씩 캔다. 다 캐면 부순다. */
+function digTarget(target, dt) {
+  const key = toBlockKey(target.x, target.y, target.z);       // 캐는 블록
+  if (key !== state.breaking.key) {                             // 다른 블록으로 바꿨으면
+    resetDigging(key);                                          // 처음부터
+    state.breaking.soundTimer = 0;                            //
   }
+  const blockId = getBlock(target.x, target.y, target.z);     // 블록 번호
+  const type = BLOCK_TYPES[blockId];                          // 블록 종류
+  const speed = getDigSpeed(getToolInfo(blockId));              // 든 도구로 캐는 빠르기
+  if (type.unbreakable) state.breaking.progress = 0;           // 기반암은 금이 가지 않습니다.
+  else state.breaking.progress += type.hardness > 0 ? (dt * speed) / type.hardness : 1; // 단단할수록 천천히 찹니다. 풀·꽃(0)은 바로
+  state.breaking.soundTimer -= dt;                            // 톡톡 소리 간격
+  if (state.breaking.soundTimer <= 0) {                       // 때가 되면
+    playBlockSound(type.sound, 'dig');                        // 톡 소리를 내고
+    swingHand();                                              // 손을 휘두릅니다.
+    state.breaking.soundTimer = 0.25;                         // 0.25초마다
+  }
+  if (state.breaking.progress >= 1) breakTargetBlock();       // 다 차면 부서집니다.
+}
+
+/** 캐는 블록 위에 진행에 맞는 금 그림을 덮는다. */
+function updateCrack(target) {
   const showCrack = state.breaking.progress > 0 && target;      // 캐는 중이면 금 그림을 보입니다.
   crackMesh.visible = Boolean(showCrack);                       //
   if (showCrack) {                                              //
@@ -139,10 +147,30 @@ export function updateActions(dt) {
     crackMesh.material.map = crackTextures[stage];              // 그 단계 그림으로
     crackMesh.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5); // 블록 가운데에
   }
-  updateBow(dt);                                                // 활 당기기·쏘기
+}
+
+/** 오른쪽 버튼을 누르고 있으면 일정한 간격으로 블록을 계속 놓는다. */
+function updatePlacing(dt) {
   state.placeCooldown -= dt;                                    // 계속 놓기 간격
   if (state.isPlaying && state.isPlaceHeld && state.placeCooldown <= 0) { // 오른쪽을 꾹 누르고 있고 때가 되면
     placeBlockAtTarget();                                       // 하나 더 놓고
     state.placeCooldown = CONFIG.PLACE_REPEAT_SECONDS;          // 다시 기다립니다.
   }
+}
+
+/**
+ * 꾹 누르고 있는 동안 캐기 진행·금 그림·계속 놓기를 처리한다. (매 프레임)
+ * @param {number} dt - 흐른 시간(초)
+ */
+export function updateActions(dt) {
+  state.attackCooldown = Math.max(0, state.attackCooldown - dt); // 때리기 쉬는 시간이 줄고
+  updateEating(dt);                                             // 음식 먹기
+  updateCreativeBreak(dt);                                      // 크리에이티브 이어서 부수기
+  const target = state.target;                                  // 조준한 블록
+  const canDig = state.isPlaying && state.isBreakHeld && target && !state.targetMob && !state.isCreative; // 캐는 중인지 targetMob
+  if (canDig) digTarget(target, dt);                            // 꾹 눌러 캐기
+  else resetDigging('');                                        // 손을 떼면 처음부터
+  updateCrack(target);                                          // 금 그림
+  updateBow(dt);                                                // 활 당기기·쏘기
+  updatePlacing(dt);                                            // 계속 놓기
 }

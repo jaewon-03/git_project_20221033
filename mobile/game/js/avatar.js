@@ -158,15 +158,8 @@ const blockGeometryCache = new Map();                                        // 
 const motion = { bodyYaw: 0, headYaw: 0, air: 0, climb: 0, swim: 0, aim: 0, time: 0, lastY: 0 }; // 부드럽게 움직이는 값들 (몸 방향·머리·공중·사다리·수영·활 자세·시간)
 const HEAD_TURN_LIMIT = 0.85;                                                // 몸은 그대로 두고 머리만 돌 수 있는 각도 (약 50도)
 
-/**
- * 캐릭터 위치·방향·동작을 맞춘다. (매 프레임, 3인칭일 때만 보임)
- * @param {number} dt - 흐른 시간(초)
- */
-export function updateAvatar(dt) {
-  avatar.visible = state.viewMode !== 0;                                     // 3인칭일 때만 보입니다.
-  if (!avatar.visible) return;                                               // 1인칭이면 계산하지 않습니다. (PERF)
-  avatar.position.copy(state.position);                                      // 발 위치
-  motion.time += dt;                                                         // 숨쉬기 동작 시간
+/** 몸이 머리를 늦게 따라 돌게 한다. 목은 일정 각도까지만 돌아간다. */
+function turnAvatar(dt) {
   const lookYaw = state.yaw + Math.PI;                                       // 머리가 보는 쪽 (모델 앞이 +z, 플레이어 앞은 -z)
   const isMoving = state.bobAmount > 0.15 || state.isDrawingBow || getSwingAmount() > 0.05; // 걷거나 조준·휘두르는 중이면 몸도 바로 따라 돎
   let turn = angleDifference(motion.bodyYaw, lookYaw);                       // 몸과 머리 방향 차이
@@ -177,11 +170,19 @@ export function updateAvatar(dt) {
   avatar.rotation.y = motion.bodyYaw;                                        // 바라보는 쪽으로 몸은 부드럽게 늦게 돎
   motion.headYaw = angleDifference(motion.bodyYaw, lookYaw);                 // 남은 각도만큼 머리만 돎
   neck.rotation.set(-state.pitch, motion.headYaw, 0, 'YXZ');                 // 위를 보면 고개를 듭니다. 좌우도 머리만
+}
+
+/** 공중·사다리·헤엄·활 자세가 얼마나 섞일지 부드럽게 바꾼다. */
+function updatePoseAmounts(dt) {
   const isAirborne = !state.isOnGround && !state.isInWater && !state.isOnLadder; // 떠 있는지 (점프·낙하)
   motion.air = smoothTo(motion.air, isAirborne ? 1 : 0, 8, dt);              // 공중 자세 정도
   motion.climb = smoothTo(motion.climb, state.isOnLadder && !state.isOnGround ? 1 : 0, 8, dt); // 사다리 자세 정도
   motion.swim = smoothTo(motion.swim, state.isInWater && !state.isOnGround ? 1 : 0, 5, dt); // 헤엄 자세 정도
   motion.aim = smoothTo(motion.aim, state.isDrawingBow ? 1 : 0, 14, dt);     // 활 겨누는 자세 정도 (팔이 툭 올라가지 않게)
+}
+
+/** 팔다리를 걷기·헤엄·사다리·휘두르기에 맞춰 움직인다. */
+function moveLimbs() {
   const climbPhase = state.position.y * 5;                                   // 오른 높이만큼 팔다리가 번갈아 움직임
   const walk = Math.sin(state.bobPhase) * 0.7 * state.bobAmount * (1 - motion.climb); // 걸음 흔들림 (걸을 때만) 사다리에서는 멈춤
   const kick = Math.sin(motion.time * 9) * 0.35 * motion.swim;               // 물속에서 발차기
@@ -193,6 +194,10 @@ export function updateAvatar(dt) {
   arms[0].rotation.z = 0.06 + breathe * 0.6 + motion.air * 0.35 + motion.swim * 0.4; // 팔이 몸에서 살짝 떨어지고, 공중·물에서는 벌어짐
   rightArm.rotation.x = walk * 0.8 - breathe + ladderStep * 2.2 - motion.climb * 1.6 - getSwingAmount() * 1.6; // 오른팔: 걷기 + 휘두르면 앞으로 크게 숨쉬기·사다리
   rightArm.rotation.z = -0.06 - breathe * 0.6 - motion.air * 0.35 - motion.swim * 0.4; // 반대쪽으로 벌어짐
+}
+
+/** 활을 당길 때 두 팔을 겨누는 자세로 섞는다. */
+function aimArms() {
   if (motion.aim > 0.001) {                                                  // 활을 당기는 중이면 자세가 부드럽게 섞임
     const aim = -Math.PI / 2 - state.pitch;                                  // 바라보는 높이로 두 팔을 앞으로 뻗습니다.
     rightArm.rotation.x += (aim - rightArm.rotation.x) * motion.aim;         // 오른팔 (활) 섞는 정도만큼
@@ -204,8 +209,10 @@ export function updateAvatar(dt) {
     rightArm.rotation.y = 0;                                                 // 팔 비틀림 없음
     arms[0].rotation.y = 0;                                                  // (왼팔도)
   }
-  updateArmorLook();                                             // 입은 갑옷을 보여 줍니다.
-  updateWings(dt);                                               // 활공 날개
+}
+
+/** 손에 든 물건이 바뀌었으면 알맞은 모양과 쥐는 자세로 바꾼다. */
+function updateHeldItem() {
   const held = state.slots[state.selectedSlot];                  // 든 물건
   heldTool.material = held && held.enchants ? enchantedMaterial : toolMaterial; // 마법이 걸렸으면 반짝임
   const itemId = getSelectedItemId();                                        // 고른 칸
@@ -222,4 +229,22 @@ export function updateAvatar(dt) {
   const pose = AVATAR_TOOL_POSES[ITEM_TYPES[itemId].kind === 'bow' ? 'bow' : 'sword']; // 쥐는 자세 활이 아니면 모두 검처럼 쥠
   heldTool.position.fromArray(pose.position);                                // 위치
   heldTool.rotation.fromArray(pose.rotation);                                // 회전
+}
+
+/**
+ * 캐릭터 위치·방향·동작을 맞춘다. (매 프레임, 3인칭일 때만 보임)
+ * @param {number} dt - 흐른 시간(초)
+ */
+export function updateAvatar(dt) {
+  avatar.visible = state.viewMode !== 0;                                     // 3인칭일 때만 보입니다.
+  if (!avatar.visible) return;                                               // 1인칭이면 계산하지 않습니다. (PERF)
+  avatar.position.copy(state.position);                                      // 발 위치
+  motion.time += dt;                                                         // 숨쉬기 동작 시간
+  turnAvatar(dt);                                                            // 몸과 머리 방향
+  updatePoseAmounts(dt);                                                     // 자세 섞는 정도
+  moveLimbs();                                                               // 팔다리
+  aimArms();                                                                 // 활 겨누기
+  updateArmorLook();                                             // 입은 갑옷을 보여 줍니다.
+  updateWings(dt);                                               // 활공 날개
+  updateHeldItem();                                                          // 든 물건
 }

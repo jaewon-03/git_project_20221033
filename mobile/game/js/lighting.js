@@ -88,6 +88,48 @@ const regionBlock = new Uint8Array(regionTotal);                                
 const regionQueue = new Int32Array(regionTotal * 2);                               // 번질 칸 줄 (한 칸이 두 번 들어가도 넘치지 않게 칸 수의 2배)
 
 /**
+ * 기둥 하나를 위에서 아래로 훑어 막는 정도·하늘빛·빛나는 칸을 채운다.
+ * @param {{rx:number, rz:number, originX:number, originZ:number}} column - 범위 안 기둥 자리
+ * @param {number} skySeeds - 지금까지 모은 하늘빛 처음 칸 수
+ * @param {number[]} blockSeeds - 횃불 칸 번호 목록 (여기에 더함)
+ * @returns {number} 늘어난 하늘빛 처음 칸 수
+ */
+function fillLightColumn({ rx, rz, originX, originZ }, skySeeds, blockSeeds) {
+  const coords = toChunkCoords(originX + rx, originZ + rz);                    // 그 기둥이 속한 청크
+  const other = chunks.get(coords.key);                                        // 그 청크 (안 만들었으면 없음)
+  let level = MAX_LIGHT;                                                       // 하늘에서 내려오는 빛
+  for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                                      // 위에서 아래로
+    const index = rx + rz * regionWidth + y * regionArea;                      // 범위 안 칸 번호
+    if (!other) { regionFilter[index] = MAX_LIGHT; continue; }                 // 안 만든 청크는 막힌 것으로 봄
+    const blockId = other.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 그 칸 블록
+    const filter = LIGHT_FILTER[blockId];                                      // 빛을 막는 정도
+    regionFilter[index] = filter;                                              // 기억
+    level = filter >= MAX_LIGHT ? 0 : Math.max(0, level - filter);             // 막히면 0, 나뭇잎·물은 조금 줄어듦 (하늘빛은 곧게 내려올 때는 줄지 않음)
+    regionSky[index] = level;                                                  // 그 칸 하늘빛
+    if (level > 1) regionQueue[skySeeds++] = index;                            // 옆으로 번질 처음 칸
+    const emit = LIGHT_EMIT[blockId];                                          // 이 칸이 내는 빛
+    if (emit > 0) { regionBlock[index] = emit; blockSeeds.push(index); }       // 횃불이면 처음 칸
+  }
+  return skySeeds;                                              // 늘어난 수
+}
+
+/** 계산한 빛을 청크 안 칸마다 기억한다. (하늘빛 4비트 + 횃불빛 4비트) */
+function storeChunkLight(chunk) {
+  const size = CONFIG.CHUNK_SIZE;                               // 청크 크기
+  const height = CONFIG.WORLD_HEIGHT;                           // 세계 높이
+  const pad = CONFIG.LIGHT_PADDING;                             // 둘레 칸 수
+  if (!chunk.light) chunk.light = new Uint8Array(size * size * height);            // 청크 빛 배열 (처음 한 번)
+  for (let y = 0; y < height; y++) {                                               // 청크 안 칸마다
+    for (let localZ = 0; localZ < size; localZ++) {                                // 앞뒤
+      for (let localX = 0; localX < size; localX++) {                              // 좌우
+        const index = localX + pad + (localZ + pad) * regionWidth + y * regionArea; // 범위 안 번호
+        chunk.light[getBlockIndex(localX, y, localZ)] = (regionSky[index] << 4) | regionBlock[index]; // 하늘 4비트 + 횃불 4비트로 기억
+      }
+    }
+  }
+}
+
+/**
  * 청크(와 둘레)의 빛을 계산한다. 청크 안 칸의 빛은 chunk.light에 기억하고, 둘레까지 담은 범위를 돌려준다. (mesher.js가 씀)
  * @param {object} chunk - 그릴 청크
  * @returns {{sky: Uint8Array, block: Uint8Array, filter: Uint8Array, originX: number, originZ: number}} 계산한 범위
@@ -104,35 +146,13 @@ export function computeChunkLight(chunk) {
   const blockSeeds = [];                                                           // 횃불 칸 번호들
   for (let rz = 0; rz < regionWidth; rz++) {                                       // 범위 안 기둥마다
     for (let rx = 0; rx < regionWidth; rx++) {                                     // 하나씩 돌며
-      const coords = toChunkCoords(originX + rx, originZ + rz);                    // 그 기둥이 속한 청크
-      const other = chunks.get(coords.key);                                        // 그 청크 (안 만들었으면 없음)
-      let level = MAX_LIGHT;                                                       // 하늘에서 내려오는 빛
-      for (let y = height - 1; y >= 0; y--) {                                      // 위에서 아래로
-        const index = rx + rz * regionWidth + y * regionArea;                      // 범위 안 칸 번호
-        if (!other) { regionFilter[index] = MAX_LIGHT; continue; }                 // 안 만든 청크는 막힌 것으로 봄
-        const blockId = other.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 그 칸 블록
-        const filter = LIGHT_FILTER[blockId];                                      // 빛을 막는 정도
-        regionFilter[index] = filter;                                              // 기억
-        level = filter >= MAX_LIGHT ? 0 : Math.max(0, level - filter);             // 막히면 0, 나뭇잎·물은 조금 줄어듦 (하늘빛은 곧게 내려올 때는 줄지 않음)
-        regionSky[index] = level;                                                  // 그 칸 하늘빛
-        if (level > 1) regionQueue[skyCount++] = index;                            // 옆으로 번질 처음 칸
-        const emit = LIGHT_EMIT[blockId];                                          // 이 칸이 내는 빛
-        if (emit > 0) { regionBlock[index] = emit; blockSeeds.push(index); }       // 횃불이면 처음 칸
-      }
+      skyCount = fillLightColumn({ rx, rz, originX, originZ }, skyCount, blockSeeds); // 기둥 하나를 채움
     }
   }
   spreadLight(regionSky, regionFilter, regionQueue, skyCount, regionWidth, regionArea, height); // 하늘빛을 동굴 입구·처마 밑으로 번지게
   blockSeeds.forEach((index, i) => { regionQueue[i] = index; });                   // 횃불 칸을 줄에 넣고
   spreadLight(regionBlock, regionFilter, regionQueue, blockSeeds.length, regionWidth, regionArea, height); // 횃불빛을 번지게
-  if (!chunk.light) chunk.light = new Uint8Array(size * size * height);            // 청크 빛 배열 (처음 한 번)
-  for (let y = 0; y < height; y++) {                                               // 청크 안 칸마다
-    for (let localZ = 0; localZ < size; localZ++) {                                // 앞뒤
-      for (let localX = 0; localX < size; localX++) {                              // 좌우
-        const index = localX + pad + (localZ + pad) * regionWidth + y * regionArea; // 범위 안 번호
-        chunk.light[getBlockIndex(localX, y, localZ)] = (regionSky[index] << 4) | regionBlock[index]; // 하늘 4비트 + 횃불 4비트로 기억
-      }
-    }
-  }
+  storeChunkLight(chunk);                                       // 청크에 기억
   return { sky: regionSky, block: regionBlock, filter: regionFilter, originX, originZ }; // 메시 만들 때 쓰는 범위
 }
 
