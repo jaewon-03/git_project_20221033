@@ -104,16 +104,26 @@ function getHeatDamage(amount) {
 /** 용암·뜨거운 돌·몸에 붙은 불 */
 function updateHeat(dt) {
   heatTimer = Math.max(0, heatTimer - dt);                       // 시간이 감
-  if (hasEffect('fire')) { state.burnTime = 0; return; }          // 불막이 물약이면 안 다침
+  if (hasEffect('fire')) {                                      // 불막이 물약이면 안 다침
+    state.burnTime = 0;                                         // 불을 끔
+    return;                                                     // 여기서 끝
+  }
   if (state.isInLava) {                                          // 용암 속
     state.burnTime = CONFIG.BURN_SECONDS;                        // 불이 붙고
-    if (heatTimer <= 0) { heatTimer = 0.5; hurtPlayer(getHeatDamage(CONFIG.LAVA_DAMAGE), null, '용암에 빠졌어요'); playEffect('fizz'); } // 0.5초마다 크게 다침
+    if (heatTimer <= 0) {                                       // 0.5초마다 크게 다침
+      heatTimer = 0.5;                                          // 0.5초 뒤에 다시
+      hurtPlayer(getHeatDamage(CONFIG.LAVA_DAMAGE), null, '용암에 빠졌어요'); // 용암에 데임
+      playEffect('fizz');                                       // 치익 타는 소리
+    }
     return;                                                      // 끝
   }
   const { x, y, z } = state.position;                            // 내 자리
   const floor = BLOCK_TYPES[getBlock(Math.floor(x), Math.floor(y - 0.1), Math.floor(z))]; // 밟은 블록
   const isCareful = state.pressedKeys.has('ShiftLeft') && !state.pressedKeys.has('KeyW'); // 가만히 Shift를 누르면 안 데임
-  if (floor.hurts && state.isOnGround && !isCareful && heatTimer <= 0) { heatTimer = 0.5; hurtPlayer(getHeatDamage(CONFIG.HOT_STONE_DAMAGE), null, '뜨거운 돌에 데었어요'); } // 뜨거운 돌
+  if (floor.hurts && state.isOnGround && !isCareful && heatTimer <= 0) { // 뜨거운 돌
+    heatTimer = 0.5;                                            // 0.5초 뒤에 다시
+    hurtPlayer(getHeatDamage(CONFIG.HOT_STONE_DAMAGE), null, '뜨거운 돌에 데었어요'); // 돌에 데임
+  }
   if (state.burnTime <= 0) return;                               // 불이 안 붙었으면 끝
   state.burnTime = state.isInWater || (state.rainLevel > 0.3 && state.dimension === 'over') ? 0 : state.burnTime - dt; // 물이나 비에 꺼짐
   burnTick -= dt;                                                // 시간이 감
@@ -134,7 +144,10 @@ function getXpForNextLevel(level) {
 export function getLevelInfo(totalXp = state.xp) {
   let level = 0;                                                // 0레벨부터
   let rest = totalXp;                                           // 남은 경험치
-  while (rest >= getXpForNextLevel(level)) { rest -= getXpForNextLevel(level); level += 1; } // 레벨마다 필요한 만큼 빼며 올림
+  while (rest >= getXpForNextLevel(level)) {                    // 레벨마다 필요한 만큼 빼며 올림
+    rest -= getXpForNextLevel(level);                           // 쓴 만큼 빼고
+    level += 1;                                                 // 한 레벨 올림
+  }
   return { level, progress: rest / getXpForNextLevel(level) };  // 레벨과 막대 비율(0~1)
 }
 
@@ -142,7 +155,10 @@ export function getLevelInfo(totalXp = state.xp) {
 export function addXp(amount) {
   const beforeLevel = getLevelInfo().level;                     // 더하기 전 레벨
   state.xp += amount;                                           // 더하고
-  if (getLevelInfo().level > beforeLevel) { playEffect('levelUp'); showMessage(`레벨 업! ${getLevelInfo().level}레벨`); } // 레벨이 오르면
+  if (getLevelInfo().level > beforeLevel) {                     // 레벨이 오르면
+    playEffect('levelUp');                                      // 레벨 업 소리
+    showMessage(`레벨 업! ${getLevelInfo().level}레벨`);             // 새 레벨을 알림
+  }
   scheduleSave();                                               // 저장 예약
 }
 
@@ -155,7 +171,7 @@ export function spendLevels(cost) {
   let total = 0;                                           // 그 레벨까지 필요한 경험치
   for (let i = 0; i < next; i++) total += getXpForNextLevel(i); // 0레벨부터 더함
   state.xp = total + Math.floor(progress * getXpForNextLevel(next)); // 막대 정도까지 더해 저장
-  scheduleSave();                                          //
+  scheduleSave();                                          // 저장을 예약
 }
 
 const orbs = [];                                                // 세계에 떠 있는 경험치 구슬 목록
@@ -171,7 +187,10 @@ export function spawnXpOrbs(amount, x, y, z) {
   while (left > 0) {                                            // 다 뿌릴 때까지
     const value = Math.min(left, left > 10 ? 5 : left > 3 ? 3 : 1); // 구슬 하나 값 (많으면 큰 구슬)
     left -= value;                                              // 그만큼 빼고
-    if (orbs.length >= CONFIG.XP_ORB_LIMIT) { addXp(value); continue; } // 구슬이 너무 많으면 바로 넣어 줌 (PERF)
+    if (orbs.length >= CONFIG.XP_ORB_LIMIT) {                   // 구슬이 너무 많으면 바로 넣어 줌 (PERF)
+      addXp(value);                                             // 구슬 없이 바로 받음
+      continue;                                                 // 다음으로 넘어감
+    }
     const mesh = new THREE.Mesh(orbGeometry, orbMaterial);      // 구슬 하나
     mesh.scale.setScalar(0.8 + value * 0.12);                   // 값이 크면 조금 크게
     mesh.position.set(x, y, z);                                 // 나온 곳
@@ -200,7 +219,10 @@ function updateOrbs(dt) {
     const orb = orbs[i];                                        // 구슬 하나
     const position = orb.mesh.position;                         // 지금 위치
     orb.age += dt;                                              // 나이
-    if (orb.age > CONFIG.DROP_LIFETIME) { removeOrb(i); continue; } // 오래되면 사라짐
+    if (orb.age > CONFIG.DROP_LIFETIME) {                       // 오래되면 사라짐
+      removeOrb(i);                                             // 구슬을 없앰
+      continue;                                                 // 다음으로 넘어감
+    }
     const dx = state.position.x - position.x;                   // 플레이어까지 x 거리
     const dy = state.position.y + 0.8 - position.y;             // 플레이어 허리까지 높이 차이
     const dz = state.position.z - position.z;                   // 플레이어까지 z 거리
@@ -208,7 +230,12 @@ function updateOrbs(dt) {
     if (orb.age > 0.4 && distance < CONFIG.XP_ORB_MAGNET && !state.isGameOver) { // 조금 지난 뒤 가까우면
       const pull = (1 - distance / CONFIG.XP_ORB_MAGNET) * 14 + 2; // 가까울수록 세게 끌림
       orb.velocity.set(dx / distance * pull, dy / distance * pull, dz / distance * pull); // 플레이어 쪽으로
-      if (distance < 0.6) { addXp(orb.value); playEffect('xp'); removeOrb(i); continue; } // 닿으면 경험치
+      if (distance < 0.6) {                                     // 닿으면 경험치
+        addXp(orb.value);                                       // 경험치를 받고
+        playEffect('xp');                                       // '띵' 소리
+        removeOrb(i);                                           // 구슬을 없앰
+        continue;                                               // 다음으로 넘어감
+      }
     } else {                                                    // 멀면 혼자 떨어짐
       orb.velocity.y -= CONFIG.GRAVITY * 0.6 * dt;              // 가볍게 떨어지고
       orb.velocity.x *= Math.max(0, 1 - dt * 2);                // 옆으로 튀는 힘은 줄어듦
@@ -217,7 +244,10 @@ function updateOrbs(dt) {
     position.addScaledVector(orb.velocity, dt);                 // 움직이고
     const blockId = getBlock(Math.floor(position.x), Math.floor(position.y - 0.1), Math.floor(position.z)); // 아래 칸
     const floorY = Math.floor(position.y - 0.1) + getBlockHeight(blockId); // 그 칸 윗면
-    if (isSolid(blockId) && position.y - 0.1 < floorY) { position.y = floorY + 0.1; orb.velocity.y = Math.abs(orb.velocity.y) * 0.3; } // 바닥에서 살짝 튐
+    if (isSolid(blockId) && position.y - 0.1 < floorY) {        // 바닥에서 살짝 튐
+      position.y = floorY + 0.1;                                // 바닥 위로 올리고
+      orb.velocity.y = Math.abs(orb.velocity.y) * 0.3;          // 약하게 튀어 오름
+    }
     orb.mesh.rotation.y += dt * 3;                              // 빙글빙글
     orb.mesh.material.color.setHSL(0.22 + Math.sin(orb.age * 6) * 0.04, 1, 0.6); // 색이 살짝 반짝임 (모두 같은 재질이라 같이 반짝임)
     if (position.y < CONFIG.FALL_LIMIT_Y) removeOrb(i);         // 세계 밖이면 지움
@@ -308,7 +338,8 @@ function updateCompass(dt) {
   const room = isMap && state.dimension === 'over' ? findMapTarget(dt) : null; // 유적
   const goal = isMap ? room : state.spawnPoint || { x: 0, z: 0 }; // 가리킬 곳
   const isLost = state.dimension !== 'over' || !goal;           // 다른 세계거나 없음
-  const dx = isLost ? 0 : goal.x + 0.5 - state.position.x; const dz = isLost ? 0 : goal.z + 0.5 - state.position.z; // 그쪽까지
+  const dx = isLost ? 0 : goal.x + 0.5 - state.position.x;      // 그쪽까지
+  const dz = isLost ? 0 : goal.z + 0.5 - state.position.z;      // 앞뒤 차이
   const forward = -dx * Math.sin(state.yaw) - dz * Math.cos(state.yaw); // 앞쪽으로 얼마
   const right = dx * Math.cos(state.yaw) - dz * Math.sin(state.yaw); // 오른쪽으로 얼마
   compassSpin += dt * 5;                                        // 길을 잃으면 빙글빙글
@@ -327,8 +358,14 @@ function updateCompass(dt) {
  */
 export function updateSurvival(dt) {
   updateCompass(dt);                                            // 나침반
-  if (state.isPlaying && !state.isGameOver && !state.isCreative) { updateAir(dt); updateHeat(dt); } // 숨·불 (크리에이티브는 걱정 없음)
-  if (state.isCreative) { state.air = CONFIG.MAX_AIR; state.burnTime = 0; } // 크리에이티브면 늘 가득
+  if (state.isPlaying && !state.isGameOver && !state.isCreative) { // 숨·불 (크리에이티브는 걱정 없음)
+    updateAir(dt);                                              // 물속 숨
+    updateHeat(dt);                                             // 용암·불
+  }
+  if (state.isCreative) {                                       // 크리에이티브면 늘 가득
+    state.air = CONFIG.MAX_AIR;                                 // 숨을 가득 채움
+    state.burnTime = 0;                                         // 불을 끔
+  }
   if (state.isPlaying) updateOrbs(dt);                          // 구슬이 움직임
   updateSurvivalHud();                                          // 표시는 늘 맞춤
 }

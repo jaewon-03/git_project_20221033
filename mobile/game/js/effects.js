@@ -49,7 +49,10 @@ export function updateEffects(dt) {
   if (state.isPlaying) {                                           // 하고 있을 때만
     Object.keys(state.effects).forEach((key) => {                  // 효과마다
       state.effects[key] -= dt;                                    // 시간이 감
-      if (state.effects[key] <= 0) { delete state.effects[key]; showMessage(`${EFFECTS[key].icon} ${EFFECTS[key].name} 효과가 끝났어요`); } // 끝
+      if (state.effects[key] <= 0) {                               // 끝
+        delete state.effects[key];                                 // 효과를 지움
+        showMessage(`${EFFECTS[key].icon} ${EFFECTS[key].name} 효과가 끝났어요`); // 끝났다고 알림
+      }
     });
   }
   const text = Object.entries(state.effects).map(([key, left]) => `${EFFECTS[key].icon} ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`).join('  '); // 그림과 남은 시간
@@ -63,5 +66,8 @@ export function updateEffects(dt) {
 export function readEffects(saved) {
   state.effects = {};                                              // 비우고
   if (!saved || typeof saved !== 'object') return;                 // 없으면 끝
-  Object.keys(EFFECTS).forEach((key) => { const left = saved[key]; if (Number.isFinite(left) && left > 0 && left <= 600) state.effects[key] = left; }); // 맞는 것만
+  Object.keys(EFFECTS).forEach((key) => {                          // 맞는 것만
+    const left = saved[key];                                       // 저장된 남은 시간
+    if (Number.isFinite(left) && left > 0 && left <= 600) state.effects[key] = left; // 이상한 값은 빼고 되살림
+  });
 }

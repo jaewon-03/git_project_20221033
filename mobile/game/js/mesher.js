@@ -50,9 +50,12 @@ export function getVertexAmbientOcclusion(x, y, z, face, corner) {
   const offsets = [corner[0] * 2 - 1, corner[1] * 2 - 1, corner[2] * 2 - 1]; // 꼭짓점이 있는 쪽(-1 또는 +1)입니다.
   const axes = [0, 1, 2].filter((axis) => face.dir[axis] === 0);           // 면과 나란한 두 축입니다.
   const base = [x + face.dir[0], y + face.dir[1], z + face.dir[2]];         // 면 바로 바깥 칸입니다.
-  const sideA = base.slice(); sideA[axes[0]] += offsets[axes[0]];           // 첫 번째 옆 칸입니다.
-  const sideB = base.slice(); sideB[axes[1]] += offsets[axes[1]];           // 두 번째 옆 칸입니다.
-  const cornerCell = sideA.slice(); cornerCell[axes[1]] += offsets[axes[1]]; // 대각선 칸입니다.
+  const sideA = base.slice();                                           // 첫 번째 옆 칸입니다.
+  sideA[axes[0]] += offsets[axes[0]];                                   // 첫 축으로 한 칸
+  const sideB = base.slice();                                           // 두 번째 옆 칸입니다.
+  sideB[axes[1]] += offsets[axes[1]];                                   // 둘째 축으로 한 칸
+  const cornerCell = sideA.slice();                                     // 대각선 칸입니다.
+  cornerCell[axes[1]] += offsets[axes[1]];                              // 둘째 축으로도 한 칸 더
   const hasA = castsShadow(getBlock(sideA[0], sideA[1], sideA[2])) ? 1 : 0;   // 옆 칸 A가 막혔는지
   const hasB = castsShadow(getBlock(sideB[0], sideB[1], sideB[2])) ? 1 : 0;   // 옆 칸 B가 막혔는지
   if (hasA && hasB) return 0;                                                 // 양옆이 다 막히면 가장 어둡습니다.
@@ -189,17 +192,29 @@ function getDoorHalf(worldX, y, worldZ, blockId) {
  * @returns {number[]} [하늘빛 밝기, 횃불빛 밝기] (0~1)
  */
 function getVertexLight(region, x, y, z, face, corner) {
-  const ox = corner[0] * 2 - 1; const oy = corner[1] * 2 - 1; const oz = corner[2] * 2 - 1; // 꼭짓점이 있는 쪽 (-1 또는 +1)
-  const bx = x + face.dir[0]; const by = y + face.dir[1]; const bz = z + face.dir[2]; // 면 바로 바깥 칸
+  const ox = corner[0] * 2 - 1;                                         // 꼭짓점이 있는 쪽 (-1 또는 +1)
+  const oy = corner[1] * 2 - 1;                                         // 위아래 쪽
+  const oz = corner[2] * 2 - 1;                                         // 앞뒤 쪽
+  const bx = x + face.dir[0];                                           // 면 바로 바깥 칸
+  const by = y + face.dir[1];                                           // 높이
+  const bz = z + face.dir[2];                                           // 앞뒤
   const ax = face.dir[0] === 0 ? 0 : 1;                                      // 면과 나란한 첫 축 (x가 수직이면 y)
   const stepA = ax === 0 ? [ox, 0, 0] : [0, oy, 0];                          // 첫 번째 옆 칸 방향
   const stepB = face.dir[2] === 0 ? [0, 0, oz] : [0, oy, 0];                 // 두 번째 옆 칸 방향 (z가 수직이면 y)
-  if (face.dir[1] !== 0) { stepA[0] = ox; stepA[1] = 0; stepB[0] = 0; stepB[1] = 0; stepB[2] = oz; } // 윗면·아랫면은 x와 z
+  if (face.dir[1] !== 0) {                                              // 윗면·아랫면은 x와 z
+    stepA[0] = ox;                                                      // 첫 옆 칸은 좌우로
+    stepA[1] = 0;                                                       // 위아래로는 안 감
+    stepB[0] = 0;                                                       // 둘째 옆 칸은 좌우로 안 감
+    stepB[1] = 0;                                                       // 위아래로도 안 감
+    stepB[2] = oz;                                                      // 앞뒤로 감
+  }
   const base = readRegionLight(region, bx, by, bz);                          // 바깥 칸 빛
   const sideA = readRegionLight(region, bx + stepA[0], by + stepA[1], bz + stepA[2]); // 옆 칸 A
   const sideB = readRegionLight(region, bx + stepB[0], by + stepB[1], bz + stepB[2]); // 옆 칸 B
   const corn = sideA < 0 && sideB < 0 ? -1 : readRegionLight(region, bx + stepA[0] + stepB[0], by + stepA[1] + stepB[1], bz + stepA[2] + stepB[2]); // 대각선 (양옆이 막혔으면 빛이 못 옴)
-  let sky = 0; let block = 0; let count = 0;                                 // 밝기 합과 센 칸 수
+  let sky = 0;                                                          // 밝기 합과 센 칸 수
+  let block = 0;                                                        // 횃불빛 합
+  let count = 0;                                                        // 센 칸 수
   [base, sideA, sideB, corn].forEach((levels) => {                           // 네 칸마다
     if (levels < 0) return;                                                  // 막힌 칸은 빼고
     sky += lightToBrightness(levels >> 4);                                   // 하늘빛 밝기
@@ -244,7 +259,10 @@ function updateChunkPart(chunk, partName, data) {
   const oldMesh = chunk[partName];                                         // 지금 걸려 있는 물체 (없으면 null)
   const size = CONFIG.CHUNK_SIZE;                                          // 청크 크기입니다.
   if (data.indices.length === 0) {                                         // 그릴 면이 없으면
-    if (oldMesh) { scene.remove(oldMesh); oldMesh.geometry.dispose(); }    // 예전 물체를 치우고 메모리를 풉니다.
+    if (oldMesh) {                                                      // 예전 물체를 치우고 메모리를 풉니다.
+      scene.remove(oldMesh);                                            // 무대에서 빼고
+      oldMesh.geometry.dispose();                                       // 모양 메모리를 풂
+    }
     return null;                                                           // 물체 없음
   }
   const geometry = createGeometry(data);                                   // 새 모양입니다.

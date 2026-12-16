@@ -35,7 +35,8 @@ export function updateShield() {
  */
 export function blockAttack(amount, from) {
   if (!state.isBlocking || !from) return false;                    // 안 막고 있거나 방향이 없음
-  const dx = from.x - state.position.x; const dz = from.z - state.position.z; // 공격이 온 쪽
+  const dx = from.x - state.position.x;                            // 공격이 온 쪽
+  const dz = from.z - state.position.z;                            // 앞뒤 차이
   const distance = Math.hypot(dx, dz) || 1;                        // 거리
   const facing = (-Math.sin(state.yaw) * dx - Math.cos(state.yaw) * dz) / distance; // 앞쪽일수록 1
   if (facing < CONFIG.SHIELD_ANGLE) return false;                  // 옆이나 뒤는 못 막음
@@ -46,7 +47,11 @@ export function blockAttack(amount, from) {
   const shield = state.slots[slot];                                // 그 물건
   if (state.isCreative) return true;                               // 크리에이티브는 안 닳음
   shield.durability -= Math.max(1, Math.round(amount / 4));        // 셀수록 많이 닳음
-  if (shield.durability <= 0) { state.slots[slot] = null; playEffect('toolBreak'); showMessage(`${getItemName(shield.id)}가 부서졌어요`); } // 부서짐
+  if (shield.durability <= 0) {                                    // 부서짐
+    state.slots[slot] = null;                                      // 방패 칸을 비움
+    playEffect('toolBreak');                                       // 부서지는 소리
+    showMessage(`${getItemName(shield.id)}가 부서졌어요`);               // 부서졌다고 알림
+  }
   renderHotbar();                                                  // 내구도 막대
   scheduleSave();                                                  // 저장
   return true;                                                     // 막음

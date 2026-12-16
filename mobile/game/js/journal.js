@@ -51,7 +51,11 @@ let villageHint = '';                                              // 마을이 
 
 /** 저장한다. */
 function saveJournal() {
-  try { localStorage.setItem(CONFIG.JOURNAL_STORAGE_KEY, JSON.stringify([...done])); } catch (error) { console.warn('모험 일지를 저장하지 못했어요:', error); } // 막혀도 계속
+  try {                                                            // 저장이 막힌 브라우저도 있음
+    localStorage.setItem(CONFIG.JOURNAL_STORAGE_KEY, JSON.stringify([...done])); // 이룬 목표를 적음
+  } catch (error) {                                                // 막혀도 게임은 계속
+    console.warn('모험 일지를 저장하지 못했어요:', error);          // 이유를 남김
+  }
 }
 
 /** 저장된 일지를 읽는다. */
@@ -93,12 +97,19 @@ export function noticeItem(itemKey) {
 /** 알림을 하나씩 보여 준다. */
 function showNextToast() {
   const goal = waiting.shift();                                    // 다음 것
-  if (!goal) { toastTimer = null; return; }                        // 없으면 끝
+  if (!goal) {                                                     // 없으면 끝
+    toastTimer = null;                                             // 예약도 지움
+    return;                                                        // 여기서 끝
+  }
   const [, icon, title, , xp] = goal;                              // 내용
-  const iconBox = document.createElement('span'); iconBox.className = 'journal-icon'; iconBox.textContent = icon; // 그림
+  const iconBox = document.createElement('span');                  // 그림
+  iconBox.className = 'journal-icon';                              // 그림 칸 모양
+  iconBox.textContent = icon;                                      // 목표 그림을 넣음
   const text = document.createElement('span');                     // 글 묶음
-  const small = document.createElement('small'); small.textContent = `목표 달성 · 경험치 +${xp}`; // 작은 글
-  const strong = document.createElement('strong'); strong.textContent = title; // 제목
+  const small = document.createElement('small');                   // 작은 글
+  small.textContent = `목표 달성 · 경험치 +${xp}`;                        // 받은 경험치를 적음
+  const strong = document.createElement('strong');                 // 제목
+  strong.textContent = title;                                      // 목표 이름을 적음
   text.append(small, strong);                                      // 두 줄
   journalToast.replaceChildren(iconBox, text);                     // 바꿔 넣기
   journalToast.classList.add('is-showing');                        // 나타남
@@ -117,19 +128,28 @@ function renderJournal() {
   const nextKey = [...GOALS.keys()].find((key) => !done.has(key)); // 다음 목표
   journalList.replaceChildren(...CHAPTERS.map(([name, goals]) => { // 장마다
     const section = document.createElement('section');             // 한 장
-    const title = document.createElement('h3'); title.className = 'journal-chapter'; title.textContent = name; // 장 이름
-    const list = document.createElement('ul'); list.className = 'journal-goals'; // 목표들
+    const title = document.createElement('h3');                    // 장 이름
+    title.className = 'journal-chapter';                           // 장 이름 모양
+    title.textContent = name;                                      // 장 이름을 적음
+    const list = document.createElement('ul');                     // 목표들
+    list.className = 'journal-goals';                              // 목록 모양
     goals.forEach(([key, icon, label, how, xp]) => {               // 목표마다
       const item = document.createElement('li');                   // 한 줄
       item.className = 'journal-goal';                             // 모양
       item.classList.toggle('is-done', done.has(key));             // 이룸
       item.classList.toggle('is-next', key === nextKey);           // 다음 목표
-      const iconBox = document.createElement('span'); iconBox.className = 'journal-icon'; iconBox.textContent = icon; // 그림
+      const iconBox = document.createElement('span');              // 그림
+      iconBox.className = 'journal-icon';                          // 그림 칸 모양
+      iconBox.textContent = icon;                                  // 목표 그림을 넣음
       const text = document.createElement('span');                 // 글 묶음
-      const strong = document.createElement('strong'); strong.textContent = label; // 제목
-      const small = document.createElement('small'); small.textContent = key === 'village' ? `집과 밭, 거래하는 주민이 있어요. ${villageHint}` : how; // 하는 법
+      const strong = document.createElement('strong');             // 제목
+      strong.textContent = label;                                  // 목표 이름을 적음
+      const small = document.createElement('small');               // 하는 법
+      small.textContent = key === 'village' ? `집과 밭, 거래하는 주민이 있어요. ${villageHint}` : how; // 하는 법을 적음 (마을이면 방향도)
       text.append(strong, small);                                  // 두 줄
-      const mark = document.createElement('span'); mark.className = 'journal-mark'; mark.textContent = done.has(key) ? '✔ 달성' : key === nextKey ? '다음 목표' : `+${xp}`; // 오른쪽 표시
+      const mark = document.createElement('span');                 // 오른쪽 표시
+      mark.className = 'journal-mark';                             // 표시 모양
+      mark.textContent = done.has(key) ? '✔ 달성' : key === nextKey ? '다음 목표' : `+${xp}`; // 달성·다음 목표·받을 경험치 중 하나
       item.append(iconBox, text, mark);                            // 한 줄로
       list.appendChild(item);                                      // 목록에
     });

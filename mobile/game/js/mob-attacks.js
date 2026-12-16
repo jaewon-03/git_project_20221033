@@ -22,7 +22,8 @@ const tempVector = new THREE.Vector3();     // 계산용 (계속 다시 씀)
 export function checkStare(mob, distance) {
   if (mob.isAngry || state.isCreative || distance > 26) return; // 이미 화났거나 멀면 끝
   const toHead = tempVector.set(mob.position.x - state.position.x, mob.position.y + 2.35 - state.position.y - CONFIG.EYE_HEIGHT, mob.position.z - state.position.z).normalize(); // 얼굴 방향
-  const lookX = -Math.sin(state.yaw) * Math.cos(state.pitch); const lookZ = -Math.cos(state.yaw) * Math.cos(state.pitch); // 보는 방향
+  const lookX = -Math.sin(state.yaw) * Math.cos(state.pitch);           // 보는 방향
+  const lookZ = -Math.cos(state.yaw) * Math.cos(state.pitch);           // 앞뒤 방향
   if (toHead.x * lookX + toHead.y * Math.sin(state.pitch) + toHead.z * lookZ < 0.992) return; // 안 보고 있음
   if (!canSeePlayer(mob)) return;                               // 벽에 가림
   angerGroup(mob);                                              // 화냄
@@ -34,7 +35,9 @@ export function checkStare(mob, distance) {
 /** 몹 눈높이에서 플레이어 눈까지 블록에 막히지 않았는지 (해골이 쏠 수 있는지) */
 export function canSeePlayer(mob) {
   const from = tempVector.set(mob.position.x, mob.position.y + mob.height * 0.85, mob.position.z); // 몹 눈
-  const toX = state.position.x; const toY = state.position.y + CONFIG.EYE_HEIGHT; const toZ = state.position.z; // 플레이어 눈
+  const toX = state.position.x;                                         // 플레이어 눈
+  const toY = state.position.y + CONFIG.EYE_HEIGHT;                     // 눈높이
+  const toZ = state.position.z;                                         // 앞뒤 자리
   const distance = Math.hypot(toX - from.x, toY - from.y, toZ - from.z);  // 거리
   const steps = Math.ceil(distance / 0.4);                                // 0.4칸씩 확인
   for (let i = 1; i < steps; i++) {                                       // 하나씩 돌며
@@ -64,7 +67,7 @@ export function isMobAggressive(mob) {
   if (!mob.type.hostile) return false;                          // 동물은 아님
   if (state.isCreative) return false;                           // 크리에이티브에서는 아무도 덤비지 않음
   if (mob.type.neutral) return mob.isAngry;                     // 얌전한 종류는 화났을 때만
-  return !mob.type.neutralByDay || isNight() || mob.isAngry || isDarkCave(mob.position.x, mob.position.y + 0.3, mob.position.z); //
+  return !mob.type.neutralByDay || isNight() || mob.isAngry || isDarkCave(mob.position.x, mob.position.y + 0.3, mob.position.z); // 낮에 순한 종류는 밤·화났을 때·동굴에서만 덤빔
 }
 
 /**
@@ -83,5 +86,5 @@ export function updateFuse(mob, distance, dt) {
   const center = mob.position.clone().setY(mob.position.y + 0.6); // 몸 가운데
   removeMob(mob);                                               // 몸은 사라지고
   explode(center, CONFIG.BOOMCAP_POWER, { reason: '폭탄 버섯이 터졌어요', source: mob }); // 쾅
-  return true;                                                  //
+  return true;                                                  // 터졌다고 알려 줌
 }

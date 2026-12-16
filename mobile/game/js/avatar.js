@@ -51,7 +51,7 @@ const legs = [-0.13, 0.13].map((x) => {                                      // 
   const pivot = createPivot(avatar, x, 0.75);                                // 엉덩이 축
   addBox(pivot, 'pants', { size: [0.24, 0.66, 0.24], at: [0, -0.33, 0] });                     // 바지
   addBox(pivot, 'shoes', { size: [0.26, 0.1, 0.3], at: [0, -0.7, 0.02] });                     // 신발 (앞으로 살짝 나옴)
-  return pivot;                                                              //
+  return pivot;                                                              // 만든 관절을 돌려줌
 });
 addBox(avatar, 'jacket', { size: [0.5, 0.72, 0.28], at: [0, 1.11, 0] });                       // 몸통 (점퍼)
 addBox(avatar, 'jacketDark', { size: [0.04, 0.6, 0.01], at: [0, 1.13, 0.145] });               // 지퍼 선
@@ -68,7 +68,7 @@ const arms = [0.37, -0.37].map((x) => {                                      // 
   const pivot = createPivot(avatar, x, 1.42);                                // 어깨 축
   addBox(pivot, 'jacket', { size: [0.2, 0.56, 0.2], at: [0, -0.28, 0] });                      // 소매
   addBox(pivot, 'skin', { size: [0.2, 0.14, 0.2], at: [0, -0.63, 0] });                        // 손
-  return pivot;                                                              //
+  return pivot;                                                              // 만든 관절을 돌려줌
 });
 const rightArm = arms[1];                                                    // 물건을 드는 오른팔
 const heldBlock = new THREE.Mesh(new THREE.BufferGeometry(), itemBlockMaterial); // 손에 든 블록
@@ -86,7 +86,7 @@ const AVATAR_TOOL_POSES = {
 };
 // ===== 입은 갑옷 (state.armor에 맞춰 보였다 숨김) =====
 // 칸(0 투구·1 갑옷·2 바지·3 신발)마다 재질 두 개(밝은색·어두운색)와 상자들을 미리 만들어 둡니다.
-const armorPieces = [0, 1, 2, 3].map(() => ({ light: material(0xffffff), dark: material(0xffffff), meshes: [], shownId: null })); //
+const armorPieces = [0, 1, 2, 3].map(() => ({ light: material(0xffffff), dark: material(0xffffff), meshes: [], shownId: null })); // 부위 4곳마다 재질 둘과 상자 목록
 /** 갑옷 상자 하나를 만들어 몸에 붙인다. tone은 'light'(밝은 판) 또는 'dark'(테두리) */
 function addArmorBox(slot, parent, { size, tone, at }) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), armorPieces[slot][tone]); // 상자

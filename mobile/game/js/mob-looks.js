@@ -52,13 +52,21 @@ export function buildZombie() {
   const { group, materials, light, material, box, pivot } = createBuilder();     // 상자 만들기 도구
   const skin = material(0x7d9a6a);                                        // 피부
   const pants = material(0x3b3f4a);                                       // 바지
-  const legs = [-0.13, 0.13].map((x) => { const leg = pivot(group, x, 0.7, 0); box(leg, [0.22, 0.7, 0.22], pants, 0, -0.35, 0); return leg; }); // 다리 둘
+  const legs = [-0.13, 0.13].map((x) => {                               // 다리 둘
+    const leg = pivot(group, x, 0.7, 0);                                // 엉덩이 관절
+    box(leg, [0.22, 0.7, 0.22], pants, 0, -0.35, 0);                    // 바지
+    return leg;                                                         // 만든 다리를 돌려줌
+  });
   box(group, [0.5, 0.7, 0.28], 0x6b4f3a, 0, 1.05, 0);                     // 몸통 (웃옷)
   const head = pivot(group, 0, 1.4, 0);                                   // 목 관절 (머리가 따로 돌아 플레이어를 봄)
   box(head, [0.5, 0.5, 0.5], skin, 0, 0.25, 0);                           // 머리 목 관절에 붙임
   const eye = material(0xffd23a, true);                                   // 빛나는 노란 눈
   [-0.11, 0.11].forEach((x) => box(head, [0.1, 0.07, 0.02], eye, x, 0.3, 0.26)); // 눈 둘 머리와 같이 움직임
-  const arms = [-0.36, 0.36].map((x) => { const arm = pivot(group, x, 1.35, 0); box(arm, [0.22, 0.7, 0.22], skin, 0, -0.35, 0); return arm; }); // 팔 둘
+  const arms = [-0.36, 0.36].map((x) => {                               // 팔 둘
+    const arm = pivot(group, x, 1.35, 0);                               // 어깨 관절
+    box(arm, [0.22, 0.7, 0.22], skin, 0, -0.35, 0);                     // 팔 살색
+    return arm;                                                         // 만든 팔을 돌려줌
+  });
   return { group, materials, light, legs, arms, head };                          // 결과를 돌려줍니다. 머리도
 }
 
@@ -68,7 +76,11 @@ export function buildBoomcap() {
   const stem = material(0xeadfc6);                              // 기둥 색
   const cap = material(0xc0392b);                               // 갓 색
   const dots = material(0xfff4dc);                              // 점 색
-  const legs = [-0.14, 0.14].map((x) => { const leg = pivot(group, x, 0.2, 0); box(leg, [0.2, 0.2, 0.26], 0x8a6a4c, 0, -0.1, 0.02); return leg; }); // 짧은 발
+  const legs = [-0.14, 0.14].map((x) => {                               // 짧은 발
+    const leg = pivot(group, x, 0.2, 0);                                // 낮은 관절
+    box(leg, [0.2, 0.2, 0.26], 0x8a6a4c, 0, -0.1, 0.02);                // 발
+    return leg;                                                         // 만든 다리를 돌려줌
+  });
   box(group, [0.44, 0.6, 0.44], stem, 0, 0.5, 0);               // 기둥 몸
   const head = pivot(group, 0, 0.78, 0);                        // 갓이 붙는 자리 (까딱거림)
   box(head, [0.86, 0.24, 0.86], cap, 0, 0.12, 0);               // 넓은 갓
@@ -86,7 +98,11 @@ export function buildBoomcap() {
 export function buildSkeleton() {
   const { group, materials, light, material, box, pivot } = createBuilder();     // 상자 만들기 도구
   const bone = material(0xd8d6cc);                                        // 뼈색
-  const legs = [-0.1, 0.1].map((x) => { const leg = pivot(group, x, 0.7, 0); box(leg, [0.12, 0.7, 0.12], bone, 0, -0.35, 0); return leg; }); // 가는 다리
+  const legs = [-0.1, 0.1].map((x) => {                                 // 가는 다리
+    const leg = pivot(group, x, 0.7, 0);                                // 엉덩이 관절
+    box(leg, [0.12, 0.7, 0.12], bone, 0, -0.35, 0);                     // 가는 뼈
+    return leg;                                                         // 만든 다리를 돌려줌
+  });
   box(group, [0.42, 0.7, 0.2], bone, 0, 1.05, 0);                         // 갈비뼈 몸통
   box(group, [0.46, 0.36, 0.24], 0x2c3550, 0, 1.25, -0.01);               // 남색 망토 (어깨)
   const head = pivot(group, 0, 1.42, 0);                                  // 목 관절
@@ -95,7 +111,11 @@ export function buildSkeleton() {
   const eye = material(0x7fd4ff, true);                                   // 푸른 눈빛
   [-0.1, 0.1].forEach((x) => box(head, [0.1, 0.08, 0.02], eye, x, 0.26, 0.24)); // 눈 둘
   box(head, [0.2, 0.05, 0.02], 0x3a3a3a, 0, 0.11, 0.24);                  // 이 (어두운 줄)
-  const arms = [-0.29, 0.29].map((x) => { const arm = pivot(group, x, 1.35, 0); box(arm, [0.12, 0.7, 0.12], bone, 0, -0.35, 0); return arm; }); // 가는 팔
+  const arms = [-0.29, 0.29].map((x) => {                               // 가는 팔
+    const arm = pivot(group, x, 1.35, 0);                               // 어깨 관절
+    box(arm, [0.12, 0.7, 0.12], bone, 0, -0.35, 0);                     // 가는 뼈
+    return arm;                                                         // 만든 팔을 돌려줌
+  });
   const bowMaterial = toolMaterial.clone();                              // 손에 든 도구 재질을 베껴
   useEntityLight(bowMaterial, light);                                    // 해골이 선 자리의 빛을 받게 하고
   materials.push(bowMaterial);                                           // 없앨 때 같이 정리되게 넣습니다.
@@ -151,8 +171,15 @@ export function buildGoblin() {
   box(head, [0.54, 0.16, 0.52], stripe, 0, 0.48, -0.02);        // 더벅머리
   box(head, [0.12, 0.24, 0.12], 0xf2e6c4, 0, 0.64, 0.12);       // 이마의 뿔
   const eye = material(0xfff2a0, true);                         // 빛나는 눈
-  [-0.12, 0.12].forEach((x) => { box(head, [0.1, 0.08, 0.02], eye, x, 0.28, 0.25); box(head, [0.06, 0.1, 0.04], 0xf2e6c4, x * 0.9, 0.06, 0.25); }); // 눈과 아래 엄니
-  const arms = [-0.39, 0.39].map((x) => { const arm = pivot(group, x, 1.34, 0); box(arm, [0.21, 0.68, 0.22], skin, 0, -0.32, 0); return arm; }); // 팔 둘
+  [-0.12, 0.12].forEach((x) => {                                        // 눈과 아래 엄니
+    box(head, [0.1, 0.08, 0.02], eye, x, 0.28, 0.25);                   // 눈
+    box(head, [0.06, 0.1, 0.04], 0xf2e6c4, x * 0.9, 0.06, 0.25);        // 엄니
+  });
+  const arms = [-0.39, 0.39].map((x) => {                               // 팔 둘
+    const arm = pivot(group, x, 1.34, 0);                               // 어깨 관절
+    box(arm, [0.21, 0.68, 0.22], skin, 0, -0.32, 0);                    // 팔 살색
+    return arm;                                                         // 만든 팔을 돌려줌
+  });
   const club = pivot(arms[1], 0, -0.62, 0.1);                   // 오른손의 방망이
   club.rotation.x = Math.PI / 2;                                // 앞으로 듦
   box(club, [0.1, 0.4, 0.1], 0x7a5230, 0, 0.1, 0);              // 손잡이
@@ -201,7 +228,11 @@ export function buildWanderer() {
   const { group, materials, light, material, box, pivot } = createBuilder(); // 상자 만들기 도구
   const cloak = material(0x2a2440);                             // 망토
   const dark = material(0x171226);                              // 안쪽 그늘
-  const legs = [-0.12, 0.12].map((x) => { const leg = pivot(group, x, 1.15, 0); box(leg, [0.18, 1.15, 0.18], dark, 0, -0.57, 0); return leg; }); // 긴 다리
+  const legs = [-0.12, 0.12].map((x) => {                               // 긴 다리
+    const leg = pivot(group, x, 1.15, 0);                               // 높은 관절
+    box(leg, [0.18, 1.15, 0.18], dark, 0, -0.57, 0);                    // 길고 검은 다리
+    return leg;                                                         // 만든 다리를 돌려줌
+  });
   box(group, [0.5, 0.95, 0.32], cloak, 0, 1.6, 0);              // 몸통
   box(group, [0.6, 0.5, 0.4], cloak, 0, 1.02, 0);               // 퍼진 옷자락
   box(group, [0.08, 0.5, 0.02], 0x6a5a9a, 0, 1.6, 0.17);        // 가슴의 보랏빛 줄
@@ -210,7 +241,12 @@ export function buildWanderer() {
   box(head, [0.38, 0.38, 0.04], dark, 0, 0.26, 0.24);           // 얼굴 그늘
   box(head, [0.3, 0.2, 0.3], cloak, 0, 0.62, -0.1);             // 뾰족한 두건 끝
   box(head, [0.16, 0.1, 0.03], material(0x5af0d0, true), 0, 0.3, 0.265); // 외눈
-  const arms = [-0.34, 0.34].map((x) => { const arm = pivot(group, x, 2, 0); box(arm, [0.17, 1.1, 0.18], cloak, 0, -0.52, 0); box(arm, [0.12, 0.16, 0.12], dark, 0, -1.12, 0); return arm; }); // 긴 팔
+  const arms = [-0.34, 0.34].map((x) => {                               // 긴 팔
+    const arm = pivot(group, x, 2, 0);                                  // 높은 어깨 관절
+    box(arm, [0.17, 1.1, 0.18], cloak, 0, -0.52, 0);                    // 망토 소매
+    box(arm, [0.12, 0.16, 0.12], dark, 0, -1.12, 0);                    // 검은 손
+    return arm;                                                         // 만든 팔을 돌려줌
+  });
   return { group, materials, light, legs, arms, head };         // 결과
 }
 
@@ -271,13 +307,21 @@ export function buildCow() {
 /** 닭: 작은 흰 몸, 주황 부리, 빨간 볏, 날개 */
 export function buildChicken() {
   const { group, materials, light, box, pivot } = createBuilder();               // 상자 만들기 도구
-  const legs = [-0.08, 0.08].map((x) => { const leg = pivot(group, x, 0.28, 0); box(leg, [0.05, 0.28, 0.05], 0xe8b030, 0, -0.14, 0); return leg; }); // 가는 노란 다리
+  const legs = [-0.08, 0.08].map((x) => {                               // 가는 노란 다리
+    const leg = pivot(group, x, 0.28, 0);                               // 낮은 관절
+    box(leg, [0.05, 0.28, 0.05], 0xe8b030, 0, -0.14, 0);                // 노란 다리
+    return leg;                                                         // 만든 다리를 돌려줌
+  });
   box(group, [0.34, 0.3, 0.44], 0xf4f4f0, 0, 0.43, 0);                    // 몸통
   const head = pivot(group, 0, 0.6, 0.15);                                // 목 관절
   box(head, [0.22, 0.3, 0.2], 0xf4f4f0, 0, 0.06, 0.05);                   // 머리 목 관절에 붙임
   box(head, [0.12, 0.07, 0.1], 0xf09a20, 0, 0.06, 0.19);                  // 부리
   box(head, [0.06, 0.1, 0.05], 0xd02a2a, 0, -0.02, 0.16);                 // 턱 아래 빨간 살
   box(head, [0.05, 0.08, 0.12], 0xd02a2a, 0, 0.24, 0.05);                 // 볏
-  const arms = [-1, 1].map((side) => { const wing = pivot(group, side * 0.18, 0.55, 0); box(wing, [0.05, 0.24, 0.34], 0xe6e6e0, 0, -0.1, 0); return wing; }); // 날개 둘 (팔 자리)
+  const arms = [-1, 1].map((side) => {                                  // 날개 둘 (팔 자리)
+    const wing = pivot(group, side * 0.18, 0.55, 0);                    // 어깨 관절
+    box(wing, [0.05, 0.24, 0.34], 0xe6e6e0, 0, -0.1, 0);                // 날개 깃
+    return wing;                                                        // 만든 날개를 돌려줌
+  });
   return { group, materials, light, legs, arms, head, pecks: true };             // 결과를 돌려줍니다. 머리도, 가끔 땅을 쪼음
 }

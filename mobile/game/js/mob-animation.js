@@ -138,9 +138,18 @@ export function animateMob(mob, { isMoving, distance, moved }, dt) {
   mob.walkTime += isMoving ? dt : 0;                                      // 걷는 동안만 시간이 흐름
   const swing = Math.sin(mob.walkPhase) * 0.6 * mob.walkAmount;          // 흔드는 각도 걸음 세기를 곱해 부드럽게
   animateHead(mob, distance, dt);                                         // 머리 (플레이어 바라보기·풀 뜯기)
-  if (mob.rings) { animateRings(mob, dt); return; }                       // 불씨 정령
-  if (mob.kind === 'mantaling') { flapMantaling(mob); return; }           // 꼬마 가오리
-  if (mob.type.hops) { squashBlob(mob, dt); return; }                     // 용암 방울
+  if (mob.rings) {                                                      // 불씨 정령
+    animateRings(mob, dt);                                              // 고리를 돌림
+    return;                                                             // 여기서 끝
+  }
+  if (mob.kind === 'mantaling') {                                       // 꼬마 가오리
+    flapMantaling(mob);                                                 // 날개를 퍼덕임
+    return;                                                             // 여기서 끝
+  }
+  if (mob.type.hops) {                                                  // 용암 방울
+    squashBlob(mob, dt);                                                // 몸을 늘였다 줄임
+    return;                                                             // 여기서 끝
+  }
   swingLegs(mob, swing);                                                  // 다리
   const breathe = Math.sin(mob.idleTime * 1.8) * 0.04;                    // 서 있을 때 팔이 살짝 흔들리는 숨쉬기
   ARM_MOTIONS[mob.kind]?.(mob, { swing, breathe, dt, distance });         // 팔을 쓰는 종류면 팔 동작

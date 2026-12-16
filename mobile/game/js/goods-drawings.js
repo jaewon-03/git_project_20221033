@@ -13,7 +13,9 @@ export function drawGem() {
     const half = y <= 6 ? y - 1 : 12 - y + 1;                                   // 위는 넓어지고 아래는 뾰족하게
     for (let x = 8 - half; x <= 7 + half; x++) dot(x, y, y <= 6 ? '#9cf6ec' : '#3cc4b8'); // 윗면은 밝고 아래는 진하게
   }
-  dot(6, 4, '#ffffff'); dot(7, 4, '#ffffff'); dot(5, 5, '#e8fffc');             // 반짝이는 점
+  dot(6, 4, '#ffffff');                                                 // 반짝이는 점
+  dot(7, 4, '#ffffff');                                                 // 흰 점 하나 더
+  dot(5, 5, '#e8fffc');                                                 // 조금 흐린 점
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
@@ -21,7 +23,8 @@ export function drawGem() {
 export function drawSeeds() {
   const { grid, dot } = createSprite();                                         // 빈 16×16 그림판
   [[5, 6], [9, 5], [7, 8], [11, 9], [4, 10], [8, 11], [10, 12], [6, 13]].forEach(([x, y]) => { // 알갱이 자리
-    dot(x, y, '#d6c25a'); dot(x + 1, y, '#a8902e');                             // 밝은 쪽과 그림자
+    dot(x, y, '#d6c25a');                                               // 밝은 쪽과 그림자
+    dot(x + 1, y, '#a8902e');                                           // 어두운 쪽
   });
   return grid;                                                                  // 결과를 돌려줍니다.
 }
@@ -40,14 +43,18 @@ export function drawWheat() {
 /** 빵: 갈색 덩어리와 칼집 */
 export function drawBread() {
   const { grid, dot } = drawLump([8, 9], [6.5, 4], ['#c88a40', '#8e5a22', '#ecc27a']); // 빵 몸통
-  [5, 8, 11].forEach((x) => { dot(x, 7, '#f0d49a'); dot(x + 1, 8, '#f0d49a'); }); // 칼집 자국
+  [5, 8, 11].forEach((x) => {                                           // 칼집 자국
+    dot(x, 7, '#f0d49a');                                               // 밝은 자국
+    dot(x + 1, 8, '#f0d49a');                                           // 비스듬히 이어짐
+  });
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
 /** 가죽: 넓적한 갈색 조각 */
 export function drawLeather() {
   const { grid, dot } = drawLump([8, 8], [6, 5], ['#a8683a', '#6e3f1e', '#c88a5a']);  // 가죽 조각
-  dot(4, 4, null); dot(12, 12, null);                                           // 귀퉁이를 조금 파서 가죽 모양
+  dot(4, 4, null);                                                      // 귀퉁이를 조금 파서 가죽 모양
+  dot(12, 12, null);                                                    // 오른쪽 귀퉁이도
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
@@ -65,8 +72,9 @@ export function drawGateIcon() {
   const { grid, line } = createSprite();                        // 그림 도구
   [2, 3, 12, 13].forEach((x) => line(x, 3, x, 13, x % 2 ? '#8a6436' : '#b08652')); // 기둥 두 개
   [5, 6, 10, 11].forEach((y) => line(4, y, 11, y, y % 2 ? '#b08652' : '#8a6436')); // 가로대 두 줄
-  line(7, 7, 7, 9, '#b08652'); line(8, 7, 8, 9, '#8a6436');      // 가운데 이음
-  return grid;                                                  //
+  line(7, 7, 7, 9, '#b08652');                                          // 가운데 이음
+  line(8, 7, 8, 9, '#8a6436');                                          // 이음새 그림자
+  return grid;                                                  // 완성된 그림
 }
 
 /** 불꽃 가루: 주황·노랑 알갱이 더미 */
@@ -76,13 +84,14 @@ export function drawPowder() {
     for (let x = 8 - (y - 7); x <= 7 + (y - 7); x++) dot(x, y, ['#e2622a', '#ffb13a', '#8a3a1c'][(x * 7 + y * 5) % 3]); // 세 가지 색 섞기
   }
   [[5, 4], [10, 5], [8, 2]].forEach(([x, y]) => dot(x, y, '#ffd86a')); // 튀는 불티
-  return grid;                                                  //
+  return grid;                                                  // 완성된 그림
 }
 
 /** 사다리 아이콘: 양쪽 기둥과 가로대 */
 export function drawLadderIcon() {
   const { grid, line } = createSprite();                                        // 빈 16×16 그림판
-  line(4, 1, 4, 14, '#8a5e30'); line(11, 1, 11, 14, '#8a5e30');                 // 양쪽 기둥
+  line(4, 1, 4, 14, '#8a5e30');                                         // 양쪽 기둥
+  line(11, 1, 11, 14, '#8a5e30');                                       // 오른쪽 기둥
   [3, 6, 9, 12].forEach((y) => line(5, y, 10, y, '#b07a44'));                   // 가로대
   return grid;                                                                  // 결과를 돌려줍니다.
 }
@@ -157,8 +166,11 @@ export function drawMeat(main, shade, fat) {
 /** 사과: 빨간 공·꼭지·잎 */
 export function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a') {
   const { grid, dot } = drawLump([8, 9.5], [5.5, 5], [main, shade, light]); // 빨간 몸
-  dot(8, 3, COLORS.woodDark); dot(8, 4, COLORS.woodDark);                       // 꼭지
-  dot(9, 3, '#4c9a2a'); dot(10, 3, '#4c9a2a'); dot(10, 2, '#4c9a2a');           // 잎
+  dot(8, 3, COLORS.woodDark);                                           // 꼭지
+  dot(8, 4, COLORS.woodDark);                                           // 꼭지 아래쪽
+  dot(9, 3, '#4c9a2a');                                                 // 잎
+  dot(10, 3, '#4c9a2a');                                                // 잎 오른쪽
+  dot(10, 2, '#4c9a2a');                                                // 잎 끝
   return grid;                                                                  // 결과를 돌려줍니다.
 }
 
@@ -166,29 +178,46 @@ export function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a'
 /** 소환 알: 바탕색 알에 점무늬 */
 export function drawEgg([main, dots]) {
   const { grid, dot } = drawLump([8, 9], [4.6, 6], [main, main, '#ffffff']); // 알 모양
-  [[6, 8], [9, 6], [10, 10], [7, 12], [5, 10], [9, 13]].forEach(([x, y]) => { dot(x, y, dots); dot(x + 1, y, dots); }); // 점무늬
+  [[6, 8], [9, 6], [10, 10], [7, 12], [5, 10], [9, 13]].forEach(([x, y]) => { // 점무늬
+    dot(x, y, dots);                                                    // 무늬 왼쪽
+    dot(x + 1, y, dots);                                                // 무늬 오른쪽
+  });
   return grid;                                                  // 완성
 }
 
 /** 작은 가루 더미 (색 3가지) */
 export function drawDust(a, b, c) {
   const { grid, dot } = createSprite();                         // 빈 그림
-  [[7, 7], [5, 9], [8, 9], [10, 8], [4, 11], [6, 11], [9, 11], [11, 11], [7, 12], [5, 12], [10, 12], [8, 10], [6, 10]].forEach(([x, y], i) => { dot(x, y, [a, b, c][i % 3]); dot(x + 1, y, [b, c, a][i % 3]); }); // 흩어진 알갱이
+  [[7, 7], [5, 9], [8, 9], [10, 8], [4, 11], [6, 11], [9, 11], [11, 11], [7, 12], [5, 12], [10, 12], [8, 10], [6, 10]].forEach(([x, y], i) => { // 흩어진 알갱이
+    dot(x, y, [a, b, c][i % 3]);                                        // 알갱이 왼쪽
+    dot(x + 1, y, [b, c, a][i % 3]);                                    // 알갱이 오른쪽 (다른 색)
+  });
   return grid;                                                  // 완성
 }
 
 /** 깎은 보석 (에메랄드·석영): 육각 모양 */
 export function drawCutGem(light, main, dark) {
   const { grid, line, dot } = createSprite();                   // 빈 그림
-  for (let y = 2; y <= 13; y++) { const half = Math.min(4, y - 1, 14 - y); line(8 - half, y, 7 + half, y, main); line(7 + half, y, 7 + half, y, dark); line(8 - half, y, 8 - half, y, light); } // 가운데가 넓은 육각형
-  line(6, 5, 6, 9, light); dot(7, 4, '#ffffff');                // 반짝임
+  for (let y = 2; y <= 13; y++) {                                       // 가운데가 넓은 육각형
+    const half = Math.min(4, y - 1, 14 - y);                            // 이 줄의 반너비
+    line(8 - half, y, 7 + half, y, main);                               // 몸 색으로 채우고
+    line(7 + half, y, 7 + half, y, dark);                               // 오른쪽은 어둡게
+    line(8 - half, y, 8 - half, y, light);                              // 왼쪽은 밝게
+  }
+  line(6, 5, 6, 9, light);                                              // 반짝임
+  dot(7, 4, '#ffffff');                                                 // 흰 점 하나 더
   return grid;                                                  // 완성
 }
 
 /** 둥근 구슬·눈 (눈이면 세로 눈동자) */
 export function drawOrb(colors, pupil = null) {
   const { grid } = drawLump([8, 8], [5.2, 5.2], colors); // 동그라미
-  if (pupil) for (let y = 5; y <= 10; y++) { grid[y][8] = pupil; if (y > 5 && y < 10) grid[y][7] = pupil; } // 세로로 긴 눈동자
+  if (pupil) {                                                          // 세로로 긴 눈동자
+    for (let y = 5; y <= 10; y++) {                                     // 위에서 아래로
+      grid[y][8] = pupil;                                               // 눈동자 한 줄
+      if (y > 5 && y < 10) grid[y][7] = pupil;                          // 가운데는 두 칸 너비로
+    }
+  }
   return grid;                                           // 완성
 }
 
@@ -204,15 +233,19 @@ export function drawFish(main, shade, fin) {
 /** 병 (물약이면 안에 색 있는 물이 참) */
 export function drawBottle(liquid = null) {
   const { grid, dot, line } = createSprite();                    // 빈 그림
-  line(6, 1, 9, 1, '#a8743e'); line(6, 2, 9, 2, '#8a5a2e');      // 마개
-  line(6, 3, 6, 5, '#b8d4e0'); line(9, 3, 9, 5, '#8fb0c0');      // 목
+  line(6, 1, 9, 1, '#a8743e');                                          // 마개
+  line(6, 2, 9, 2, '#8a5a2e');                                          // 마개 아래쪽 그림자
+  line(6, 3, 6, 5, '#b8d4e0');                                          // 목
+  line(9, 3, 9, 5, '#8fb0c0');                                          // 목 오른쪽 (어둡게)
   for (let y = 6; y <= 14; y++) {                                // 몸통
     const half = y === 6 || y === 14 ? 3 : 4;                    // 모서리는 좁게
     if (liquid && y > 7) line(8 - half, y, 7 + half, y, liquid); // 물약
-    dot(8 - half, y, '#b8d4e0'); dot(7 + half, y, '#8fb0c0');    // 유리 벽
+    dot(8 - half, y, '#b8d4e0');                                        // 유리 벽
+    dot(7 + half, y, '#8fb0c0');                                        // 오른쪽 벽 (어둡게)
   }
   line(5, 14, 10, 14, '#8fb0c0');                                // 바닥
-  dot(6, 8, '#ffffff'); dot(6, 9, '#ffffff');                    // 반짝임
+  dot(6, 8, '#ffffff');                                                 // 반짝임
+  dot(6, 9, '#ffffff');                                                 // 흰 점 하나 더
   return grid;                                                   // 완성
 }
 
@@ -222,7 +255,9 @@ export function drawStar() {
   const HALVES = [0, 0, 1, 1, 6, 5, 4, 3, 3, 4, 4, 2];           // 줄마다 별의 반 폭
   HALVES.forEach((half, i) => line(8 - half, i + 2, 8 + half, i + 2, i < 6 ? '#ffe27a' : '#f0b83a')); // 위는 밝게
   line(6, 13, 10, 13, null);                                     // 아래 가운데를 비워 다리 두 개로
-  dot(7, 6, '#fffbe0'); dot(8, 6, '#fffbe0'); dot(7, 7, '#fffbe0'); // 반짝임
+  dot(7, 6, '#fffbe0');                                                 // 반짝임
+  dot(8, 6, '#fffbe0');                                                 // 오른쪽으로 하나 더
+  dot(7, 7, '#fffbe0');                                                 // 아래로 하나 더
   return grid;                                                   // 완성
 }
 
@@ -230,8 +265,10 @@ export function drawStar() {
 export function drawMap() {
   const { grid, dot, line } = createSprite();                    // 빈 그림
   for (let y = 2; y <= 13; y++) line(2, y, 13, y, y % 5 === 0 ? '#d8c08a' : '#ecd9a4'); // 종이
-  line(2, 13, 13, 13, '#b89a5e'); line(13, 2, 13, 13, '#b89a5e'); // 종이 그림자
+  line(2, 13, 13, 13, '#b89a5e');                                       // 종이 그림자
+  line(13, 2, 13, 13, '#b89a5e');                                       // 오른쪽 그림자
   [[4, 11], [5, 10], [6, 9], [8, 8], [9, 6]].forEach(([x, y]) => dot(x, y, '#8a5a2e')); // 점선 길
-  line(10, 3, 12, 5, '#d0302a'); line(12, 3, 10, 5, '#d0302a');  // 보물 X
+  line(10, 3, 12, 5, '#d0302a');                                        // 보물 X
+  line(12, 3, 10, 5, '#d0302a');                                        // 반대쪽 획
   return grid;                                                   // 완성
 }

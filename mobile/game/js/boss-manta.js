@@ -76,7 +76,10 @@ export function moveManta(boss, dt) {
     flyTo(boss, goal, { speed: 13, agility: 1.7, dt });                             // 날기
     faceFlight(boss, dt);                                       // 가는 쪽 보기
     boss.rainTimer -= dt;                                       // 다음 별비까지
-    if (boss.rainTimer <= 0 && !state.isGameOver) { boss.rainTimer = 4.2; rainStars(); } // 별비
+    if (boss.rainTimer <= 0 && !state.isGameOver) {             // 별비
+      boss.rainTimer = 4.2;                                     // 다음 별비까지 시간
+      rainStars();                                              // 별을 떨어뜨림
+    }
     if (boss.phaseTime > 9) startAim(boss, getRules().dashes); // 돌진 준비
   } else if (boss.phase === 'aim') aimDash(boss, dt);           // 겨누는 중
   else if (boss.phase === 'dash') dash(boss, dt);               // 돌진
@@ -86,7 +89,8 @@ export function moveManta(boss, dt) {
 /** 둘레 다섯 곳에 별비를 예고한다 (한 곳은 사람 발밑) */
 function rainStars() {
   for (let i = 0; i < 5; i++) {                                 // 다섯 개
-    const angle = Math.random() * Math.PI * 2; const distance = i === 0 ? 0 : 2 + Math.random() * 4.5; // 첫째는 발밑
+    const angle = Math.random() * Math.PI * 2;                  // 첫째는 발밑
+    const distance = i === 0 ? 0 : 2 + Math.random() * 4.5;     // 나머지는 둘레에 흩어짐
     spawnStarMark(state.position.x + Math.cos(angle) * distance, state.position.z + Math.sin(angle) * distance, state.position.y, CONFIG.STAR_RAIN_DELAY + i * 0.16); // 차례로
   }
   playEffect('starCharge');                                     // 반짝이는 소리
@@ -94,7 +98,10 @@ function rainStars() {
 
 /** 돌진을 겨누기 시작한다 */
 function startAim(boss, dashes) {
-  if (dashes) { boss.dashCount = dashes; boss.dashPlan = dashes; } // 몇 번 할지 (처음 횟수도 기억)
+  if (dashes) {                                                 // 몇 번 할지 (처음 횟수도 기억)
+    boss.dashCount = dashes;                                    // 남은 돌진 횟수
+    boss.dashPlan = dashes;                                     // 처음 정한 횟수
+  }
   setPhase(boss, 'aim');                                        // 겨눔
   const side = boss.position.clone().sub(state.position).setY(0); // 지금 있는 쪽
   if (side.lengthSq() < 1) side.set(Math.random() - 0.5, 0, Math.random() - 0.5); // 바로 위면 아무 쪽
@@ -136,8 +143,14 @@ function dash(boss, dt) {
   }
   if (boss.phaseTime < 26 / CONFIG.MANTA_DASH_SPEED) return;    // 아직 달리는 중
   boss.dashCount -= 1;                                          // 한 번 끝
-  if (boss.dashCount > 0) { startAim(boss); return; }           // 또 겨눔
-  if (countOrbs(boss) > 0) { setPhase(boss, 'circle'); return; } // 구슬이 있으면 안 지침
+  if (boss.dashCount > 0) {                                     // 또 겨눔
+    startAim(boss);                                             // 다시 겨눔
+    return;                                                     // 여기서 끝
+  }
+  if (countOrbs(boss) > 0) {                                    // 구슬이 있으면 안 지침
+    setPhase(boss, 'circle');                                   // 다시 하늘을 돎
+    return;                                                     // 여기서 끝
+  }
   setPhase(boss, 'stun');                                       // 지쳐 떨어짐
   boss.stunSpot = findStunSpot(boss);                           // 떨어질 자리
   playEffect('bossHurt');                                       // 끙
@@ -148,7 +161,8 @@ function dash(boss, dt) {
 function findStunSpot(boss) {
   const side = boss.position.clone().sub(state.position).setY(0).normalize(); // 지금 있는 쪽
   for (const distance of [5, 4, 3, -4]) {                       // 조금 떨어진 곳부터
-    const x = state.position.x + side.x * distance; const z = state.position.z + side.z * distance; // 후보
+    const x = state.position.x + side.x * distance;             // 후보
+    const z = state.position.z + side.z * distance;             // 앞뒤 후보
     const y = findGround(x, z, state.position.y);               // 땅
     if (y !== null) return new THREE.Vector3(x, y, z);          // 찾음
   }
@@ -175,6 +189,9 @@ function callMantalings(boss) {
   const limit = [0.6, 0.3][boss.calls];                         // 다음에 부를 때
   if (limit === undefined || boss.health > boss.type.health * limit) return; // 아직
   boss.calls += 1;                                              // 부름
-  [-1, 1].forEach((side) => { const baby = spawnMob('mantaling', boss.position.x + side * 2, boss.position.y + 1, boss.position.z); baby.isAngry = true; }); // 양옆에
+  [-1, 1].forEach((side) => {                                   // 양옆에
+    const baby = spawnMob('mantaling', boss.position.x + side * 2, boss.position.y + 1, boss.position.z); // 꼬마 가오리를 부름
+    baby.isAngry = true;                                        // 태어나자마자 덤빔
+  });
   showMessage('🌊 가오리가 꼬마 가오리를 불렀어요!');             // 안내
 }

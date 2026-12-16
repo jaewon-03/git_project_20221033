@@ -42,7 +42,10 @@ function addHazard(kind, meshes, { life, ...extra }) {
 
 /** 하나를 없앤다. */
 function removeHazard(index) {
-  hazards[index].meshes.forEach((mesh) => { scene.remove(mesh); mesh.material.dispose(); }); // 그림과 재질
+  hazards[index].meshes.forEach((mesh) => {                        // 그림과 재질
+    scene.remove(mesh);                                            // 화면에서 치움
+    mesh.material.dispose();                                       // 재질 메모리를 풂
+  });
   hazards.splice(index, 1);                                        // 목록에서
 }
 
@@ -67,8 +70,11 @@ export function spawnStarMark(x, z, nearY, delay = CONFIG.STAR_RAIN_DELAY) {
   const ring = new THREE.Mesh(ringGeometry, glowMaterial(0xff5a7a, 0.9)); // 빨간 테두리
   const disc = new THREE.Mesh(discGeometry, glowMaterial(0xff5a7a, 0.25)); // 차오르는 원
   const star = new THREE.Mesh(starGeometry, glowMaterial(0xffe27a, 1)); // 떨어질 별
-  ring.position.set(x, y + 0.06, z); disc.position.set(x, y + 0.05, z); star.position.set(x, y + 22, z); // 자리
-  ring.scale.setScalar(1.6); disc.scale.setScalar(0.1);            // 크기
+  ring.position.set(x, y + 0.06, z);                               // 자리
+  disc.position.set(x, y + 0.05, z);                               // 안쪽 원도 바닥에
+  star.position.set(x, y + 22, z);                                 // 별은 높은 하늘에
+  ring.scale.setScalar(1.6);                                       // 크기
+  disc.scale.setScalar(0.1);                                       // 안쪽 원은 작게 시작
   addHazard('mark', [ring, disc, star], { life: delay, radius: 1.6, y }); // 별이 닿을 때까지
 }
 
@@ -88,7 +94,8 @@ export function blowGust(center, reach, reason) {
   ring.position.set(center.x, center.y + 0.3, center.z);           // 보스 발밑
   addHazard('ring', [ring], { life: 0.6, reach });                       // 퍼지다 사라짐
   playEffect('gust');                                              // 후우웅
-  const dx = state.position.x - center.x; const dz = state.position.z - center.z; // 사람 쪽
+  const dx = state.position.x - center.x;                          // 사람 쪽
+  const dz = state.position.z - center.z;                          // 앞뒤 차이
   const distance = Math.hypot(dx, dz) || 1;                        // 거리
   if (distance > reach || Math.abs(state.position.y - center.y) > 5 || state.isCreative) return; // 안 닿음
   damagePlayer(6, null, reason);                                   // 조금 다치고
@@ -122,7 +129,10 @@ export function updateHazards(dt) {
       mesh.material.opacity = 0.42 + Math.sin(hazard.age * 8) * 0.12; // 일렁임
       if (Math.random() < dt * 3) spawnColorParticles(mesh.position.x - 0.5 + (Math.random() - 0.5) * 2, mesh.position.y - 0.2, mesh.position.z - 0.5 + (Math.random() - 0.5) * 2, 0xc8a0ff, 1); // 불티
       hazard.tick -= dt;                                           // 다음에 다칠 때까지
-      if (hazard.tick <= 0 && progress < 0.9 && isPlayerInside(mesh, hazard.radius)) { hazard.tick = 0.5; damagePlayer(CONFIG.POOL_DAMAGE, null, '용의 별불 위에 서 있었어요'); } // 밟음
+      if (hazard.tick <= 0 && progress < 0.9 && isPlayerInside(mesh, hazard.radius)) { // 밟음
+        hazard.tick = 0.5;                                         // 0.5초마다 한 번씩만
+        damagePlayer(CONFIG.POOL_DAMAGE, null, '용의 별불 위에 서 있었어요'); // 불에 데임
+      }
     } else if (hazard.kind === 'mark') {                           // 별비
       disc.scale.setScalar(Math.max(0.05, progress) * hazard.radius);     // 원이 차오름
       mesh.material.opacity = 0.6 + Math.sin(hazard.age * 20) * 0.3; // 깜빡

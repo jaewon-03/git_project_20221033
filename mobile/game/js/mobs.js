@@ -75,8 +75,9 @@ function walkMob(mob, plan, dt) {
   moveBodyWithPhysics(mob, move, dt);                                     // 중력·충돌
   const moved = Math.hypot(mob.position.x - before.x, mob.position.z - before.z); // 실제 움직인 거리
   const isBlocked = move.lengthSq() > 0 && moved < move.length() * 0.5;   // 벽에 막혔는지
-  if (type.flies) { if (isBlocked) mob.velocityY = 2.2; }                 // 떠다니는 종류는 막히면 위로
-  else if (isBlocked && type.climbs) mob.velocityY = 3;                   // 거미는 벽을 타고 오름
+  if (type.flies) {                                                     // 떠다니는 종류는 막히면 위로
+    if (isBlocked) mob.velocityY = 2.2;                                 // 위로 떠오름
+  } else if (isBlocked && type.climbs) mob.velocityY = 3;               // 거미는 벽을 타고 오름
   else if (isBlocked && mob.isOnGround) mob.velocityY = CONFIG.JUMP_POWER; // 아니면 뛰어 넘음 (1칸 턱)
   if (mob.isInWater) mob.velocityY = Math.max(mob.velocityY, isBlocked ? CONFIG.JUMP_POWER * 0.9 : 1.5); // 물에서는 떠서 헤엄
   if (type.slowFall) mob.velocityY = Math.max(mob.velocityY, -2.5);       // 닭은 날개로 천천히 내려옴
@@ -164,15 +165,28 @@ function updateMobVoice(mob, dt) {
 
 /** 몹 하나를 한 프레임 움직인다. */
 function updateMob(mob, dt) {
-  if (mob.type.attack === 'orb') { updateOrb(mob, dt); return; }  // 보호 구슬은 boss.js가 움직임
-  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob, mob.light, dt); return; } // 보스는 boss.js가 움직임
+  if (mob.type.attack === 'orb') {                                      // 보호 구슬은 boss.js가 움직임
+    updateOrb(mob, dt);                                                 // 둘레를 돌게
+    return;                                                             // 여기서 끝
+  }
+  if (mob.type.attack === 'boss') {                                     // 보스는 boss.js가 움직임
+    updateBoss(mob, dt);                                                // 보스의 행동
+    updateBodyLight(mob, mob.light, dt);                                // 몸 밝기를 자리에 맞춤
+    return;                                                             // 여기서 끝
+  }
   const type = mob.type;                                                  // 종류
-  if (mob.dyingTime >= 0) { updateDying(mob, dt); return; }               // 쓰러지는 중이면 넘어지는 동작만
+  if (mob.dyingTime >= 0) {                                             // 쓰러지는 중이면 넘어지는 동작만
+    updateDying(mob, dt);                                               // 넘어지는 동작
+    return;                                                             // 여기서 끝
+  }
   const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z); // 플레이어 쪽 수평
   const distance = toPlayer.length();                                     // 수평 거리
   if (!keepMobNear(mob, distance)) return;                                // 멀거나 떨어졌으면 끝
   if (isBodyBlocked(mob.position, mob.width, mob.height)) mob.position.y = Math.floor(mob.position.y) + 1; // 몸 안에 블록이 생기면 위로 빼 줌
-  if (mob.calmIn > 0 && !state.isGameOver) { mob.calmIn -= dt; if (mob.calmIn <= 0) mob.isAngry = false; } // 시간이 지나면 화가 풀림
+  if (mob.calmIn > 0 && !state.isGameOver) {                            // 시간이 지나면 화가 풀림
+    mob.calmIn -= dt;                                                   // 화가 풀릴 시간을 줄임
+    if (mob.calmIn <= 0) mob.isAngry = false;                           // 다 되면 화를 풂
+  }
   updateHabits(mob, distance, dt);                                        // 종류마다 특별한 행동
   const plan = decideMove(mob, toPlayer, dt);                   // 어디로 갈지
   if (type.attack === 'explode' && updateFuse(mob, distance, dt)) return;       // 폭탄 버섯이 터졌으면 끝
@@ -204,7 +218,10 @@ function updateOrb(mob, dt) {
 export function updateMobs(dt) {
   if (!state.isPlaying) return;                                           // 멈춘 동안에는 몹도 멈춤
   spawnTimer -= dt;                                                       // 등장 간격
-  if (spawnTimer <= 0) { spawnTimer = CONFIG.MOB_SPAWN_SECONDS; trySpawn(); } // 때가 되면 하나씩
+  if (spawnTimer <= 0) {                                                // 때가 되면 하나씩
+    spawnTimer = CONFIG.MOB_SPAWN_SECONDS;                              // 다음에 만들 때까지 시간
+    trySpawn();                                                         // 몹 하나를 만들어 봄
+  }
   [...mobs].forEach((mob) => updateMob(mob, dt));                         // 복사본으로 돎 (도는 중에 지워져도 안전)
 }
 

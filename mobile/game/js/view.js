@@ -23,7 +23,7 @@ const eye = new THREE.Vector3();                        // 눈 위치 (계속 �
  * @param {THREE.Vector3} [target] - 결과를 담을 벡터 (없으면 새로 만듦)
  */
 export function getEyePosition(target = new THREE.Vector3()) {
-  return target.set(state.position.x, state.position.y + CONFIG.EYE_HEIGHT, state.position.z); //
+  return target.set(state.position.x, state.position.y + CONFIG.EYE_HEIGHT, state.position.z); // 눈높이 자리
 }
 
 /**
@@ -54,8 +54,8 @@ function findClearDistance(direction) {
   const MARGIN = 0.3;                                                 // 벽에서 이만큼 떨어뜨림
   for (let distance = STEP; distance <= CONFIG.THIRD_PERSON_DISTANCE; distance += STEP) { // 가까운 곳부터
     const x = Math.floor(eye.x + direction.x * distance);            // 확인할 칸
-    const y = Math.floor(eye.y + direction.y * distance);            //
-    const z = Math.floor(eye.z + direction.z * distance);            //
+    const y = Math.floor(eye.y + direction.y * distance);            // 높이 칸
+    const z = Math.floor(eye.z + direction.z * distance);            // 앞뒤 칸
     if (isSolid(getBlock(x, y, z))) return Math.max(0.2, distance - MARGIN); // 막혔으면 그 앞까지만
   }
   return CONFIG.THIRD_PERSON_DISTANCE;                                // 안 막혔으면 정한 거리

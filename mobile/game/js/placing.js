@@ -78,6 +78,54 @@ export function getPlaceCell(target) {
   return isReplaceable(getBlock(cell.x, cell.y, cell.z)) ? cell : null; // 비어 있어야 놓을 수 있음
 }
 
+/** 사다리: 옆면에만, 붙는 벽 방향으로 놓는다. 놓은 블록 번호를 돌려준다 (못 놓으면 null) */
+function placeLadder(target, cell) {
+  if (target.normal.y !== 0 || !isSolid(getBlock(target.x, target.y, target.z)) || getBlockShape(getBlock(target.x, target.y, target.z)) !== 'cube') { // 벽 옆면이 아니면 안 됨
+    showMessage('사다리는 블록 옆면에 붙여요');                           // 놓는 법을 알려 줌
+    return null;                                              // 못 놓음
+  }
+  const key = target.normal.x === 1 ? 'ladderW' : target.normal.x === -1 ? 'ladderE' : target.normal.z === 1 ? 'ladderN' : 'ladderS'; // 벽이 있는 쪽 (벽에서 나온 방향의 반대)
+  const placed = BLOCK_ID[key];                                     // 그 방향 사다리
+  if (!setBlock(cell.x, cell.y, cell.z, placed)) return null; // 놓음
+  return placed;                                                // 놓은 블록
+}
+
+/** 울타리 문: 내 앞을 가로막는 방향으로 놓는다. 놓은 블록 번호를 돌려준다 (못 놓으면 null) */
+function placeGate(cell) {
+  if (isInsidePlayer(cell.x, cell.y, cell.z)) return null;     // 몸이 있는 자리에는 못 놓음
+  const look = getLookDirection(rayDirection);                  // 보는 방향
+  const placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.gateClosedX : BLOCK_ID.gateClosedZ; // 내 앞을 가로막는 방향으로
+  if (!setBlock(cell.x, cell.y, cell.z, placed)) return null;  // 놓기
+  return placed;                                                // 놓은 블록
+}
+
+/** 문: 두 칸 높이로, 바라보는 방향에 맞게 놓는다. 놓은 블록 번호를 돌려준다 (못 놓으면 null) */
+function placeDoor(cell) {
+  const below = getBlock(cell.x, cell.y - 1, cell.z);         // 문 아래 블록
+  const upperFree = isReplaceable(getBlock(cell.x, cell.y + 1, cell.z)); // 위 칸도 비었는지
+  if (!isSolid(below) || getBlockHeight(below) < 1 || !upperFree) { // 자리 확인
+    showMessage('문은 땅 위 두 칸 빈 곳에 놓아요');                       // 놓을 자리를 알려 줌
+    return null;                                              // 못 놓음
+  }
+  if (isInsidePlayer(cell.x, cell.y, cell.z) || isInsidePlayer(cell.x, cell.y + 1, cell.z)) return null; // 내 몸과 겹치면 안 됨
+  const look = getLookDirection(rayDirection);                // 바라보는 방향
+  const placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 앞뒤를 보면 좌우로 막는 문, 옆을 보면 앞뒤로 막는 문
+  if (!setBlock(cell.x, cell.y, cell.z, placed)) return null; // 아래 칸
+  setBlock(cell.x, cell.y + 1, cell.z, placed);               // 위 칸
+  return placed;                                                // 놓은 블록
+}
+
+/** 씨앗 (밀 싹): 농지 위에만 심는다. 놓은 블록 번호를 돌려준다 (못 놓으면 null) */
+function placeSeed(kind, cell) {
+  const placed = BLOCK_ID[kind];                                    // 놓을 블록
+  if (!canSupport(placed, cell.x, cell.y, cell.z)) {          // 바닥 확인
+    showMessage('씨앗은 괭이로 간 농지에 심어요');                         // 심는 법을 알려 줌
+    return null;                                              // 못 놓음
+  }
+  if (!setBlock(cell.x, cell.y, cell.z, placed)) return null; // 심음
+  return placed;                                                // 놓은 블록
+}
+
 /**
  * 씨앗·문·사다리처럼 '물건'으로 들고 있다가 블록으로 놓는 것을 놓는다.
  * @param {string} kind - 'wheat0' 씨앗 / 'door' 문 / 'ladder' 사다리
@@ -88,30 +136,11 @@ export function placeItemBlock(kind) {
   const cell = getPlaceCell(target);                            // 놓을 칸
   if (!cell) return false;                                      // 자리가 없으면 끝
   let placed = null;                                            // 실제로 놓은 블록 번호
-  if (kind === 'ladder') {                                      // 사다리: 옆면에만, 붙는 벽 방향으로
-    if (target.normal.y !== 0 || !isSolid(getBlock(target.x, target.y, target.z)) || getBlockShape(getBlock(target.x, target.y, target.z)) !== 'cube') { showMessage('사다리는 블록 옆면에 붙여요'); return false; } // 벽 옆면이 아니면 안 됨
-    const key = target.normal.x === 1 ? 'ladderW' : target.normal.x === -1 ? 'ladderE' : target.normal.z === 1 ? 'ladderN' : 'ladderS'; // 벽이 있는 쪽 (벽에서 나온 방향의 반대)
-    placed = BLOCK_ID[key];                                     // 그 방향 사다리
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 놓음
-  } else if (kind === 'gate') {                                   // 울타리 문
-    if (isInsidePlayer(cell.x, cell.y, cell.z)) return false;     // 몸이 있는 자리에는 못 놓음
-    const look = getLookDirection(rayDirection);                  // 보는 방향
-    placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.gateClosedX : BLOCK_ID.gateClosedZ; // 내 앞을 가로막는 방향으로
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false;  // 놓기
-  } else if (kind === 'door') {                                 // 문: 두 칸 높이, 바라보는 방향에 맞게
-    const below = getBlock(cell.x, cell.y - 1, cell.z);         // 문 아래 블록
-    const upperFree = isReplaceable(getBlock(cell.x, cell.y + 1, cell.z)); // 위 칸도 비었는지
-    if (!isSolid(below) || getBlockHeight(below) < 1 || !upperFree) { showMessage('문은 땅 위 두 칸 빈 곳에 놓아요'); return false; } // 자리 확인
-    if (isInsidePlayer(cell.x, cell.y, cell.z) || isInsidePlayer(cell.x, cell.y + 1, cell.z)) return false; // 내 몸과 겹치면 안 됨
-    const look = getLookDirection(rayDirection);                // 바라보는 방향
-    placed = Math.abs(look.z) >= Math.abs(look.x) ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 앞뒤를 보면 좌우로 막는 문, 옆을 보면 앞뒤로 막는 문
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 아래 칸
-    setBlock(cell.x, cell.y + 1, cell.z, placed);               // 위 칸
-  } else {                                                      // 씨앗 (밀 싹): 농지 위에만
-    placed = BLOCK_ID[kind];                                    // 놓을 블록
-    if (!canSupport(placed, cell.x, cell.y, cell.z)) { showMessage('씨앗은 괭이로 간 농지에 심어요'); return false; } // 바닥 확인
-    if (!setBlock(cell.x, cell.y, cell.z, placed)) return false; // 심음
-  }
+  if (kind === 'ladder') placed = placeLadder(target, cell);    // 사다리
+  else if (kind === 'gate') placed = placeGate(cell);           // 울타리 문
+  else if (kind === 'door') placed = placeDoor(cell);           // 문
+  else placed = placeSeed(kind, cell);                          // 씨앗
+  if (placed === null) return false;                            // 못 놓음
   useSelectedItem();                                            // 하나 씀
   playBlockSound(BLOCK_TYPES[placed].sound, 'place');           // 놓는 소리
   swingHand();                                                  // 손을 휘두름

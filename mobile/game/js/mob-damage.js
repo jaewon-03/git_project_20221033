@@ -47,7 +47,10 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, { from = state
     if (mob.type.neutral && byPlayer) angerGroup(mob);          // 도깨비·방랑자는 맞으면 화를 냄
   }
   const volume = soundVolumeFor(mob);                                     // 거리에 맞는 소리 크기
-  if (mob.health > 0) { playEffect(mob.type.sounds.hurt, volume); return; } // 살아 있으면 아픈 소리
+  if (mob.health > 0) {                                                 // 살아 있으면 아픈 소리
+    playEffect(mob.type.sounds.hurt, volume);                           // 아파하는 소리
+    return;                                                             // 여기서 끝
+  }
   playEffect(mob.type.sounds.death, volume);                              // 쓰러지는 소리
   mob.dyingTime = 0;                                                      // 쓰러지기 시작 (옆으로 넘어짐)
 }
@@ -56,7 +59,10 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, { from = state
 export function angerGroup(mob) {
   if (state.isCreative) return;                                 // 크리에이티브에서는 덤비지 않음
   mobs.filter((other) => other === mob || (mob.kind === 'goblin' && other.kind === 'goblin' && other.position.distanceTo(mob.position) < 16)) // 무리
-    .forEach((other) => { other.isAngry = true; other.calmIn = 30; }); // 30초 동안 화남
+    .forEach((other) => {                                               // 30초 동안 화남
+      other.isAngry = true;                                             // 화를 내고
+      other.calmIn = 30;                                                // 30초 뒤에 풀림
+    });
 }
 
 // 도깨비가 금을 받고 주는 물건: [이름, 최소, 최대, 비율]

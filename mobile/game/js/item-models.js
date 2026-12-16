@@ -45,7 +45,10 @@ const PIXEL_FACES = [               // 픽셀 상자의 6면: 방향과 꼭짓�
 export function buildItemGeometry(itemId) {
   if (geometryCache.has(itemId)) return geometryCache.get(itemId);            // 이미 만들었으면 그대로
   const grid = SPRITES[itemId];                                                // 그림
-  const positions = []; const normals = []; const colors = []; const indices = []; // 꼭짓점 목록들
+  const positions = [];                                                 // 꼭짓점 목록들
+  const normals = [];                                                   // 면 방향
+  const colors = [];                                                    // 색
+  const indices = [];                                                   // 삼각형 순서
   const unit = 1 / SPRITE_SIZE;                                                // 픽셀 한 칸 크기
   const color = new THREE.Color();                                             // 색 계산용 (계속 다시 씀)
   const isFilled = (x, y) => x >= 0 && x < SPRITE_SIZE && y >= 0 && y < SPRITE_SIZE && grid[y][x] !== null; // 색이 있는 칸인지

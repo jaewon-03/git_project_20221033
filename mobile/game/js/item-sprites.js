@@ -40,7 +40,13 @@ const OTHER_DRAWERS = {                                                         
   quartz: () => drawCutGem('#ffffff', '#ece2d8', '#c0a89c'),      // 석영
   goldNugget: () => drawLump([8, 9], [3.2, 2.8], ['#f0c040', '#b98a24', '#fff0a0']).grid, // 금 조각
   glowDust: () => drawDust('#fff2b0', '#ffd060', '#d89a30'),      // 빛 가루
-  flameRod: () => { const { grid, line } = createSprite(); line(4, 13, 12, 3, '#ffb030'); line(5, 13, 13, 3, '#e8701a'); line(5, 12, 11, 4, '#ffe890'); return grid; }, // 화염 막대
+  flameRod: () => {                                               // 화염 막대
+    const { grid, line } = createSprite();                        // 빈 16×16 그림판
+    line(4, 13, 12, 3, '#ffb030');                                // 밝은 주황 막대
+    line(5, 13, 13, 3, '#e8701a');                                // 어두운 쪽
+    line(5, 12, 11, 4, '#ffe890');                                // 가운데 밝은 줄
+    return grid;                                                  // 완성된 그림
+  },
   flamePowder: () => drawDust('#ffe27a', '#ff9a2a', '#d8501a'),   // 화염 가루
   voidPearl: () => drawOrb(['#2a7a72', '#0e3a3a', '#9affea']),      // 공허 구슬
   starEye: () => drawOrb(['#58e0c4', '#2a8a7c', '#e0fff8'], '#0c1830'), // 별의 눈
@@ -67,10 +73,22 @@ const OTHER_DRAWERS = {                                                         
 export const SPRITES = {};                                                             // 물건 번호 → 그림 (처음 한 번만 그림)
 
 Object.entries(ITEM_TYPES).forEach(([id, type]) => {                            // 물건마다
-  if (type.kind === 'egg') { SPRITES[id] = drawEgg(type.eggColors); return; } // 소환 알
-  if (type.kind === 'potion') { SPRITES[id] = drawBottle(type.liquid); return; } // 물약은 물 색만 다름
-  if (type.glides) { SPRITES[id] = drawWings(); return; }         // 활공 날개
-  if (type.kind === 'armor') { SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); return; } // 갑옷은 칸 모양 + 등급 색
+  if (type.kind === 'egg') {                                      // 소환 알
+    SPRITES[id] = drawEgg(type.eggColors);                        // 알 색으로 그림
+    return;                                                       // 여기서 끝
+  }
+  if (type.kind === 'potion') {                                   // 물약은 물 색만 다름
+    SPRITES[id] = drawBottle(type.liquid);                        // 물약 색으로 그림
+    return;                                                       // 여기서 끝
+  }
+  if (type.glides) {                                              // 활공 날개
+    SPRITES[id] = drawWings();                                    // 날개를 그림
+    return;                                                       // 여기서 끝
+  }
+  if (type.kind === 'armor') {                                    // 갑옷은 칸 모양 + 등급 색
+    SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); // 부위와 등급에 맞게 그림
+    return;                                                       // 여기서 끝
+  }
   SPRITES[id] = TOOL_DRAWERS[type.kind] ? TOOL_DRAWERS[type.kind](TIER_COLORS[type.colorTier ?? type.tier]) : OTHER_DRAWERS[type.key](); // 그림을 한 번 그려 둡니다.
 });
 

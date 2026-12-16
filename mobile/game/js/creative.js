@@ -57,7 +57,12 @@ export function createPalette(onPick, onClose) {
     button.className = 'palette-tab';                           // 모양
     button.textContent = label;                                 // 이름
     button.dataset.tab = tab;                                   // 어느 탭인지
-    button.addEventListener('click', () => { selectTab(tab); paletteGrid.scrollTop = 0; renderPalette(); playEffect('click'); }); // 누르면 바꿈
+    button.addEventListener('click', () => {                    // 누르면 바꿈
+      selectTab(tab);                                           // 그 탭을 고르고
+      paletteGrid.scrollTop = 0;                                // 맨 위부터 보이게
+      renderPalette();                                          // 물건 목록을 다시 그림
+      playEffect('click');                                      // 딸깍 소리
+    });
     paletteTabs.appendChild(button);                            // 화면에 넣음
   });
   paletteGrid.addEventListener('mousedown', (event) => {        // 목록을 누르면
@@ -84,7 +89,13 @@ export function renderPalette() {
   paletteGrid.classList.toggle('is-hidden', isWarp);            // 물건 칸은 숨기고
   paletteHelp.classList.toggle('is-hidden', isWarp);            // 물건 설명도
   warpPanel.classList.toggle('is-hidden', !isWarp);             // 이동 단추를 보임
-  if (isWarp) { renderWarpPanel(() => { closeScreen(); selectTab(lastItemTab); }); return; } // 누르면 닫고 물건 탭으로 되돌림
+  if (isWarp) {                                                 // 누르면 닫고 물건 탭으로 되돌림
+    renderWarpPanel(() => {                                     // 이동 단추들을 그리고, 누르면
+      closeScreen();                                            // 화면을 닫음
+      selectTab(lastItemTab);                                   // 보던 물건 탭으로
+    });
+    return;                                                     // 여기서 끝
+  }
   if (paletteGrid.dataset.tab === activeTab) return;            // 이미 그렸으면 끝 (PERF)
   paletteGrid.dataset.tab = activeTab;                          // 그린 탭을 기억
   paletteGrid.innerHTML = '';                                   // 비우고

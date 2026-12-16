@@ -44,7 +44,10 @@ export function changeWorld(name, x, z) {
   clearShots();                                                 // 불덩이·구슬
   clearOrbs();                                                  // 경험치 구슬
   clearBlasts();                                                // 폭약
-  clearHazards(); clearWeapons(); stopFishing(); clearMeteor();  // 보스 공격·무기·낚시·유성도
+  clearHazards();                                               // 보스 공격·무기·낚시·유성도
+  clearWeapons();                                               // 날아가던 무기도
+  stopFishing();                                                // 낚시를 멈춤
+  clearMeteor();                                                // 유성도
   switchWorld(name);                                            // 세계 데이터를 바꿈
   state.position.set(x + 0.5, 30, z + 0.5);                     // 잠깐 이 자리로
   state.target = null;                                          // 조준하던 블록은 다른 세계 것이라 지움
@@ -73,23 +76,34 @@ function isOpenCell(x, y, z) {
 
 /** (x, y, z)를 둘러싼 흑요석 직사각형 틀을 찾는다. 없으면 null. axis는 문이 놓인 방향('x' | 'z') */
 function findPortalFrame(x, y, z, axis) {
-  const dx = axis === 'x' ? 1 : 0; const dz = 1 - dx;           // 옆으로 가는 방향
+  const dx = axis === 'x' ? 1 : 0;                              // 옆으로 가는 방향
+  const dz = 1 - dx;                                            // 앞뒤로 가는 방향
   const max = CONFIG.PORTAL_MAX_SIZE;                           // 가장 큰 크기
   const open = (i, j) => isOpenCell(x + dx * i, y + j, z + dz * i); // 옆으로 i, 위로 j칸이 비었는지
   const frame = (i, j) => getBlock(x + dx * i, y + j, z + dz * i) === BLOCK_ID.obsidian; // 흑요석인지
   if (!open(0, 0)) return null;                                 // 시작 칸이 막힘
-  let bottom = 0; while (bottom > -max && open(0, bottom - 1)) bottom -= 1; // 바닥까지 내려감
-  let left = 0; while (left > -max && open(left - 1, bottom)) left -= 1; // 왼쪽 끝까지
-  let width = 1; while (width <= max && open(left + width, bottom)) width += 1; // 너비
-  let height = 1; while (height <= max && open(left, bottom + height)) height += 1; // 높이
+  let bottom = 0;                                               // 바닥까지 내려감
+  while (bottom > -max && open(0, bottom - 1)) bottom -= 1;     // 빈칸이면 한 칸씩 내려감
+  let left = 0;                                                 // 왼쪽 끝까지
+  while (left > -max && open(left - 1, bottom)) left -= 1;      // 빈칸이면 한 칸씩 왼쪽으로
+  let width = 1;                                                // 너비
+  while (width <= max && open(left + width, bottom)) width += 1; // 빈칸인 동안 넓힘
+  let height = 1;                                               // 높이
+  while (height <= max && open(left, bottom + height)) height += 1; // 빈칸인 동안 높임
   if (width < 2 || height < 3 || width > max || height > max) return null; // 너무 작거나 큼 (안쪽 2×3 이상)
   for (let i = 0; i < width; i++) {                             // 가로로
     if (!frame(left + i, bottom - 1) || !frame(left + i, bottom + height)) return null; // 아래·위 틀
-    for (let j = 0; j < height; j++) if (!open(left + i, bottom + j)) return null; // 안쪽은 모두 빈칸
+    for (let j = 0; j < height; j++) {                          // 안쪽은 모두 빈칸
+      if (!open(left + i, bottom + j)) return null;             // 막혔으면 문틀이 아님
+    }
   }
-  for (let j = 0; j < height; j++) if (!frame(left - 1, bottom + j) || !frame(left + width, bottom + j)) return null; // 왼쪽·오른쪽 틀
+  for (let j = 0; j < height; j++) {                            // 왼쪽·오른쪽 틀
+    if (!frame(left - 1, bottom + j) || !frame(left + width, bottom + j)) return null; // 틀이 끊겼으면 문틀이 아님
+  }
   const cells = [];                                             // 문이 될 칸들
-  for (let i = 0; i < width; i++) for (let j = 0; j < height; j++) cells.push([x + dx * (left + i), y + bottom + j, z + dz * (left + i)]); // 안쪽 전부
+  for (let i = 0; i < width; i++) {                             // 안쪽 전부
+    for (let j = 0; j < height; j++) cells.push([x + dx * (left + i), y + bottom + j, z + dz * (left + i)]); // 칸 자리를 담음
+  }
   return cells;                                                 // 결과
 }
 
@@ -146,7 +160,9 @@ function hasLavaNear(bx, by, bz) {
   const reach = CONFIG.PORTAL_LAVA_GAP;                         // 살펴볼 거리
   for (let dx = -reach; dx < 4 + reach; dx++) {                 // 가로 (문 너비 + 양옆)
     for (let dz = -reach; dz <= reach; dz++) {                  // 앞뒤
-      for (let dy = -3; dy <= 5; dy++) if (isLava(getBlock(bx + dx, by + dy, bz + dz))) return true; // 발밑부터 머리 위까지
+      for (let dy = -3; dy <= 5; dy++) {                        // 발밑부터 머리 위까지
+        if (isLava(getBlock(bx + dx, by + dy, bz + dz))) return true; // 용암이 있으면 위험
+      }
     }
   }
   return false;                                                 // 용암이 없음
@@ -159,7 +175,10 @@ function findPortalSpot(x, z) {
     for (let dx = 0; dx < 4; dx++) {                            // 가로 4칸
       for (let dz = -1; dz <= 1; dz++) {                        // 앞뒤 3칸
         if (!isOpaque(getBlock(bx + dx, by - 1, bz + dz))) return false; // 바닥이 단단해야 함
-        for (let dy = 0; dy < 4; dy++) { const id = getBlock(bx + dx, by + dy, bz + dz); if (!isReplaceable(id) || isLiquid(id)) return false; } // 위는 비어야 함
+        for (let dy = 0; dy < 4; dy++) {                        // 위는 비어야 함
+          const id = getBlock(bx + dx, by + dy, bz + dz);       // 그 칸의 블록
+          if (!isReplaceable(id) || isLiquid(id)) return false; // 막혔거나 물이면 못 섬
+        }
       }
     }
     return true;                                                // 맞음
@@ -168,7 +187,11 @@ function findPortalSpot(x, z) {
     for (let dx = -radius; dx <= radius; dx++) {                // 네모 둘레
       for (let dz = -radius; dz <= radius; dz++) {              // 앞뒤로
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue; // 둘레만
-        if (state.dimension === 'over') { const y = findSurfaceY(x + dx, z + dz); if (y < CONFIG.WORLD_HEIGHT - 6 && fits(x + dx, y, z + dz)) return [x + dx, y, z + dz]; continue; } // 지상은 땅 위
+        if (state.dimension === 'over') {                       // 지상은 땅 위
+          const y = findSurfaceY(x + dx, z + dz);               // 땅 높이
+          if (y < CONFIG.WORLD_HEIGHT - 6 && fits(x + dx, y, z + dz)) return [x + dx, y, z + dz]; // 설 수 있으면 그 자리
+          continue;                                             // 다음으로 넘어감
+        }
         for (let y = CONFIG.HELL_LAVA_Y + 2; y < CONFIG.HELL_ROOF_Y - 6; y++) { // 지옥은 동굴 바닥
           if (!fits(x + dx, y, z + dz)) continue;               // 못 세우는 자리
           if (!hasLavaNear(x + dx, y, z + dz)) return [x + dx, y, z + dz]; // 용암이 멀면 여기로 정함
@@ -222,7 +245,10 @@ export function fillStarFrame(x, y, z) {
   spawnColorParticles(x, y + 0.6, z, 0x5af0d0, 10);             // 반짝임
   const altar = getAltar();                                     // 제단 자리
   const left = ALTAR_FRAMES.filter(([dx, dz]) => getBlock(altar.x + dx, altar.y + 1, altar.z + dz) !== BLOCK_ID.starFrameFilled).length; // 남은 틀 수
-  if (left > 0) { showMessage(`별의 눈을 끼웠어요 · ${left}개 남음`); return; } // 아직
+  if (left > 0) {                                               // 아직
+    showMessage(`별의 눈을 끼웠어요 · ${left}개 남음`);                    // 몇 개 남았는지 알림
+    return;                                                     // 여기서 끝
+  }
   openAltarPortal();                                            // 문을 엶
   showMessage('✨ 별의 문이 열렸어요! 뛰어들면 공허의 섬으로 가요'); // 안내
 }
@@ -231,7 +257,9 @@ export function fillStarFrame(x, y, z) {
 export function openAltarPortal() {
   const altar = getAltar();                                     // 제단 자리
   const cells = [];                                             // 문 칸
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) cells.push([altar.x + dx, altar.y + 1, altar.z + dz, BLOCK_ID.starPortal]); // 3×3
+  for (let dx = -1; dx <= 1; dx++) {                            // 3×3
+    for (let dz = -1; dz <= 1; dz++) cells.push([altar.x + dx, altar.y + 1, altar.z + dz, BLOCK_ID.starPortal]); // 가운데 바닥에 세계 문을 놓음
+  }
   setBlocks(cells);                                             // 채움
   playEffect('portalOpen');                                     // 웅장한 소리
 }
@@ -278,6 +306,52 @@ function findOuterIsland() {
   return null;                                                  // 없음
 }
 
+/** 가까운 마을이나 지하 유적으로 이동한다. 못 찾으면 false */
+function warpToBuilding(place, start) {
+  const spot = findNearest(place, start.x, start.z);           // 가까운 곳
+  if (!spot) {                                                // 없음
+    showMessage('근처에 없어요. 다른 곳에서 다시 눌러 봐요');                  // 다른 곳에서 해 보라고 알림
+    return false;                                               // 이동하지 못함
+  }
+  changeWorld('over', spot.x, spot.z);                         // 지상으로
+  if (place === 'village') {                                  // 우물 앞
+    placeAt(spot.x + 0.5, findSurfaceY(spot.x, spot.z + 5), spot.z + 5.5); // 우물 남쪽에 세움
+    state.yaw = 0;                                            // 우물 쪽을 봄
+    state.pitch = -0.05;                                      // 조금 아래를 봄
+  } else {                                                    // 방 구석
+    placeAt(spot.x + 3.5, spot.y + 1, spot.z + 3.5);          // 방 구석에 세움
+    state.yaw = Math.PI / 4;                                  // 방 가운데를 봄
+    state.pitch = -0.15;                                      // 조금 아래를 봄
+  }
+  showMessage(place === 'village' ? '🏘️ 마을이에요 · 주민을 우클릭하면 거래해요' : '🗝️ 지하 유적이에요 · 어두우면 횃불을 켜요'); // 안내
+  return true;                                                  // 이동함
+}
+
+/** 지옥으로 이동한다. scale은 떠나는 자리를 지옥 자리로 바꾸는 비율 */
+function warpToHell(here, scale) {
+  const x = Math.floor(here.x * scale);                       // 도착 x
+  const z = Math.floor(here.z * scale);                       // 도착 z
+  changeWorld('hell', x, z);                                  // 세계를 바꿈
+  const spot = findPortalSpot(x, z);                          // 용암에서 떨어진 평평한 자리
+  const cell = spot ? { x: spot[0] + 1, y: spot[1], z: spot[2] } : buildPortal(x, z); // 없으면 문을 세워 발판을 만듦
+  placeAt(cell.x + 0.5, cell.y, cell.z + 0.5);                // 그 자리에 섬
+  showMessage('🔥 지옥에 왔어요 · 용암을 조심해요');             // 안내
+}
+
+/** 지상의 별의 제단·마지막 자리·시작 자리로 이동한다. */
+function warpToSurface(place, from) {
+  const altar = getAltar();                                   // 별의 제단
+  const spot = place === 'altar' ? { x: altar.x, z: altar.z + 3 } : place === 'over' && from !== 'over' ? lastOverSpot : null; // 갈 자리 (없으면 시작 자리)
+  changeWorld('over', spot ? spot.x : 0, spot ? spot.z : 0);  // 세계를 바꿈 (지상 안에서도 둘레 청크를 새로 만듦)
+  if (!spot) placePlayerAtSpawn();                            // 시작 자리
+  else placeAt(spot.x + 0.5, place === 'altar' ? altar.y + 1 : findSurfaceY(spot.x, spot.z), spot.z + 0.5); // 그 자리
+  if (place === 'altar') {                                    // 제단 가운데(-Z)를 내려다봄
+    state.yaw = 0;                                            // 제단 가운데를 봄
+    state.pitch = -0.35;                                      // 아래를 봄
+  }
+  showMessage(place === 'altar' ? '✨ 별의 제단이에요' : spot ? '🌳 지상으로 돌아왔어요' : '🏠 시작 자리예요'); // 안내
+}
+
 /**
  * 문 없이 바로 이동한다. (크리에이티브 이동 메뉴)
  * @param {string} place - 'over' 지상 | 'home' 시작 자리 | 'altar' 별의 제단 | 'hell' 지옥 | 'void' 공허의 섬 | 'outer' 공허의 바깥 섬
@@ -285,38 +359,25 @@ function findOuterIsland() {
 export function warpTo(place) {
   const from = state.dimension;                                 // 떠나는 세계
   const here = { x: Math.floor(state.position.x), z: Math.floor(state.position.z) }; // 떠나는 자리
-  if (place === 'void') { arriveAtVoid(); return; }             // 섬 가장자리 발판으로
+  if (place === 'void') {                                       // 섬 가장자리 발판으로
+    arriveAtVoid();                                             // 섬 발판에 내려놓음
+    return;                                                     // 여기서 끝
+  }
   const island = place === 'outer' ? findOuterIsland() : null;  // 가오리가 사는 바깥 섬
-  if (place === 'outer' && !island) { arriveAtVoid(); return; } // 못 찾으면 가운데 섬으로
+  if (place === 'outer' && !island) {                           // 못 찾으면 가운데 섬으로
+    arriveAtVoid();                                             // 섬 발판에 내려놓음
+    return;                                                     // 여기서 끝
+  }
   if (island) {                                                 // 바깥 섬
     changeWorld('void', island.x, island.z);                    // 세계를 바꿈
     placeAt(island.x + 0.5, findSurfaceY(island.x, island.z), island.z + 0.5); // 섬 위에 섬
     showMessage('🏝️ 공허의 바깥 섬이에요');                       // 안내 (가오리가 나타나면 바뀜)
   } else if (place === 'village' || place === 'dungeon') {         // 마을이나 지하 유적
-    const start = from === 'over' ? here : lastOverSpot || { x: 0, z: 0 }; // 지상의 어느 자리에서 찾을지
-    const spot = findNearest(place, start.x, start.z);           // 가까운 곳
-    if (!spot) { showMessage('근처에 없어요. 다른 곳에서 다시 눌러 봐요'); return; } // 없음
-    changeWorld('over', spot.x, spot.z);                         // 지상으로
-    if (place === 'village') { placeAt(spot.x + 0.5, findSurfaceY(spot.x, spot.z + 5), spot.z + 5.5); state.yaw = 0; state.pitch = -0.05; } // 우물 앞
-    else { placeAt(spot.x + 3.5, spot.y + 1, spot.z + 3.5); state.yaw = Math.PI / 4; state.pitch = -0.15; } // 방 구석
-    showMessage(place === 'village' ? '🏘️ 마을이에요 · 주민을 우클릭하면 거래해요' : '🗝️ 지하 유적이에요 · 어두우면 횃불을 켜요'); // 안내
+    if (!warpToBuilding(place, from === 'over' ? here : lastOverSpot || { x: 0, z: 0 })) return; // 못 찾았으면 끝
   } else if (place === 'hell') {                                // 지옥
-    const scale = from === 'over' ? 1 / CONFIG.HELL_SCALE : 0;  // 지상에서 가면 자리도 맞추고, 아니면 가운데로
-    const x = Math.floor(here.x * scale);                       // 도착 x
-    const z = Math.floor(here.z * scale);                       // 도착 z
-    changeWorld('hell', x, z);                                  // 세계를 바꿈
-    const spot = findPortalSpot(x, z);                          // 용암에서 떨어진 평평한 자리
-    const cell = spot ? { x: spot[0] + 1, y: spot[1], z: spot[2] } : buildPortal(x, z); // 없으면 문을 세워 발판을 만듦
-    placeAt(cell.x + 0.5, cell.y, cell.z + 0.5);                // 그 자리에 섬
-    showMessage('🔥 지옥에 왔어요 · 용암을 조심해요');             // 안내
+    warpToHell(here, from === 'over' ? 1 / CONFIG.HELL_SCALE : 0); // 지상에서 가면 자리도 맞추고, 아니면 가운데로
   } else {                                                      // 지상의 어딘가
-    const altar = getAltar();                                   // 별의 제단
-    const spot = place === 'altar' ? { x: altar.x, z: altar.z + 3 } : place === 'over' && from !== 'over' ? lastOverSpot : null; // 갈 자리 (없으면 시작 자리)
-    changeWorld('over', spot ? spot.x : 0, spot ? spot.z : 0);  // 세계를 바꿈 (지상 안에서도 둘레 청크를 새로 만듦)
-    if (!spot) placePlayerAtSpawn();                            // 시작 자리
-    else placeAt(spot.x + 0.5, place === 'altar' ? altar.y + 1 : findSurfaceY(spot.x, spot.z), spot.z + 0.5); // 그 자리
-    if (place === 'altar') { state.yaw = 0; state.pitch = -0.35; } // 제단 가운데(-Z)를 내려다봄
-    showMessage(place === 'altar' ? '✨ 별의 제단이에요' : spot ? '🌳 지상으로 돌아왔어요' : '🏠 시작 자리예요'); // 안내
+    warpToSurface(place, from);                                 // 제단·마지막 자리·시작 자리
   }
   playEffect('portalTravel');                                   // 이동 소리
   savePlayer();                                                 // 자리를 기억

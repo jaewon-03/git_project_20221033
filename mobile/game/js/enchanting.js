@@ -24,7 +24,10 @@ export function isEnchantable(stack) {
 /** 번호(seed)가 같으면 늘 같은 순서로 나오는 무작위 수(0~1)를 만든다. */
 function createRandom(seed) {
   let value = (seed * 48271) % 2147483647 || 1;                  // 처음 값 (0이면 안 되므로 1)
-  return () => { value = (value * 16807) % 2147483647; return value / 2147483647; }; // 부를 때마다 다음 수
+  return () => {                                                 // 부를 때마다 다음 수
+    value = (value * 16807) % 2147483647;                        // 다음 수를 만듦
+    return value / 2147483647;                                   // 0~1로 바꿔 돌려줌
+  };
 }
 
 /**
@@ -60,23 +63,23 @@ export function renderEnchantOptions() {
     const isReady = hasLapis && (state.isCreative || level >= offer.minLevel); // 레벨과 청금석이 모두 되는지
     const item = document.createElement('li');                   // 목록 한 줄
     const button = document.createElement('button');             // 누를 버튼
-    button.type = 'button';                                      //
+    button.type = 'button';                                      // 폼을 보내지 않는 단추
     button.className = 'recipe enchant-option';                  // 제작법 버튼과 같은 모양
     button.dataset.index = String(index);                        // 몇 번째인지
     button.disabled = !isReady;                                  // 레벨이 모자라면 못 누름
     const badge = document.createElement('span');                // 값(레벨) 표시
-    badge.className = 'enchant-cost';                            //
-    badge.textContent = String(offer.cost);                      //
+    badge.className = 'enchant-cost';                            // 필요한 레벨을 적는 동그라미
+    badge.textContent = String(offer.cost);                      // 필요한 레벨
     const text = document.createElement('span');                 // 글자 부분
-    text.className = 'recipe-text';                              //
+    text.className = 'recipe-text';                              // 설명 글 모양
     const name = document.createElement('strong');               // 마법 이름들
     name.textContent = Object.entries(offer.enchants).map(([key, power]) => `${ENCHANTMENTS[key].name} ${power}`).join(' + '); // 예: 날카로움 2
     const detail = document.createElement('small');              // 값 설명
     detail.textContent = `레벨 ${offer.cost} · 청금석 ${index + 1}개${level < offer.minLevel && !state.isCreative ? ` (${offer.minLevel}레벨부터)` : hasLapis ? '' : ' (청금석 부족)'}`; // 모자라면 필요한 레벨
     text.append(name, detail);                                   // 넣기
-    button.append(badge, text);                                  //
-    item.appendChild(button);                                    //
-    enchantOptions.appendChild(item);                            //
+    button.append(badge, text);                                  // 레벨과 설명을 넣음
+    item.appendChild(button);                                    // 줄에 단추를 넣고
+    enchantOptions.appendChild(item);                            // 목록에 넣음
   });
 }
 

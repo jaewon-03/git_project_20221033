@@ -123,7 +123,9 @@ export function hashToUnit(x, y, z, salt) {
  */
 export function isInVein(x, y, z, { salt, chance, radius }) {
   const cell = CONFIG.ORE_CELL;                               // 격자 크기
-  const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell); // 들어 있는 격자 칸
+  const cx = Math.floor(x / cell);                       // 들어 있는 격자 칸
+  const cy = Math.floor(y / cell);                       // 세로 칸
+  const cz = Math.floor(z / cell);                       // 앞뒤 칸
   if (hashToUnit(cx, cy, cz, salt) > chance) return false;    // 안 뽑힌 칸 (대부분 여기서 끝나 빠름)
   const dx = x - (cx * cell + 1 + hashToUnit(cx, cy, cz, salt + 1)); // 광맥 가운데까지 거리 x
   const dy = y - (cy * cell + 1 + hashToUnit(cx, cy, cz, salt + 2)); // y
@@ -184,8 +186,12 @@ function fade(t) {
  * @param {number} salt - 쓰임마다 다른 무늬가 나오게 섞는 숫자
  */
 export function valueNoise3D(x, y, z, salt) {
-  const x0 = Math.floor(x); const y0 = Math.floor(y); const z0 = Math.floor(z); // 아래쪽 격자 꼭짓점
-  const tx = fade(x - x0); const ty = fade(y - y0); const tz = fade(z - z0);    // 칸 안에서의 위치 (부드럽게)
+  const x0 = Math.floor(x);                              // 아래쪽 격자 꼭짓점
+  const y0 = Math.floor(y);                              // 높이
+  const z0 = Math.floor(z);                              // 앞뒤
+  const tx = fade(x - x0);                               // 칸 안에서의 위치 (부드럽게)
+  const ty = fade(y - y0);                               // 위아래
+  const tz = fade(z - z0);                               // 앞뒤
   const corner = (dx, dy, dz) => hashToUnit(x0 + dx, y0 + dy, z0 + dz, salt) * 2 - 1; // 꼭짓점 값 (-1~1)
   const lerp = (from, to, ratio) => from + (to - from) * ratio;                                    // 두 값 사이
   const bottom = lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), tx), lerp(corner(0, 0, 1), corner(1, 0, 1), tx), tz); // 아래 네 꼭짓점을 섞고
@@ -237,7 +243,7 @@ export function getTreeInCell(cellX, cellZ) {
 export function isUnderTree(x, z) {
   const cell = CONFIG.TREE_CELL;                                             // 격자 크기
   for (let cellZ = Math.floor((z - 2) / cell); cellZ <= Math.floor((z + 2) / cell); cellZ++) { // 잎이 닿을 수 있는 격자 칸만
-    for (let cellX = Math.floor((x - 2) / cell); cellX <= Math.floor((x + 2) / cell); cellX++) { //
+    for (let cellX = Math.floor((x - 2) / cell); cellX <= Math.floor((x + 2) / cell); cellX++) { // 옆 격자 칸
       const tree = getTreeInCell(cellX, cellZ);                              // 그 칸의 나무
       if (tree && Math.abs(tree.x - x) <= 2 && Math.abs(tree.z - z) <= 2) return true; // 잎 반지름(2칸) 안이면 나무 밑입니다.
     }

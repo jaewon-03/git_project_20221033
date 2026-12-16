@@ -44,7 +44,10 @@ function toggleDoor(x, y, z) {
   const bottomY = BLOCK_TYPES[getBlock(x, y - 1, z)].door ? y - 1 : y; // 아래쪽 반 높이
   const nextId = BLOCK_ID[BLOCK_TYPES[getBlock(x, bottomY, z)].door]; // 바뀔 문 (열림 ↔ 닫힘)
   const isClosing = isSolid(nextId);                            // 닫는 중인지
-  if (isClosing && (isInsidePlayer(x, bottomY, z) || isInsidePlayer(x, bottomY + 1, z))) { showMessage('문 자리에서 비켜야 닫을 수 있어요'); return; } // 끼이지 않게
+  if (isClosing && (isInsidePlayer(x, bottomY, z) || isInsidePlayer(x, bottomY + 1, z))) { // 끼이지 않게
+    showMessage('문 자리에서 비켜야 닫을 수 있어요');                         // 비켜 달라고 알림
+    return;                                                     // 여기서 끝
+  }
   setBlock(x, bottomY, z, nextId);                              // 아래 칸
   if (BLOCK_TYPES[getBlock(x, bottomY + 1, z)].door) setBlock(x, bottomY + 1, z, nextId); // 위 칸
   playEffect(isClosing ? 'doorClose' : 'doorOpen');             // 끼익·탁
@@ -55,7 +58,10 @@ function toggleDoor(x, y, z) {
 function toggleGate(x, y, z) {
   const nextId = BLOCK_ID[BLOCK_TYPES[getBlock(x, y, z)].gate];  // 바뀔 블록
   const isClosing = isSolid(nextId);                              // 닫히는 쪽인지
-  if (isClosing && isInsidePlayer(x, y, z)) { showMessage('문 자리에서 비켜야 닫을 수 있어요'); return; } // 몸이 끼지 않게
+  if (isClosing && isInsidePlayer(x, y, z)) {                   // 몸이 끼지 않게
+    showMessage('문 자리에서 비켜야 닫을 수 있어요');                         // 비켜 달라고 알림
+    return;                                                     // 여기서 끝
+  }
   setBlock(x, y, z, nextId);                                      // 바꾸기
   playEffect(isClosing ? 'doorClose' : 'doorOpen');               // 문소리
   swingHand();                                                    // 손 휘두름
@@ -74,10 +80,13 @@ export function useTargetBlock(target, targetId) {
   else if (type.container) openInventory(toBlockKey(x, y, z));    // 상자
   else if (type.door) toggleDoor(x, y, z);                        // 문
   else if (type.gate) toggleGate(x, y, z);                        // 울타리 문
-  else if (type.explosive) { igniteBlast(x, y, z); swingHand(); showMessage('폭약에 불이 붙었어요. 멀리 피해요!'); } // 폭약
-  else return false;                                              // 쓰는 블록이 아님
+  else if (type.explosive) {                                    // 폭약
+    igniteBlast(x, y, z);                                       // 불을 붙임
+    swingHand();                                                // 손을 휘두름
+    showMessage('폭약에 불이 붙었어요. 멀리 피해요!');                        // 피하라고 알림
+  } else return false;                                          // 쓰는 블록이 아님
   state.isPlaceHeld = false;                                      // 꾹 누르고 있어도 손에 든 블록이 이어서 놓이지 않게
-  return true;                                                    //
+  return true;                                                    // 썼다고 알려 줌
 }
 
 /** 양동이 쓰기: 빈 것은 뜨고, 든 것은 붓는다 */
@@ -86,7 +95,10 @@ function useBucket(itemId) {
   swingHand();                                                  // 손을 흔들고
   if (!pours) {                                                 // 빈 양동이
     const liquid = findTargetLiquid();                          // 조준한 액체
-    if (!liquid) { showMessage('물이나 용암을 보고 우클릭해요'); return; } // 없음
+    if (!liquid) {                                              // 없음
+      showMessage('물이나 용암을 보고 우클릭해요');                          // 쓰는 법을 알려 줌
+      return;                                                   // 여기서 끝
+    }
     const isLavaCell = liquid.blockId === BLOCK_ID.lava;        // 용암인지
     setBlock(liquid.x, liquid.y, liquid.z, BLOCK_ID.air);       // 떠내고
     const fullId = isLavaCell ? ITEM_ID.lavaBucket : ITEM_ID.waterBucket; // 채운 양동이
@@ -129,8 +141,16 @@ function useLighter(target, targetId) {
 
 /** 별의 눈: 틀에 끼우거나, 던져서 제단 방향을 본다 */
 function useStarEye(target, targetId) {
-  if (target && targetId === BLOCK_ID.starFrame && state.dimension === 'over') { fillStarFrame(target.x, target.y, target.z); useSelectedItem(); swingHand(); return; } // 틀에 끼움
-  if (state.dimension !== 'over') { showMessage('별의 눈은 지상 세계에서만 길을 알려 줘요'); return; } // 다른 세계
+  if (target && targetId === BLOCK_ID.starFrame && state.dimension === 'over') { // 틀에 끼움
+    fillStarFrame(target.x, target.y, target.z);                // 별의 눈을 끼움
+    useSelectedItem();                                          // 물건 하나를 씀
+    swingHand();                                                // 손을 휘두름
+    return;                                                     // 여기서 끝
+  }
+  if (state.dimension !== 'over') {                             // 다른 세계
+    showMessage('별의 눈은 지상 세계에서만 길을 알려 줘요');                     // 지상에서만 된다고 알림
+    return;                                                     // 여기서 끝
+  }
   const altar = getAltar();                                     // 제단 자리
   const distance = Math.round(Math.hypot(altar.x - state.position.x, altar.z - state.position.z)); // 거리
   throwItem('eye', getEyePosition(), getLookDirection());       // 던짐
@@ -159,15 +179,24 @@ export function useSpecialItem({ itemId, kind }, target, targetId) {
   if (kind === 'lighter') useLighter(target, targetId);         // 점화석
   else if (kind === 'bucket') useBucket(itemId);                // 양동이
   else if (kind === 'eye') useStarEye(target, targetId);        // 별의 눈
-  else if (kind === 'pearl') { throwItem('pearl', getEyePosition(), getLookDirection()); useSelectedItem(); swingHand(); } // 공허 구슬
-  else if (kind === 'rod') useFishingRod();                        // 낚싯대: 던지기·당기기
+  else if (kind === 'pearl') {                                  // 공허 구슬
+    throwItem('pearl', getEyePosition(), getLookDirection());   // 보는 쪽으로 던짐
+    useSelectedItem();                                          // 물건 하나를 씀
+    swingHand();                                                // 손을 휘두름
+  } else if (kind === 'rod') useFishingRod();                   // 낚싯대: 던지기·당기기
   else if (kind === 'staff') castStaff();                         // 별 지팡이
   else if (kind === 'boomerang') throwBoomerang();                // 부메랑
   else if (kind === 'egg') {                                    // 소환 알
     if (!target) return true;                                   // 조준한 블록이 없음
-    if (['dragon', 'manta'].includes(ITEM_TYPES[itemId].spawns)) { if (toggleBoss(ITEM_TYPES[itemId].spawns)) useSelectedItem(); swingHand(); return true; } // 보스는 하늘에서 나타남
+    if (['dragon', 'manta'].includes(ITEM_TYPES[itemId].spawns)) { // 보스는 하늘에서 나타남
+      if (toggleBoss(ITEM_TYPES[itemId].spawns)) useSelectedItem(); // 보스가 나타났으면 알을 씀
+      swingHand();                                              // 손을 휘두름
+      return true;                                              // 그렇다고 알려 줌
+    }
     spawnMob(ITEM_TYPES[itemId].spawns, target.x + target.normal.x + 0.5, target.y + target.normal.y + (target.normal.y < 0 ? -1 : 0), target.z + target.normal.z + 0.5); // 그 자리에
-    useSelectedItem(); swingHand(); playEffect('pickup');       // 하나 씀
+    useSelectedItem();                                          // 하나 씀
+    swingHand();                                                // 손을 휘두름
+    playEffect('pickup');                                       // 쓰는 소리
   } else return false;                                          // 특별한 물건이 아님
   return true;                                                  // 처리함
 }
@@ -182,7 +211,7 @@ export function updateBow(dt) {
   const stillBow = state.isPlaying && itemId !== null && isItem(itemId) && ITEM_TYPES[itemId].kind === 'bow'; // 아직 활을 들고 있는지
   if (stillBow && state.isPlaceHeld) {                          // 계속 누르고 있으면
     state.bowCharge = Math.min(1, state.bowCharge + dt / CONFIG.BOW_FULL_CHARGE_SECONDS); // 더 당깁니다.
-    return;                                                     //
+    return;                                                     // 여기서 끝
   }
   if (stillBow && state.bowCharge >= CONFIG.BOW_MIN_CHARGE && removeItem(ITEM_ID.arrow, 1)) { // 손을 뗐고 충분히 당겼으면 화살 하나를 씀
     const power = getHeldEnchant('power');                        // 힘 마법 단계
@@ -192,7 +221,7 @@ export function updateBow(dt) {
     swingHand();                                                // 손이 튕기는 느낌
   }
   state.isDrawingBow = false;                                   // 당기기 끝
-  state.bowCharge = 0;                                          //
+  state.bowCharge = 0;                                          // 당긴 정도를 되돌림
 }
 
 /**
@@ -203,7 +232,11 @@ export function updateEating(dt) {
   if (!state.isEating) return;                                  // 먹는 중이 아니면 끝
   const itemId = getSelectedItemId();                           // 든 물건
   const food = itemId !== null && isItem(itemId) ? ITEM_TYPES[itemId].food || ITEM_TYPES[itemId].effect : undefined; // 음식이면 채우는 양
-  if (!state.isPlaying || !state.isPlaceHeld || !food) { state.isEating = false; state.eatProgress = 0; return; } // 손을 떼거나 바꾸면 멈춤
+  if (!state.isPlaying || !state.isPlaceHeld || !food) {        // 손을 떼거나 바꾸면 멈춤
+    state.isEating = false;                                     // 먹기를 멈춤
+    state.eatProgress = 0;                                      // 진행을 처음부터
+    return;                                                     // 여기서 끝
+  }
   const before = state.eatProgress;                             // 이전 진행
   state.eatProgress += dt / CONFIG.EAT_SECONDS;                 // 먹는 중
   if (Math.floor(before * 6) !== Math.floor(state.eatProgress * 6)) playEffect(ITEM_TYPES[itemId].effect ? 'bubble' : 'eat'); // 꿀꺽 또는 냠냠
@@ -212,7 +245,9 @@ export function updateEating(dt) {
     drinkPotion(ITEM_TYPES[itemId]);                              // 효과
     useSelectedItem();                                            // 한 병 씀
     if (!state.isCreative) addItem(ITEM_ID.bottle, 1);            // 빈 병이 남음
-    state.isEating = false; state.eatProgress = 0; state.isPlaceHeld = false; // 다 마심
+    state.isEating = false;                                     // 다 마심
+    state.eatProgress = 0;                                      // 진행을 처음부터
+    state.isPlaceHeld = false;                                  // 놓기를 멈춤
     return;                                                       // 끝
   }
   changeHunger(food);                                           // 배고픔이 차고
@@ -220,8 +255,14 @@ export function updateEating(dt) {
   playEffect('burp');                                           // 꺽
   state.eatProgress = 0;                                        // 처음부터
   const heal = ITEM_TYPES[itemId].heal || 0;                      // 체력을 채워 주는 음식인지
-  if (ITEM_TYPES[itemId].teleports && teleportRandomly({ position: state.position, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }, 9)) { state.fallStartY = state.position.y; playEffect('teleport'); } // 공허 열매는 먹으면 순간 이동
-  if (heal > 0) { healPlayer(heal); showMessage(`체력이 ${heal} 찼어요`); } // 황금 사과
+  if (ITEM_TYPES[itemId].teleports && teleportRandomly({ position: state.position, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }, 9)) { // 공허 열매는 먹으면 순간 이동
+    state.fallStartY = state.position.y;                        // 옮긴 높이부터 떨어진 높이를 다시 셈
+    playEffect('teleport');                                     // 순간 이동 소리
+  }
+  if (heal > 0) {                                               // 황금 사과
+    healPlayer(heal);                                           // 체력을 채움
+    showMessage(`체력이 ${heal} 찼어요`);                             // 얼마나 찼는지 알림
+  }
   state.isEating = heal === 0 && state.hunger < CONFIG.MAX_HUNGER; // 배가 덜 찼으면 이어서 먹음 (황금 사과는 하나씩만)
 }
 
@@ -235,9 +276,15 @@ function sleepInBed(x, y, z) {
     return;                                                     // 끝
   }
   state.spawnPoint = { x, z };                                  // 다시 태어날 곳 = 이 침대 (위에서 떨어지며 시작)
-  if (!isNight() && state.weather !== 'thunder') { showMessage('다시 태어날 곳을 이 침대로 정했어요 · 잠은 밤에만 잘 수 있어요'); return; } // 낮이면 못 잠
+  if (!isNight() && state.weather !== 'thunder') {              // 낮이면 못 잠
+    showMessage('다시 태어날 곳을 이 침대로 정했어요 · 잠은 밤에만 잘 수 있어요');       // 자리는 정했지만 잠은 못 잔다고 알림
+    return;                                                     // 여기서 끝
+  }
   const danger = mobs.some((mob) => mob.type.hostile && mob.position.distanceTo(state.position) < CONFIG.SLEEP_SAFE_DISTANCE); // 근처 몬스터
-  if (danger) { showMessage('근처에 몬스터가 있어서 잘 수 없어요'); return; } // 화면에 알림을 띄웁니다.
+  if (danger) {                                                 // 화면에 알림을 띄웁니다.
+    showMessage('근처에 몬스터가 있어서 잘 수 없어요');                        // 왜 못 자는지 알림
+    return;                                                     // 여기서 끝
+  }
   if (state.isSleeping) return;                                 // 이미 자는 중
   state.isSleeping = true;                                      // 잠듦
   sleepFade.classList.add('is-sleeping');                       // 화면이 까맣게

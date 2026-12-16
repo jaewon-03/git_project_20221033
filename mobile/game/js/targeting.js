@@ -32,24 +32,29 @@ export const crackTextures = [];                                    // 단계별
 
 for (let stage = 0; stage < CRACK_STAGES; stage++) {         // 단계마다
   const canvas = document.createElement('canvas');           // 16×16 그림판
-  canvas.width = 16;                                         //
-  canvas.height = 16;                                        //
-  const ctx = canvas.getContext('2d');                       //
+  canvas.width = 16;                                         // 가로 16픽셀
+  canvas.height = 16;                                        // 세로 16픽셀
+  const ctx = canvas.getContext('2d');                       // 그림 도구
   ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';                     // 검은 금
   let seed = 7;                                              // 단계가 올라가도 같은 금이 이어서 자라게 같은 씨앗
-  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; // 간단한 무작위
+  const random = () => {                                        // 간단한 무작위
+    seed = (seed * 16807) % 2147483647;                         // 다음 수를 만듦
+    return seed / 2147483647;                                   // 0~1로 바꿔 돌려줌
+  };
   const lines = 2 + stage * 2;                               // 단계가 높을수록 금 줄이 많고
   for (let line = 0; line < lines; line++) {                 // 줄마다
-    let x = 8; let y = 8;                                    // 가운데에서 시작해
+    let x = 8;                                                  // 가운데에서 시작해
+    let y = 8;                                                  // 세로도 가운데에서
     const length = 3 + stage;                                // 길게 뻗습니다.
     for (let step = 0; step < length; step++) {              // 한 칸씩
-      x += Math.round(random() * 2 - 1); y += Math.round(random() * 2 - 1); // 아무 쪽으로
+      x += Math.round(random() * 2 - 1);                        // 아무 쪽으로
+      y += Math.round(random() * 2 - 1);                        // 위아래도 조금씩
       ctx.fillRect(Math.max(0, Math.min(15, x)), Math.max(0, Math.min(15, y)), 1, 1); // 점을 찍습니다.
     }
   }
   const texture = new THREE.CanvasTexture(canvas);           // 텍스처로
   texture.magFilter = THREE.NearestFilter;                   // 픽셀 또렷하게
-  texture.minFilter = THREE.NearestFilter;                   //
+  texture.minFilter = THREE.NearestFilter;                   // 멀리서도 픽셀이 또렷하게
   crackTextures.push(texture);                               // 목록에 넣습니다.
 }
 
@@ -91,7 +96,9 @@ export function findTargetBlock() {
   raycaster.set(getEyePosition(rayOrigin), getLookDirection(rayDirection)); // 눈에서 바라보는 방향으로 광선을 맞춥니다.
   raycaster.far = CONFIG.REACH_DISTANCE;                        // 이 거리보다 먼 블록은 맞지 않습니다.
   const meshes = [];                                            // 광선이 맞을 수 있는 물체 목록입니다.
-  chunks.forEach((chunk) => { if (chunk.mesh) meshes.push(chunk.mesh); }); // 청크 땅 그림만 모읍니다. 물 그림은 빼서 물 너머 블록을 캘 수 있게
+  chunks.forEach((chunk) => {                                   // 청크 땅 그림만 모읍니다. 물 그림은 빼서 물 너머 블록을 캘 수 있게
+    if (chunk.mesh) meshes.push(chunk.mesh);                    // 그려진 청크만 담음
+  });
   const hit = raycaster.intersectObjects(meshes, false)[0];     // 가장 가까이 맞은 것 하나입니다.
   const gate = findTargetGate(hit ? hit.distance : CONFIG.REACH_DISTANCE); // 앞에 울타리 문이 있으면
   if (gate) return gate;                                          // 문을 먼저 고릅니다.

@@ -145,9 +145,9 @@ export const ITEM_TYPES = {
   150: { key: 'diamondLeggings', name: '다이아몬드 바지', kind: 'armor', tier: 4, armorSlot: 2, armor: 6, durability: 495 }, // 다이아몬드 바지
   151: { key: 'diamondBoots', name: '다이아몬드 신발', kind: 'armor', tier: 4, armorSlot: 3, armor: 3, durability: 429 },   // 다이아몬드 신발
   152: { key: 'goldHelmet', name: '금 투구', kind: 'armor', tier: 'gold', armorSlot: 0, armor: 2, durability: 77 }, // 금 갑옷
-  153: { key: 'goldChestplate', name: '금 갑옷', kind: 'armor', tier: 'gold', armorSlot: 1, armor: 5, durability: 112 }, //
-  154: { key: 'goldLeggings', name: '금 바지', kind: 'armor', tier: 'gold', armorSlot: 2, armor: 3, durability: 105 }, //
-  155: { key: 'goldBoots', name: '금 신발', kind: 'armor', tier: 'gold', armorSlot: 3, armor: 1, durability: 91 }, //
+  153: { key: 'goldChestplate', name: '금 갑옷', kind: 'armor', tier: 'gold', armorSlot: 1, armor: 5, durability: 112 }, // 금 갑옷
+  154: { key: 'goldLeggings', name: '금 바지', kind: 'armor', tier: 'gold', armorSlot: 2, armor: 3, durability: 105 }, // 금 바지
+  155: { key: 'goldBoots', name: '금 신발', kind: 'armor', tier: 'gold', armorSlot: 3, armor: 1, durability: 91 }, // 금 신발
 };
 
 // 크리에이티브 소환 알: [몬스터 종류, 이름, 바탕색, 무늬색]. 우클릭하면 그 자리에 나타납니다.
@@ -185,7 +185,7 @@ export const ENCHANTMENTS = {
 
 /** 칸에 든 물건의 마법 단계를 돌려준다. 없으면 0 */
 export function getEnchantLevel(stack, key) {
-  return (stack && stack.enchants && stack.enchants[key]) || 0;    //
+  return (stack && stack.enchants && stack.enchants[key]) || 0;    // 없으면 0단계
 }
 
 /** 물건 이름에 걸린 마법까지 붙인 글을 돌려준다. (예: 철 검 · 날카로움 2) */
@@ -221,7 +221,7 @@ export function getIdByKey(key) {
 
 /** 저장된 번호가 블록이나 물건으로 올바른지 (공기 0은 아님) */
 export function isValidItemId(itemId) {
-  return (itemId > 0 && itemId < BLOCK_TYPES.length) || ITEM_TYPES[itemId] !== undefined; //
+  return (itemId > 0 && itemId < BLOCK_TYPES.length) || ITEM_TYPES[itemId] !== undefined; // 블록 번호이거나 물건 번호
 }
 
 /** 번호의 이름 (블록이면 블록 이름) */

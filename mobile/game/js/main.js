@@ -32,7 +32,8 @@ import { mobs, updateMobs } from './mobs.js'; // 몬스터·동물(mobs.js)에�
 import { spawnMob, spawnStartingAnimals } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
 import { updateHealth, updateHealthBar, updateHungerBar } from './health.js'; // 체력(health.js)에서 가져옵니다. 배고픔 막대
 import { drops, spawnDrop, updateDrops } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
-import { createInventoryScreen, openInventory, closeInventory, RECIPES, craftOnce } from './crafting.js'; // 가방·만들기(crafting.js)에서 가져옵니다.
+import { RECIPES } from './recipes.js'; // 제작법 표(recipes.js)에서 가져옵니다.
+import { createInventoryScreen, openInventory, closeInventory, craftOnce } from './crafting.js'; // 가방·만들기(crafting.js)에서 가져옵니다.
 import { setWeather, updateWeather } from './weather.js'; // 날씨(weather.js)에서 가져옵니다.
 import { updateTorchLights } from './lights.js'; // 횃불 일렁임(lights.js)에서 가져옵니다.
 import { updatePlayerLight } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
@@ -67,7 +68,8 @@ function describeVillage() {
   const home = state.spawnPoint || { x: 0, z: 0 };                // 시작 자리
   const village = findNearest('village', home.x, home.z);         // 가까운 마을
   if (!village) return;                                           // 없으면 그냥 둠
-  const dx = village.x - home.x; const dz = village.z - home.z;   // 차이 (z가 작을수록 북쪽)
+  const dx = village.x - home.x;                        // 차이 (z가 작을수록 북쪽)
+  const dz = village.z - home.z;                        // 앞뒤 차이
   const names = ['동', '남동', '남', '남서', '서', '북서', '북', '북동']; // 여덟 방향
   const name = names[((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8]; // 가까운 방향
   setVillageHint(`시작 자리에서 ${name}쪽 약 ${Math.round(Math.hypot(dx, dz) / 10) * 10}칸 (해가 뜨는 쪽이 동쪽)`); // 안내
@@ -135,7 +137,10 @@ function gameLoop() {
   updateMovingThings(dt);                 // 갱신: 움직이는 것들
   updateSurroundings(dt);                 // 갱신: 몸 상태와 둘레
   autoSaveTimer += dt;                                          // 자동 저장 시간
-  if (autoSaveTimer >= CONFIG.AUTO_SAVE_SECONDS && state.isPlaying) { autoSaveTimer = 0; savePlayer(); } // 때가 되면 자리·체력을 저장
+  if (autoSaveTimer >= CONFIG.AUTO_SAVE_SECONDS && state.isPlaying) { // 때가 되면 자리·체력을 저장
+    autoSaveTimer = 0;                                  // 시간을 다시 셈
+    savePlayer();                                       // 자리와 체력을 저장
+  }
   drawFrame();                            // 그리기
 }
 

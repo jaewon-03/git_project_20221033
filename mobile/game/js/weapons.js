@@ -114,14 +114,19 @@ function moveBoomerang(shot, dt) {
   const isEarly = shot.age < 0.55;                                 // 나가는 동안
   if (isEarly) shot.velocity.multiplyScalar(Math.exp(-dt * 1.1));  // 점점 느려짐
   else {                                                           // 돌아오는 동안
-    if (!shot.isBack) { shot.isBack = true; shot.hits.clear(); }   // 돌아올 때 한 번 더 맞힐 수 있음
+    if (!shot.isBack) {                                            // 돌아올 때 한 번 더 맞힐 수 있음
+      shot.isBack = true;                                          // 돌아오는 중으로
+      shot.hits.clear();                                           // 맞힌 목록을 비움
+    }
     shot.velocity.lerp(hand.clone().sub(point).normalize().multiplyScalar(24), Math.min(1, dt * 7)); // 손 쪽으로 휘어짐
   }
   const next = point.clone().addScaledVector(shot.velocity, dt);   // 다음 자리
   const cell = [next.x, next.y, next.z].map(Math.floor);           // 블록 자리
   if (shatterCrystal(...cell)) shot.age = Math.max(shot.age, 0.55); // 수정을 깨고 돌아섬
-  if (!shot.isBack && isSolid(getBlock(...cell))) { shot.age = 0.55; playEffect('arrowHit', 0.6); } // 벽에 닿으면 돌아섬
-  else point.copy(next);                                           // 돌아올 때는 벽을 지나감 (잃어버리지 않게)
+  if (!shot.isBack && isSolid(getBlock(...cell))) {                // 벽에 닿으면 돌아섬
+    shot.age = 0.55;                                               // 돌아서는 때로 건너뜀
+    playEffect('arrowHit', 0.6);                                   // 탁 부딪히는 소리
+  } else point.copy(next);                                         // 돌아올 때는 벽을 지나감 (잃어버리지 않게)
   mobs.filter((mob) => mob.dyingTime < 0 && !mob.isKept && mob.kind !== 'villager' && !shot.hits.has(mob)).forEach((mob) => { // 안 맞은 상대 (주민·기르는 동물은 빼고)
     const reach = mob.width / 2 + 0.6;                             // 닿는 거리
     if (Math.hypot(mob.position.x - point.x, mob.position.z - point.z) > reach || point.y < mob.position.y - 0.4 || point.y > mob.position.y + mob.height + 0.5) return; // 안 닿음

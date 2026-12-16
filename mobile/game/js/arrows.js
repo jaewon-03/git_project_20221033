@@ -39,7 +39,7 @@ function createArrowMesh() {
   const feather = new THREE.Mesh(featherGeometry, featherMaterial);  // 깃털
   feather.position.z = 0.26;                                         // 뒤 끝에
   group.add(shaft, head, feather);                                   // 묶습니다.
-  return group;                                                      //
+  return group;                                                      // 완성된 화살
 }
 
 /**
@@ -76,6 +76,36 @@ function isInsidePlayerBody(point) {
 export function clearArrows() {
   while (arrows.length > 0) removeArrow(arrows.length - 1);     // 뒤에서부터 지움
 }
+/** 화살이 몹·플레이어·수정·블록에 맞았는지 보고 처리한다. 맞았으면 true */
+function hitSomething(arrow, index) {
+  const point = arrow.mesh.position;                                 // 지금 위치
+  const mob = findMobAt(point, arrow.owner);                     // 몬스터·동물에 맞았는지 쏜 해골 자신은 빼고
+  if (mob) {                                                     // 맞았으면
+    hitMob(mob, arrow.damage, { from: arrow.mesh.position.clone().sub(arrow.velocity) }); // 날아온 쪽 반대로 밀려나게 피해를 줍니다.
+    removeArrow(index);                                              // 화살은 사라집니다.
+    return true;                                                 // 맞았음
+  }
+  if (arrow.owner && isInsidePlayerBody(point)) {                // 해골 화살이 나에게 맞았으면
+    damagePlayer(arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity), `${arrow.owner.type.name}의 화살에 쓰러졌어요`); // 다칩니다.
+    removeArrow(index);                                              // 화살은 사라집니다.
+    return true;                                                 // 맞았음
+  }
+  if (!arrow.owner && shatterCrystal(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))) { // 회복 수정은 화살로 깰 수 있음
+    removeArrow(index);                                              // 화살은 사라짐
+    return true;                                                 // 맞았음
+  }
+  if (isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z)))) { // 블록에 맞았으면
+    arrow.stuckAt = clock.elapsedTime;                           // 박힌 시각을 기억하고 멈춥니다.
+    playEffect('arrowHit');                                      // '탁' 소리
+    return true;                                                 // 맞았음
+  }
+  if (point.y < CONFIG.FALL_LIMIT_Y) {                           // 세계 밖으로 떨어지면 지웁니다.
+    removeArrow(index);                                              // 화살은 사라짐
+    return true;                                                 // 맞았음
+  }
+  return false;                                                      // 안 맞음
+}
+
 /**
  * 날아가는 화살을 움직이고, 맞은 것을 처리한다. (매 프레임)
  * @param {number} dt - 흐른 시간(초)
@@ -89,7 +119,7 @@ export function updateArrows(dt) {
         playEffect('pickup');                                        // 주워서 '뽁'
         removeArrow(i);                                              // 사라집니다.
       }
-      continue;                                                      //
+      continue;                                                      // 박힌 화살은 여기까지
     }
     arrow.velocity.y -= CONFIG.ARROW_GRAVITY * dt;                   // 중력으로 점점 떨어집니다.
     const distance = arrow.velocity.length() * dt;                   // 이번 프레임에 날아갈 거리
@@ -97,25 +127,7 @@ export function updateArrows(dt) {
     const step = arrow.velocity.clone().multiplyScalar(dt / steps);  // 한 번에 움직일 거리
     for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                                // 나눈 만큼
       arrow.mesh.position.add(step);                                 // 움직이고
-      const point = arrow.mesh.position;                             // 지금 위치
-      const mob = findMobAt(point, arrow.owner);                     // 몬스터·동물에 맞았는지 쏜 해골 자신은 빼고
-      if (mob) {                                                     // 맞았으면
-        hitMob(mob, arrow.damage, { from: arrow.mesh.position.clone().sub(arrow.velocity) }); // 날아온 쪽 반대로 밀려나게 피해를 줍니다.
-        removeArrow(i);                                              // 화살은 사라집니다.
-        break;                                                       //
-      }
-      if (arrow.owner && isInsidePlayerBody(point)) {                // 해골 화살이 나에게 맞았으면
-        damagePlayer(arrow.damage, arrow.mesh.position.clone().sub(arrow.velocity), `${arrow.owner.type.name}의 화살에 쓰러졌어요`); // 다칩니다.
-        removeArrow(i);                                              // 화살은 사라집니다.
-        break;                                                       // 더 볼 필요 없이 멈춥니다.
-      }
-      if (!arrow.owner && shatterCrystal(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))) { removeArrow(i); break; } // 회복 수정은 화살로 깰 수 있음
-      if (isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z)))) { // 블록에 맞았으면
-        arrow.stuckAt = clock.elapsedTime;                           // 박힌 시각을 기억하고 멈춥니다.
-        playEffect('arrowHit');                                      // '탁' 소리
-        break;                                                       //
-      }
-      if (point.y < CONFIG.FALL_LIMIT_Y) { removeArrow(i); break; }  // 세계 밖으로 떨어지면 지웁니다.
+      if (hitSomething(arrow, i)) break;                             // 맞았으면 멈춤
     }
     if (arrows[i] === arrow && arrow.stuckAt < 0) arrow.mesh.lookAt(arrow.mesh.position.clone().sub(arrow.velocity)); // 날아가는 방향으로 화살 끝이 향하게 (앞이 -z라 반대쪽을 봄)
   }

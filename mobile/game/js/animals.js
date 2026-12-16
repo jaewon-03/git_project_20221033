@@ -34,11 +34,22 @@ function showLove(mob, count = 5) {
 export function feedAnimal(mob, itemId) {
   const foods = FEED[mob.kind];                                    // 좋아하는 먹이
   if (!foods || itemId === null || !foods.some((key) => getIdByKey(key) === itemId)) return false; // 동물이 아니거나 안 좋아함
-  if (!mob.isKept && mobs.filter((other) => other.isKept).length >= CONFIG.FARM_ANIMAL_LIMIT) { showMessage(`기르는 동물은 ${CONFIG.FARM_ANIMAL_LIMIT}마리까지예요`); return false; } // 너무 많음
+  if (!mob.isKept && mobs.filter((other) => other.isKept).length >= CONFIG.FARM_ANIMAL_LIMIT) { // 너무 많음
+    showMessage(`기르는 동물은 ${CONFIG.FARM_ANIMAL_LIMIT}마리까지예요`);      // 상한을 알려 줌
+    return false;                                                  // 아니라고 알려 줌
+  }
   mob.isKept = true;                                               // 이제 기르는 동물
   mob.fleeUntil = 0;                                               // 마음을 놓음
-  if (mob.growLeft > 0) { mob.growLeft *= 0.8; showLove(mob, 3); playEffect('eat'); return true; } // 새끼는 더 빨리 자람
-  if (mob.loveTime > 0 || mob.restTime > 0) { showMessage(mob.loveTime > 0 ? '이미 짝을 찾고 있어요' : `${mob.type.name}이(가) 쉬고 있어요`); return false; } // 지금은 안 먹음
+  if (mob.growLeft > 0) {                                          // 새끼는 더 빨리 자람
+    mob.growLeft *= 0.8;                                           // 남은 자랄 시간을 줄임
+    showLove(mob, 3);                                              // 하트를 조금 띄움
+    playEffect('eat');                                             // 먹는 소리
+    return true;                                                   // 그렇다고 알려 줌
+  }
+  if (mob.loveTime > 0 || mob.restTime > 0) {                      // 지금은 안 먹음
+    showMessage(mob.loveTime > 0 ? '이미 짝을 찾고 있어요' : `${mob.type.name}이(가) 쉬고 있어요`); // 왜 안 먹는지 알려 줌
+    return false;                                                  // 아니라고 알려 줌
+  }
   mob.loveTime = CONFIG.LOVE_SECONDS;                              // 짝을 찾기 시작
   showLove(mob, 8);                                                // 분홍 조각
   playEffect('eat');                                               // 냠
@@ -63,14 +74,21 @@ function resizeBaby(mob) {
 
 /** 짝 찾기·새끼 낳기·자라기 (mobs.js가 동물마다 부름) */
 export function updateAnimal(mob, dt) {
-  if (mob.growLeft > 0) { mob.growLeft = Math.max(0, mob.growLeft - dt); resizeBaby(mob); } // 조금씩 자람
+  if (mob.growLeft > 0) {                                          // 조금씩 자람
+    mob.growLeft = Math.max(0, mob.growLeft - dt);                 // 남은 시간을 줄임 (0 아래로는 안 감)
+    resizeBaby(mob);                                               // 자란 만큼 몸을 키움
+  }
   if (mob.restTime > 0) mob.restTime -= dt;                        // 쉬는 시간
   if (!(mob.loveTime > 0)) return;                                 // 짝을 찾는 중이 아님
   mob.loveTime -= dt;                                              // 시간이 감
   if (Math.random() < dt * 2) showLove(mob, 1);                    // 가끔 분홍 조각
   const mate = findMate(mob);                                      // 짝
   if (!mate || mob.position.distanceTo(mate.position) > mob.width + 0.7) return; // 없거나 아직 멂
-  [mob, mate].forEach((parent) => { parent.loveTime = 0; parent.restTime = CONFIG.BREED_REST_SECONDS; showLove(parent, 6); }); // 둘 다 쉼
+  [mob, mate].forEach((parent) => {                                // 둘 다 쉼
+    parent.loveTime = 0;                                           // 짝 찾기를 끝냄
+    parent.restTime = CONFIG.BREED_REST_SECONDS;                   // 한동안 다시 짝짓지 않음
+    showLove(parent, 6);                                           // 하트를 많이 띄움
+  });
   const { x, y, z } = mob.position;                                // 태어날 자리
   makeBaby(spawnMob(mob.kind, (x + mate.position.x) / 2, y, (z + mate.position.z) / 2)); // 새끼
   spawnXpOrbs(4, x, y + 0.6, z);                                   // 경험치

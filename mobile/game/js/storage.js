@@ -29,7 +29,7 @@ const WORLD_KEYS = { over: CONFIG.STORAGE_KEY, hell: CONFIG.STORAGE_KEY.replace(
 
 /** 저장 예약이 남아 있는지 (창을 닫을 때 바로 저장하려고) */
 export function hasPendingSave() {
-  return saveTimer !== null;                                    //
+  return saveTimer !== null;                                    // 예약이 있으면 true
 }
 
 /**
@@ -55,7 +55,7 @@ export function stackToSave(item) {
   if (!item) return null;                                                   // 빈 칸
   const saved = [item.id, item.count, item.durability ?? 0];                 // 번호·개수·내구도
   if (item.enchants) saved.push(item.enchants);                              // 걸린 마법 (있을 때만 네 번째에)
-  return saved;                                                              //
+  return saved;                                                              // 읽은 값
 }
 
 /** 저장된 마법 중에서 이 물건에 걸 수 있는 올바른 것만 골라 돌려준다. (망가진 저장을 그대로 믿지 않음) */
@@ -63,7 +63,7 @@ function readEnchants(id, saved) {
   if (!isTool(id) || !saved || typeof saved !== 'object') return undefined;  // 도구·갑옷이 아니거나 마법이 없음
   const valid = Object.entries(saved).filter(([key, level]) => Object.hasOwn(ENCHANTMENTS, key) // 있는 마법이고
     && ENCHANTMENTS[key].fits(ITEM_TYPES[id]) && Number.isInteger(level) && level >= 1 && level <= ENCHANTMENTS[key].max); // 맞는 물건·단계만
-  return Object.fromEntries(valid);                                          //
+  return Object.fromEntries(valid);                                          // 올바른 것만 묶어서
 }
 
 /** 저장된 [번호, 개수, 내구도]를 확인해 칸으로 되돌린다. 이상한 값이면 null (빈 칸) */
@@ -114,7 +114,7 @@ export function loadInventory() {
   } catch (error) {                                             // 읽기에 실패하면
     console.warn('저장된 인벤토리를 불러오지 못해 처음 블록으로 시작해요:', error); // 이유만 남깁니다.
     fillStartItems();                                           // 처음 블록으로
-    return false;                                               //
+    return false;                                               // 저장하지 못함
   }
 }
 
@@ -168,7 +168,11 @@ function readNumber(value, { min, max, fallback }) {
 /** 저장한 자리에서 이어 하게 한다. 저장이 없거나 자리가 막혔으면 시작 자리 그대로 */
 export function loadPlayer() {
   let saved = null;                                             // 저장한 값
-  try { saved = JSON.parse(localStorage.getItem(CONFIG.PLAYER_STORAGE_KEY) || 'null'); } catch (error) { console.warn('플레이어를 불러오지 못해 시작 자리에서 시작해요:', error); } // 읽기
+  try {                                                         // 저장이 깨졌을 수도 있음
+    saved = JSON.parse(localStorage.getItem(CONFIG.PLAYER_STORAGE_KEY) || 'null'); // 읽기
+  } catch (error) {                                             // 못 읽으면
+    console.warn('플레이어를 불러오지 못해 시작 자리에서 시작해요:', error); // 이유를 남기고 시작 자리에서
+  }
   if (saved && typeof saved === 'object') {                     // 있으면
     state.isCreative = saved.isCreative === true;               // 모드
     state.isBossDefeated = saved.isBossDefeated === true;       // 보스
@@ -186,13 +190,20 @@ export function loadPlayer() {
   applyMode();                                                  // 모드에 맞게 화면을 바꿈
   placePlayerAtSpawn();                                         // 우선 시작 자리
   const position = saved && Array.isArray(saved.position) && saved.position.length === 3 && saved.position.every(Number.isFinite) ? saved.position : null; // 저장한 자리
-  if (!position || !Object.hasOwn(worldChanges, saved.dimension)) { updateChunks(9); return; } // 없으면 시작 자리에서
+  if (!position || !Object.hasOwn(worldChanges, saved.dimension)) { // 없으면 시작 자리에서
+    updateChunks(9);                                            // 둘레 땅을 미리 만듦
+    return;                                                     // 여기서 끝
+  }
   changeWorld(saved.dimension, Math.floor(position[0]), Math.floor(position[2])); // 그 세계로
   state.position.set(...position);                              // 그 자리에
   state.fallStartY = state.position.y;                          // 떨어진 높이를 처음으로
   state.needsPortalExit = true;                                 // 문 안에서 저장했어도 바로 이동하지 않게
   state.isFlying = state.isCreative && saved.isFlying === true; // 날던 중이면 그대로
-  if (position[1] < 0 || isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) { placePlayerAtSpawn(); updateChunks(9); return; } // 막혔으면 시작 자리로
+  if (position[1] < 0 || isBodyBlocked(state.position, CONFIG.PLAYER_WIDTH, CONFIG.PLAYER_HEIGHT)) { // 막혔으면 시작 자리로
+    placePlayerAtSpawn();                                       // 시작 자리로 돌려보냄
+    updateChunks(9);                                            // 둘레 땅을 미리 만듦
+    return;                                                     // 여기서 끝
+  }
   spawnBossIfNeeded();                                          // 공허의 섬이면 보스도
 }
 
@@ -272,7 +283,7 @@ export function handleResetKey() {
   if (now - state.resetAskedAt <= CONFIG.RESET_CONFIRM_SECONDS) { // 조금 전에 한 번 눌렀으면
     state.resetAskedAt = -Infinity;                             // 확인 상태를 풀고
     resetWorld();                                               // 초기화합니다.
-    return;                                                     //
+    return;                                                     // 여기서 끝
   }
   state.resetAskedAt = now;                                     // 처음 누른 시각을 기억하고
   showMessage('R을 한 번 더 누르면 바꾼 블록과 인벤토리가 처음으로 돌아가요');   // 한 번 더 누르라고 알려 줍니다.

@@ -32,5 +32,5 @@ export function createSprite() {
       dot(Math.round(x0 + (x1 - x0) * progress), Math.round(y0 + (y1 - y0) * progress), color); // 가장 가까운 칸에 찍습니다.
     }
   };
-  return { grid, dot, line };                                                   //
+  return { grid, dot, line };                                                   // 그림판과 그리는 도구
 }

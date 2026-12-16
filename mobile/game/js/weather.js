@@ -126,19 +126,29 @@ function respawnDrop(i, eye, startHigh) {
     dropWait[i] = 0.3 + Math.random() * 0.5;               // 잠시 뒤 다시 시도
     return;                                                // 여기서 끝냅니다.
   }
-  dropX[i] = x; dropZ[i] = z; dropY[i] = top;              // 자리
+  dropX[i] = x;                                            // 자리
+  dropZ[i] = z;                                            // 앞뒤 자리
+  dropY[i] = top;                                          // 시작 높이
   dropFloor[i] = floor;                                    // 바닥
   dropIsSnow[i] = isSnowyColumn(x, z) ? 1 : 0;             // 높은 곳이면 눈송이
 }
 
 /** 빗줄기·눈송이를 움직이고 그림 자료를 고친다. */
 function updateDrops(dt) {
-  if (state.dimension !== 'over') { rainLines.visible = false; snowPoints.visible = false; dropY.fill(HIDDEN_Y); return; } // 다른 세계에는 비가 안 옴
+  if (state.dimension !== 'over') {                        // 다른 세계에는 비가 안 옴
+    rainLines.visible = false;                             // 비를 숨김
+    snowPoints.visible = false;                            // 눈도 숨김
+    dropY.fill(HIDDEN_Y);                                  // 빗방울을 모두 안 보이는 곳으로
+    return;                                                // 여기서 끝
+  }
   const eye = camera.position;                             // 카메라 (빗줄기가 따라다님)
   const isVisible = state.rainLevel > 0.01;                // 비가 오는지
   rainLines.visible = isVisible;                           // 그치면 그리지 않음 (PERF)
   snowPoints.visible = isVisible;                          // 그치면 눈송이도 그리지 않음
-  if (!isVisible) { dropY.fill(HIDDEN_Y); return; }        // 다음에 다시 오면 처음부터
+  if (!isVisible) {                                        // 다음에 다시 오면 처음부터
+    dropY.fill(HIDDEN_Y);                                  // 빗방울을 모두 안 보이는 곳으로
+    return;                                                // 여기서 끝
+  }
   const activeCount = Math.floor(DROP_COUNT * Math.min(1, state.rainLevel * 1.3)); // 비가 약하면 일부만
   const wind = state.weather === 'thunder' ? 0.25 : 0.1;   // 천둥 칠 때는 바람에 더 기울어짐
   const time = performance.now() / 1000;                   // 눈송이 흔들림용 시각
@@ -179,7 +189,9 @@ function createBolt() {
     const nextX = x + (Math.random() - 0.5) * 3;           // 옆으로 꺾임
     const nextZ = z + (Math.random() - 0.5) * 3;           // 좌표를 정합니다.
     points.push(x, y, z, nextX, nextY, nextZ);             // 한 토막
-    x = nextX; y = nextY; z = nextZ;                       // 다음 토막 시작
+    x = nextX;                                             // 다음 토막 시작
+    y = nextY;                                             // 높이
+    z = nextZ;                                             // 앞뒤
   }
   const geometry = new THREE.BufferGeometry();             // 모양
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); // 꼭짓점 위치 자료를 붙입니다.

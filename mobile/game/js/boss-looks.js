@@ -135,7 +135,10 @@ export function buildManta() {
   box(body, [1.5, 0.3, 2.8], belly, 0, -0.35, 0);               // 배
   const head = pivot(body, 0, 0, 1.6);                          // 머리
   box(head, [1.4, 0.55, 0.8], back, 0, 0.05, 0.35);             // 얼굴
-  [-0.5, 0.5].forEach((x) => { box(head, [0.2, 0.3, 0.9], back, x, -0.05, 1); box(head, [0.16, 0.16, 0.06], glow, x * 1.1, 0.15, 0.77); }); // 앞지느러미와 눈
+  [-0.5, 0.5].forEach((x) => {                                  // 앞지느러미와 눈
+    box(head, [0.2, 0.3, 0.9], back, x, -0.05, 1);              // 앞지느러미
+    box(head, [0.16, 0.16, 0.06], glow, x * 1.1, 0.15, 0.77);   // 빛나는 눈
+  });
   for (let i = 0; i < 5; i++) box(body, [0.22, 0.06, 0.22], glow, i % 2 ? 0.3 : -0.3, 0.48, 1.1 - i * 0.55); // 등의 별무늬
   const wings = [-1, 1].map((side) => {                         // 양쪽 날개
     const inner = pivot(body, side * 0.85, 0.05, 0.1);          // 안쪽 마디
@@ -162,12 +165,18 @@ export function buildManta() {
 /** 꼬마 가오리 모양: 공허 가오리가 불러내는 작은 부하 */
 export function buildMantaling() {
   const { group, materials, light, material, box, pivot } = createBuilder(); // 부품 상자
-  const back = material(0x3b3670); const glow = material(0x5af0d0, true); // 등·빛
+  const back = material(0x3b3670);                              // 등·빛
+  const glow = material(0x5af0d0, true);                        // 스스로 빛나는 무늬
   const head = pivot(group, 0, 0.5, 0);                         // 몸 전체 (나를 바라봄)
   box(head, [0.5, 0.22, 0.8], back, 0, 0, 0);                   // 몸통
   [-0.14, 0.14].forEach((x) => box(head, [0.07, 0.07, 0.03], glow, x, 0.04, 0.41)); // 눈
   box(head, [0.07, 0.07, 0.6], back, 0, 0, -0.6);               // 꼬리
-  const arms = [-1, 1].map((side) => { const wing = pivot(head, side * 0.25, 0.02, 0); box(wing, [0.6, 0.08, 0.55], back, side * 0.3, 0, 0); box(wing, [0.08, 0.04, 0.4], glow, side * 0.6, 0.03, 0); return wing; }); // 날개 둘
+  const arms = [-1, 1].map((side) => {                          // 날개 둘
+    const wing = pivot(head, side * 0.25, 0.02, 0);             // 어깨 관절
+    box(wing, [0.6, 0.08, 0.55], back, side * 0.3, 0, 0);       // 날개 판
+    box(wing, [0.08, 0.04, 0.4], glow, side * 0.6, 0.03, 0);    // 날개 끝 빛줄
+    return wing;                                                // 만든 날개를 돌려줌
+  });
   return { group, materials, light, legs: [], arms, head };     // 몹 모양
 }
 

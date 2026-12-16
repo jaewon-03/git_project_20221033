@@ -72,7 +72,10 @@ export function removeAllMobs() {
 /** 비율표에서 하나를 무작위로 고른다. */
 export function pickWeighted(table) {
   let roll = Math.random();                                               // 0~1
-  for (const [kind, weight] of table) { roll -= weight; if (roll <= 0) return kind; } // 비율만큼 빼다 0 아래면 그것
+  for (const [kind, weight] of table) {                                 // 비율만큼 빼다 0 아래면 그것
+    roll -= weight;                                                     // 이 종류의 몫을 뺌
+    if (roll <= 0) return kind;                                         // 뽑힌 종류
+  }
   return table[table.length - 1][0];                                      // 혹시 남으면 마지막
 }
 

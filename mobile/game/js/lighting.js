@@ -43,6 +43,7 @@ export function getEmittedLight(blockId) {
  * 너비 우선 탐색으로 빛을 번지게 한다. 한 칸 갈 때마다 1(나뭇잎·물은 2)씩 약해지고, 꽉 찬 블록은 지나가지 못한다.
  * @param {Uint8Array} levels - 칸마다 빛 단계 (바뀜)
  * @param {number} count - 줄에 든 처음 칸 수
+ * PERF: 청크마다 수만 번 도는 곳이라 함수로 더 나누지 않고 한곳에 둔다.
  */
 function spreadLight(levels, count) {
   const width = regionWidth;                                                        // 범위 한 변
@@ -63,12 +64,25 @@ function spreadLight(levels, count) {
     const x = rest - z * width;                                                    // 좌우 위치
     for (let side = 0; side < 6; side++) {                                         // 이웃 6칸
       let next;                                                                    // 이웃 칸 번호
-      if (side === 0) { if (x === 0) continue; next = index - 1; }                 // 왼쪽 (끝이면 없음)
-      else if (side === 1) { if (x === width - 1) continue; next = index + 1; }    // 오른쪽
-      else if (side === 2) { if (z === 0) continue; next = index - width; }        // 뒤
-      else if (side === 3) { if (z === width - 1) continue; next = index + width; } // 앞
-      else if (side === 4) { if (y === 0) continue; next = index - area; }         // 아래
-      else { if (y === height - 1) continue; next = index + area; }                // 위
+      if (side === 0) {                                                 // 왼쪽 (끝이면 없음)
+        if (x === 0) continue;                                          // 왼쪽 끝이면 없음
+        next = index - 1;                                               // 왼쪽 칸 번호
+      } else if (side === 1) {                                          // 오른쪽
+        if (x === width - 1) continue;                                  // 오른쪽 끝이면 없음
+        next = index + 1;                                               // 오른쪽 칸 번호
+      } else if (side === 2) {                                          // 뒤
+        if (z === 0) continue;                                          // 뒤쪽 끝이면 없음
+        next = index - width;                                           // 뒤 칸 번호
+      } else if (side === 3) {                                          // 앞
+        if (z === width - 1) continue;                                  // 앞쪽 끝이면 없음
+        next = index + width;                                           // 앞 칸 번호
+      } else if (side === 4) {                                          // 아래
+        if (y === 0) continue;                                          // 바닥이면 없음
+        next = index - area;                                            // 아래 칸 번호
+      } else {                                                          // 위
+        if (y === height - 1) continue;                                 // 꼭대기면 없음
+        next = index + area;                                            // 위 칸 번호
+      }
       const block = regionFilter[next];                                                  // 이웃이 빛을 막는 정도
       if (block >= MAX_LIGHT) continue;                                            // 꽉 찬 블록이면 못 감
       const nextLevel = level - 1 - block;                                         // 한 칸 가며 약해진 빛
@@ -102,7 +116,10 @@ function fillLightColumn({ rx, rz, originX, originZ }, skySeeds, blockSeeds) {
   let level = MAX_LIGHT;                                                       // 하늘에서 내려오는 빛
   for (let y = CONFIG.WORLD_HEIGHT - 1; y >= 0; y--) {                                      // 위에서 아래로
     const index = rx + rz * regionWidth + y * regionArea;                      // 범위 안 칸 번호
-    if (!other) { regionFilter[index] = MAX_LIGHT; continue; }                 // 안 만든 청크는 막힌 것으로 봄
+    if (!other) {                                                       // 안 만든 청크는 막힌 것으로 봄
+      regionFilter[index] = MAX_LIGHT;                                  // 빛이 못 지나가게
+      continue;                                                         // 다음으로 넘어감
+    }
     const blockId = other.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 그 칸 블록
     const filter = LIGHT_FILTER[blockId];                                      // 빛을 막는 정도
     regionFilter[index] = filter;                                              // 기억
@@ -110,7 +127,10 @@ function fillLightColumn({ rx, rz, originX, originZ }, skySeeds, blockSeeds) {
     regionSky[index] = level;                                                  // 그 칸 하늘빛
     if (level > 1) regionQueue[skySeeds++] = index;                            // 옆으로 번질 처음 칸
     const emit = LIGHT_EMIT[blockId];                                          // 이 칸이 내는 빛
-    if (emit > 0) { regionBlock[index] = emit; blockSeeds.push(index); }       // 횃불이면 처음 칸
+    if (emit > 0) {                                                     // 횃불이면 처음 칸
+      regionBlock[index] = emit;                                        // 내는 빛을 적고
+      blockSeeds.push(index);                                           // 여기서부터 번지게
+    }
   }
   return skySeeds;                                              // 늘어난 수
 }

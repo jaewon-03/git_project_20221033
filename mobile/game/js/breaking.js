@@ -96,10 +96,13 @@ export function breakTargetBlock() {
   if (!target) return;                                          // 조준한 블록이 없으면 아무것도 안 합니다.
   const blockId = getBlock(target.x, target.y, target.z);       // 부수는 블록
   const { held, canHarvest } = getToolInfo(blockId);            // 든 도구
-  if (BLOCK_TYPES[blockId].unbreakable && !state.isCreative) { showMessage(`${BLOCK_TYPES[blockId].name}은(는) 부술 수 없어요`); return; } // 안내
+  if (BLOCK_TYPES[blockId].unbreakable && !state.isCreative) {  // 안내
+    showMessage(`${BLOCK_TYPES[blockId].name}은(는) 부술 수 없어요`);   // 부술 수 없다고 알림
+    return;                                                     // 여기서 끝
+  }
   if (!breakBlockAt(target.x, target.y, target.z, canHarvest)) return; // 부수고 떨어뜨립니다.
   if (held && BLOCK_TYPES[blockId].hardness > 0) wearSelectedTool(1); // 도구로 캤으면 조금 닳습니다. (풀·꽃은 안 닳음)
   if (!canHarvest && !state.isCreative) showMessage('알맞은 곡괭이가 있어야 얻을 수 있어요');  // 아무것도 안 나온 이유
   state.breaking.key = '';                                      // 캐기를 끝냅니다.
-  state.breaking.progress = 0;                                  //
+  state.breaking.progress = 0;                                  // 처음부터 다시 캠
 }

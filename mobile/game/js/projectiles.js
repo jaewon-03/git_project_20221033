@@ -94,6 +94,47 @@ function landPearl(safe) {
   hurtPlayer(CONFIG.PEARL_DAMAGE, null, '공허 구슬로 무리하게 이동했어요'); // 조금 다침
 }
 
+/** 별의 눈: 느려지며 날다가 멈추면 떨어지거나 깨진다. */
+function updateStarEye(shot, index, dt) {
+  shot.velocity.multiplyScalar(Math.exp(-dt * 0.6));        // 점점 느려짐
+  shot.mesh.position.addScaledVector(shot.velocity, dt);    // 이동
+  if (Math.random() < dt * 20) spawnColorParticles(shot.mesh.position.x - 0.5, shot.mesh.position.y - 0.5, shot.mesh.position.z - 0.5, 0x5af0d0, 1); // 자국
+  if (shot.age < 2.6) return;                             // 아직
+  const { x, y, z } = shot.mesh.position;                   // 멈춘 자리
+  if (Math.random() < 0.8 || state.isCreative) {            // 대부분은 떨어져서 다시 주움
+    if (!state.isCreative) spawnDrop({ id: ITEM_ID.starEye, count: 1 }, x, y, z); // 떨어진 별의 눈을 남김
+  } else {                                                  // 가끔 깨짐
+    spawnColorParticles(x - 0.5, y - 0.5, z - 0.5, 0x5af0d0, 14); // 깨진 조각이 튐
+    playEffect('toolBreak', 0.5);                           // 깨지는 소리
+  }
+  removeShot(index);                                            // 없앰
+}
+
+/** 구슬·불덩이를 조금씩 나눠 움직이고, 부딪히면 처리한다. */
+function flyShot(shot, index, dt) {
+  const steps = Math.max(1, Math.ceil(shot.velocity.length() * dt / 0.25)); // 벽을 뚫지 않게 나눔
+  for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                           // 조금씩
+    const before = shot.mesh.position.clone();                // 바로 앞 자리
+    shot.mesh.position.addScaledVector(shot.velocity, dt / steps); // 이동
+    const point = shot.mesh.position;                         // 새 자리
+    const hitsBlock = isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))); // 블록에 닿음
+    const hitsPlayer = shot.kind === 'ball' && isNearPlayer(point, 0.15); // 플레이어에 닿음
+    if (hitsBlock || hitsPlayer) {                            // 터지거나 이동
+      removeShot(index);                                          // 날아가던 것은 사라짐
+      if (shot.kind === 'pearl') {                            // 공허 구슬이면
+        landPearl(before);                                    // 그 자리로 이동
+      } else {                                                // 아니면
+        burstBall(shot);                                      // 불덩이면 터짐
+      }
+      break;                                                  // 반복을 그만둠
+    }
+    if (point.y < CONFIG.FALL_LIMIT_Y || shot.age > 8) {      // 너무 멀리 감
+      removeShot(index);                                          // 날아가던 것은 사라짐
+      break;                                                  // 반복을 그만둠
+    }
+  }
+}
+
 /**
  * 매 프레임 움직인다.
  * @param {number} dt - 지난 프레임부터 흐른 시간(초)
@@ -107,26 +148,10 @@ export function updateProjectiles(dt) {
     shot.mesh.rotation.x += dt * 6;                             // 빙글빙글
     shot.mesh.rotation.y += dt * 9;                             // 돎
     if (shot.kind === 'eye') {                                  // 별의 눈
-      shot.velocity.multiplyScalar(Math.exp(-dt * 0.6));        // 점점 느려짐
-      shot.mesh.position.addScaledVector(shot.velocity, dt);    // 이동
-      if (Math.random() < dt * 20) spawnColorParticles(shot.mesh.position.x - 0.5, shot.mesh.position.y - 0.5, shot.mesh.position.z - 0.5, 0x5af0d0, 1); // 자국
-      if (shot.age < 2.6) continue;                             // 아직
-      const { x, y, z } = shot.mesh.position;                   // 멈춘 자리
-      if (Math.random() < 0.8 || state.isCreative) { if (!state.isCreative) spawnDrop({ id: ITEM_ID.starEye, count: 1 }, x, y, z); } // 대부분은 떨어져서 다시 주움
-      else { spawnColorParticles(x - 0.5, y - 0.5, z - 0.5, 0x5af0d0, 14); playEffect('toolBreak', 0.5); } // 가끔 깨짐
-      removeShot(i);                                            // 없앰
+      updateStarEye(shot, i, dt);                               // 느려지다 멈춤
       continue;                                                 // 다음
     }
-    const steps = Math.max(1, Math.ceil(shot.velocity.length() * dt / 0.25)); // 벽을 뚫지 않게 나눔
-    for (let stepIndex = 0; stepIndex < steps; stepIndex++) {                           // 조금씩
-      const before = shot.mesh.position.clone();                // 바로 앞 자리
-      shot.mesh.position.addScaledVector(shot.velocity, dt / steps); // 이동
-      const point = shot.mesh.position;                         // 새 자리
-      const hitsBlock = isSolid(getBlock(Math.floor(point.x), Math.floor(point.y), Math.floor(point.z))); // 블록에 닿음
-      const hitsPlayer = shot.kind === 'ball' && isNearPlayer(point, 0.15); // 플레이어에 닿음
-      if (hitsBlock || hitsPlayer) { removeShot(i); if (shot.kind === 'pearl') landPearl(before); else burstBall(shot); break; } // 터지거나 이동
-      if (point.y < CONFIG.FALL_LIMIT_Y || shot.age > 8) { removeShot(i); break; } // 너무 멀리 감
-    }
+    flyShot(shot, i, dt);                                       // 날아가다 부딪히면 터지거나 이동
   }
 }
 

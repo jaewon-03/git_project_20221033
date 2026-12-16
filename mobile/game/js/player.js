@@ -168,9 +168,11 @@ function getMoveStep(dt) {
   const move = getMoveDirection().multiplyScalar(getMoveSpeed() * dt);   // 이번 프레임에 걸어갈 거리
   if (state.isGliding) move.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).multiplyScalar(CONFIG.GLIDE_SPEED * Math.max(0.35, Math.cos(state.pitch)) * dt); // 활공은 보는 쪽으로 저절로 나아감
   if (Math.abs(state.pushX) + Math.abs(state.pushZ) > 0.2) {      // 보스에게 밀리는 중
-    move.x += state.pushX * dt; move.z += state.pushZ * dt;       // 밀려남
+    move.x += state.pushX * dt;                                 // 밀려남
+    move.z += state.pushZ * dt;                                 // 앞뒤로도 밀려남
     const rest = Math.exp(-dt * 2.6);                             // 점점 약해짐
-    state.pushX *= rest; state.pushZ *= rest;                     // 줄이기
+    state.pushX *= rest;                                        // 줄이기
+    state.pushZ *= rest;                                        // 앞뒤 힘도 줄임
   }
   return move;                                                  // 정한 거리
 }
@@ -232,8 +234,14 @@ export function updatePlayer(dt) {
 
 /** 세계 아래로 떨어졌을 때: 지상은 시작 자리로, 공허의 섬은 쓰러짐 (크리에이티브는 위로 돌려보냄) */
 function handleVoidFall() {
-  if (state.dimension === 'over') { placePlayerAtSpawn(); return; } // 지상
-  if (!state.isCreative) { hurtPlayer(CONFIG.MAX_HEALTH, null, '끝없는 공허 속으로 떨어졌어요'); return; } // 쓰러짐
+  if (state.dimension === 'over') {                             // 지상
+    placePlayerAtSpawn();                                       // 시작 자리로 돌려보냄
+    return;                                                     // 여기서 끝
+  }
+  if (!state.isCreative) {                                      // 쓰러짐
+    hurtPlayer(CONFIG.MAX_HEALTH, null, '끝없는 공허 속으로 떨어졌어요');    // 쓰러짐
+    return;                                                     // 여기서 끝
+  }
   state.position.y = CONFIG.WORLD_HEIGHT;                       // 크리에이티브는 섬 위 하늘로
   state.isFlying = true;                                        // 나는 채로
   state.velocityY = 0;                                          // 멈춤

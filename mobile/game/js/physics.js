@@ -39,7 +39,7 @@ export function isBodyBlocked(position, width, height) {
   const maxZ = Math.floor(position.z + half - EDGE);            // 가장 뒤쪽 블록 z
   for (let x = minX; x <= maxX; x++) {                            // 몸이 걸친 칸을 모두 봅니다.
     for (let y = minY - 1; y <= maxY; y++) {                      // 아래 칸의 울타리가 위로 솟아 있을 수 있어 한 칸 아래부터 봅니다.
-      for (let z = minZ; z <= maxZ; z++) {                        //
+      for (let z = minZ; z <= maxZ; z++) {                        // 앞뒤 칸마다
         const blockId = getBlock(x, y, z);                        // 그 칸의 블록
         if (!isSolid(blockId)) continue;                          // 빈 칸·물·풀은 지나갈 수 있습니다.
         const boxes = getCollisionBoxes(blockId, x, y, z);        // 꽉 차지 않은 블록의 실제 모양
@@ -95,7 +95,7 @@ export function snapBodyToBlockFace(body, axis, stepDistance) {
   let blocked = stepDistance;                                     // 여기는 막힘
   for (let i = 0; i < 10; i++) {                                  // 10번 나누면 0.25칸이 0.0003칸까지 좁혀집니다.
     const middle = (free + blocked) / 2;                          // 가운데를 시험해 보고
-    body.position[axis] = before + middle;                        //
+    body.position[axis] = before + middle;                        // 안 부딪히는 만큼만 옮김
     if (isBodyBlocked(body.position, body.width, body.height)) blocked = middle; // 막히면 앞쪽 반
     else free = middle;                                           // 안 막히면 뒤쪽 반
   }

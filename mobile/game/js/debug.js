@@ -38,7 +38,7 @@ export function updateDebug(dt) {
   if (elapsed < 0.5) return;                                  // 0.5초가 안 됐으면 끝
   fps = Math.round(frameCount / elapsed);                     // 초당 프레임 수
   frameCount = 0;                                             // 다시 셉니다.
-  elapsed = 0;                                                //
+  elapsed = 0;                                                // 시간을 다시 셈
   if (!state.showDebug) return;                               // 꺼져 있으면 글은 안 바꿉니다.
   const { x, y, z } = state.position;                         // 발 위치
   const chunk = toChunkCoords(Math.floor(x), Math.floor(z));  // 있는 청크
@@ -48,11 +48,11 @@ export function updateDebug(dt) {
   const info = renderer.info.render;                          // 그리기 통계
   debugInfo.textContent = [                                   // 줄마다 정보
     `Voxel World · ${fps} FPS · ${getWorldLabel()} · ${state.isCreative ? '크리에이티브' : '서바이벌'}`, // 프레임 수·세계·모드
-    `위치 X ${x.toFixed(2)} / Y ${y.toFixed(2)} / Z ${z.toFixed(2)}`, //
-    `청크 ${chunk.cx}, ${chunk.cz} · 불러온 청크 ${chunks.size}개`,     //
+    `위치 X ${x.toFixed(2)} / Y ${y.toFixed(2)} / Z ${z.toFixed(2)}`, // 서 있는 자리
+    `청크 ${chunk.cx}, ${chunk.cz} · 불러온 청크 ${chunks.size}개`,     // 청크와 불러온 수
     `바라보는 방향 ${facing} · ${['1인칭', '3인칭(뒤)', '3인칭(앞)'][state.viewMode]}`, // 지금 시점도
-    `발밑 ${below} · 조준 ${target}`,                          //
-    `시각 ${formatTimeOfDay(state.timeOfDay)} · 바꾼 블록 ${changedBlocks.size}개`, //
+    `발밑 ${below} · 조준 ${target}`,                          // 발밑과 조준한 블록
+    `시각 ${formatTimeOfDay(state.timeOfDay)} · 바꾼 블록 ${changedBlocks.size}개`, // 게임 속 시각과 바꾼 블록 수
     `몬스터 ${mobs.filter((mob) => mob.type.hostile).length} · 동물 ${mobs.filter((mob) => !mob.type.hostile).length} · 떨어진 물건 ${drops.length} · 화살 ${arrows.length}`, // 몹·물건 수
     `날씨 ${{ clear: '맑음', rain: '비', thunder: '천둥번개' }[state.weather]} (${Math.round(state.weatherTimer)}초 뒤 바뀜) · 배고픔 ${Math.ceil(state.hunger)} · 삼각형 ${info.triangles.toLocaleString()}개`, // 날씨·배고픔
   ].join('\n');                                               // 줄바꿈으로 잇습니다.

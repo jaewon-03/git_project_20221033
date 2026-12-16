@@ -54,23 +54,23 @@ function createPixelTexture(size, draw) {
   draw(canvas.getContext('2d'), size);                      // 그림을 그립니다.
   const texture = new THREE.CanvasTexture(canvas);          // 텍스처로 바꿉니다.
   texture.magFilter = THREE.NearestFilter;                  // 픽셀을 또렷하게
-  texture.minFilter = THREE.NearestFilter;                  //
+  texture.minFilter = THREE.NearestFilter;                  // 멀리서도 픽셀이 또렷하게
   texture.colorSpace = THREE.SRGBColorSpace;                // 색이 원래대로 보이게
-  return texture;                                           //
+  return texture;                                           // 완성된 그림
 }
 
 // ----- 해: 네모난 밝은 해 + 은은한 빛무리 -----
 const sunTexture = createPixelTexture(16, (ctx, size) => {   // 해 그림 (가운데 밝고 바깥은 반투명)
   ctx.fillStyle = 'rgba(255, 236, 160, 0.35)';               // 바깥 빛무리
-  ctx.fillRect(0, 0, size, size);                            //
+  ctx.fillRect(0, 0, size, size);                            // 판 전체를 칠함
   ctx.fillStyle = '#fff6c8';                                 // 해 본체
-  ctx.fillRect(4, 4, 8, 8);                                  //
+  ctx.fillRect(4, 4, 8, 8);                                  // 가운데 네모
 });
 const sun = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), createSkyMaterial({ map: sunTexture })); // 해 물체
 // ----- 달: 회색 무늬가 있는 네모난 달 -----
 const moonTexture = createPixelTexture(16, (ctx) => {        // 달 그림
   ctx.fillStyle = '#e6ecf5';                                 // 밝은 회색 바탕
-  ctx.fillRect(4, 4, 8, 8);                                  //
+  ctx.fillRect(4, 4, 8, 8);                                  // 가운데 네모
   ctx.fillStyle = '#b9c2cf';                                 // 어두운 무늬(분화구)
   [[5, 5], [9, 6], [7, 9], [10, 10], [6, 11]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1)); // 점 몇 개
 });
@@ -93,7 +93,10 @@ const cloudTexture = createPixelTexture(48, (ctx, size) => { // 구름 무늬 (�
   for (let y = 0; y < size; y++) {                           // 세로 한 줄씩
     for (let x = 0; x < size; x++) {                         // 가로 한 칸씩
       const wave = Math.sin(x * 0.35) + Math.sin(y * 0.29 + x * 0.12) + Math.sin((x + y) * 0.17); // 겹친 물결로 덩어리 모양을 만듭니다.
-      if (wave > 1.1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); } // 값이 큰 곳만 흰 구름
+      if (wave > 1.1) {                                      // 값이 큰 곳만 흰 구름
+        ctx.fillStyle = '#ffffff';                           // 흰색으로
+        ctx.fillRect(x, y, 1, 1);                            // 한 점을 찍음
+      }
     }
   }
 });
@@ -104,14 +107,17 @@ const cloudFade = createPixelTexture(64, (ctx, size) => {    // 판 가장자리
   const gradient = ctx.createRadialGradient(size / 2, size / 2, size * 0.2, size / 2, size / 2, size / 2); // 동그란 그라데이션
   gradient.addColorStop(0, '#ffffff');                       // 가운데는 다 보이고
   gradient.addColorStop(1, '#000000');                       // 바깥은 안 보임
-  ctx.fillStyle = gradient;                                  //
-  ctx.fillRect(0, 0, size, size);                            //
+  ctx.fillStyle = gradient;                                  // 서서히 바뀌는 색
+  ctx.fillRect(0, 0, size, size);                            // 판 전체를 칠함
 });
 cloudFade.magFilter = THREE.LinearFilter;                     // 흐림은 부드럽게
 const cloudMaterial = createSkyMaterial({ map: cloudTexture, alphaMap: cloudFade, opacity: 0.85, side: THREE.DoubleSide }); // 구름 재질
 const clouds = new THREE.Mesh(new THREE.PlaneGeometry(CLOUD_SIZE, CLOUD_SIZE), cloudMaterial); // 구름 판
 clouds.rotation.x = -Math.PI / 2;                             // 바닥과 나란하게 눕힙니다.
-[sun, moon, stars].forEach((object) => { object.renderOrder = -1; scene.add(object); }); // 하늘 물체는 가장 먼저 그려서 땅 뒤로 숨게 합니다.
+[sun, moon, stars].forEach((object) => {                     // 하늘 물체는 가장 먼저 그려서 땅 뒤로 숨게 합니다.
+  object.renderOrder = -1;                                   // 가장 먼저 그림
+  scene.add(object);                                         // 무대에 올림
+});
 clouds.renderOrder = 2;                                       // 구름은 물 다음에 그립니다. (반투명끼리 순서)
 scene.add(clouds);                                            // 무대에 넣습니다.
 
@@ -167,7 +173,8 @@ function updateFog(daylight) {
   lavaTint.classList.toggle('is-active', state.isHeadInLava);     // 용암 속이면 주황으로 덮습니다.
   if (state.isHeadInLava) {                                       // 눈이 용암 속이면
     scene.fog.color.setHex(0xd2480e);                             // 주황으로
-    scene.fog.near = 0; scene.fog.far = 2.5;                      // 코앞만 보임
+    scene.fog.near = 0;                                      // 코앞만 보임
+    scene.fog.far = 2.5;                                     // 2.5칸 앞까지만 보임
   } else if (state.isHeadInWater) {                               // 물속이면
     scene.fog.color.copy(waterColor).multiplyScalar(0.4 + daylight * 0.6); // 파란 안개 (밤에는 더 어둡게)
     scene.fog.near = 0.5;                                    // 가까이부터
@@ -182,7 +189,10 @@ function updateFog(daylight) {
 /** 동굴에 들어가면 눈이 적응하듯 천천히 안개를 어둡게 한다. */
 function updateCaveLight(dt) {
   caveCheckTimer -= dt;                                      // 동굴 확인 간격
-  if (caveCheckTimer <= 0) { caveCheckTimer = 0.25; caveTarget = measureSkyOpenness(); } // 0.25초마다 하늘이 보이는지 확인
+  if (caveCheckTimer <= 0) {                                 // 0.25초마다 하늘이 보이는지 확인
+    caveCheckTimer = 0.25;                                   // 다음 확인까지 시간
+    caveTarget = measureSkyOpenness();                       // 하늘이 얼마나 보이는지 잼
+  }
   caveLight += (caveTarget - caveLight) * Math.min(1, dt * 1.5); // 눈이 적응하듯 천천히 어두워지고 밝아짐
 }
 
@@ -207,7 +217,7 @@ function placeSkyObjects(angle, sunHeight) {
   sun.position.copy(eye).addScaledVector(sunDirection, SKY_DISTANCE); // 해를 해 방향 먼 곳에
   sun.lookAt(eye);                                           // 판이 카메라를 보게 합니다.
   moon.position.copy(eye).addScaledVector(sunDirection, -SKY_DISTANCE); // 달은 해 반대편
-  moon.lookAt(eye);                                          //
+  moon.lookAt(eye);                                          // 늘 나를 향하게
   stars.position.copy(eye);                                  // 별은 카메라를 따라다닙니다. (아무리 걸어도 멀리 있는 것처럼)
   stars.rotation.z = angle;                                  // 시간에 따라 하늘이 천천히 돕니다.
   stars.material.opacity = (1 - smoothStep(-0.25, 0.05, sunHeight)) * (1 - state.rainLevel); // 밤에만 보입니다. 비 오면 구름에 가림

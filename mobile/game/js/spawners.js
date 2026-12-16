@@ -21,7 +21,8 @@ let timer = 2;                                                     // 다음에 
 /** 소환석 둘레에 몬스터 하나를 세운다. */
 function summonNear(room) {
   for (let tries = 0; tries < 8; tries++) {                        // 여러 번
-    const x = room.x + Math.floor(Math.random() * 7) - 3; const z = room.z + Math.floor(Math.random() * 7) - 3; // 방 안 아무 곳
+    const x = room.x + Math.floor(Math.random() * 7) - 3;          // 방 안 아무 곳
+    const z = room.z + Math.floor(Math.random() * 7) - 3;          // 앞뒤 자리
     if ((x === room.x && z === room.z) || isSolid(getBlock(x, room.y + 1, z)) || isSolid(getBlock(x, room.y + 2, z))) continue; // 막힘
     if ((getLightLevels(x, room.y + 1, z) & 15) > CONFIG.SPAWN_MAX_LIGHT) continue; // 횃불로 밝은 곳
     const mob = spawnMob(room.kind, x + 0.5, room.y + 1, z + 0.5); // 나타남

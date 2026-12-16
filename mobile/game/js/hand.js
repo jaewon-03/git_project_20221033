@@ -24,7 +24,7 @@ const handSun = new THREE.DirectionalLight(0xffffff, 0.6);                 // �
 handSun.position.set(-1, 2, 1);                                            // 왼쪽 위 앞에서 비춤
 handScene.add(handLight, handSun);                                         // 무대에 넣습니다.
 const holder = new THREE.Group();                                          // 손 위치·흔들림을 담당하는 묶음 (원점 = 주먹)
-handScene.add(holder);                                                     //
+handScene.add(holder);                                                     // 손 무대에 올림
 // 팔: 소매(웃옷 색) + 손(살색). 주먹이 원점에 오고 팔은 카메라 쪽(+z)·아래로 뻗습니다.
 const arm = new THREE.Group();                                             // 팔 묶음
 const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.62), new THREE.MeshLambertMaterial({ color: CONFIG.AVATAR_COLORS.jacket })); // 소매

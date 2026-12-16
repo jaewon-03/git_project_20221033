@@ -43,18 +43,31 @@ export function animateDragon(boss, dt) {
 export function moveDragon(boss, dt) {
   const isAngry = boss.health < boss.type.health / 2;           // 반 넘게 다치면 화가 남
   const pace = isAngry ? 1.3 : 1;                               // 화나면 빨라짐
-  if (isAngry && !boss.wasAngry) { boss.wasAngry = true; boss.jawTime = 1.5; playEffect('bossRoar'); showMessage('🐉 용이 화났어요! 더 빨라지고 별똥을 세 개씩 쏴요', 3); } // 한 번만 알림
-  if (boss.phase === 'rest') { sitDown(boss, dt, pace); return; } // 땅에 앉는 중
+  if (isAngry && !boss.wasAngry) {                              // 한 번만 알림
+    boss.wasAngry = true;                                       // 다시 알리지 않게 기억
+    boss.jawTime = 1.5;                                         // 입을 벌려 울부짖음
+    playEffect('bossRoar');                                     // 울부짖는 소리
+    showMessage('🐉 용이 화났어요! 더 빨라지고 별똥을 세 개씩 쏴요', 3);            // 화났다고 알림
+  }
+  if (boss.phase === 'rest') {                                  // 땅에 앉는 중
+    sitDown(boss, dt, pace);                                    // 앉아 있을 때의 행동
+    return;                                                     // 여기서 끝
+  }
   boss.angle += dt * 0.42 * pace;                               // 빙글빙글
   if (boss.phase === 'circle') {                                // 하늘을 돎
     flyTo(boss, getCirclePoint(boss), { speed: 12 * pace, agility: 1.3, dt });      // 크게 돎
     boss.spitTimer -= dt;                                       // 다음 별똥까지
-    if (boss.spitTimer <= 0 && !state.isGameOver && !state.isCreative) { boss.spitTimer = 2.6 + Math.random() * 1.6; spitStars(boss, isAngry ? 3 : 1); } // 쏘기
+    if (boss.spitTimer <= 0 && !state.isGameOver && !state.isCreative) { // 쏘기
+      boss.spitTimer = 2.6 + Math.random() * 1.6;               // 다음에 쏠 때까지 시간
+      spitStars(boss, isAngry ? 3 : 1);                         // 화나면 세 개씩 쏨
+    }
     if (boss.phaseTime > (isAngry ? 8 : 11)) {                  // 다 돌았으면
       const hasCrystals = boss.isGuardian && getCrystals().length > 0; // 수정이 남았나
       const restChance = state.isCreative ? 1 : hasCrystals ? 0.4 : 0.65; // 수정을 다 깨면 더 자주 앉음
       setPhase(boss, Math.random() < restChance ? 'rest' : 'dive'); // 앉거나 덮침
-      boss.sitTime = 0; boss.hasGust = false; boss.jawTime = 1.2; // 처음부터
+      boss.sitTime = 0;                                         // 처음부터
+      boss.hasGust = false;                                     // 돌풍을 아직 안 썼음
+      boss.jawTime = 1.2;                                       // 입을 벌림
       playEffect('bossRoar', 0.8);                              // 울음
       if (boss.phase === 'rest') showMessage('🐉 용이 땅에 내려앉으려고 해요!'); // 기회
     }
@@ -70,8 +83,15 @@ export function moveDragon(boss, dt) {
 function sitDown(boss, dt, pace) {
   const gap = boss.rest.clone().sub(boss.position);             // 앉을 자리까지
   flyTo(boss, boss.rest, { speed: Math.min(12, gap.length() * 2), agility: gap.length() < 4 ? 5 : 1.6, dt }); // 가까우면 살며시
-  if (gap.length() > 1.2 && boss.sitTime === 0) { faceFlight(boss, dt); if (boss.phaseTime > 9) boss.sitTime = 0.01; return; } // 아직 내려가는 중
-  if (boss.sitTime === 0) { boss.jawTime = 1; playEffect('bossInhale'); } // 앉자마자 숨을 들이쉼
+  if (gap.length() > 1.2 && boss.sitTime === 0) {               // 아직 내려가는 중
+    faceFlight(boss, dt);                                       // 날아가는 쪽을 보게
+    if (boss.phaseTime > 9) boss.sitTime = 0.01;                // 너무 오래 걸리면 그냥 앉은 것으로 침
+    return;                                                     // 여기서 끝
+  }
+  if (boss.sitTime === 0) {                                     // 앉자마자 숨을 들이쉼
+    boss.jawTime = 1;                                           // 입을 벌려 숨을 모음
+    playEffect('bossInhale');                                   // 숨 들이쉬는 소리
+  }
   boss.sitTime += dt * (boss.sitTime < 4.4 ? pace : 1 / getRules().rest);         // 화나면 공격만 빨라짐 (지친 시간은 같음)
   boss.body.rotation.x += (0 - boss.body.rotation.x) * Math.min(1, dt * 4); // 몸을 바로
   boss.body.rotation.z += (0 - boss.body.rotation.z) * Math.min(1, dt * 4); // 기울었던 몸을 똑바로
@@ -80,9 +100,17 @@ function sitDown(boss, dt, pace) {
   if (boss.sitTime < 1) spawnColorParticles(...getMouth(boss), 0x9a6bff, 1); // 입에 빛이 모임
   if (isBreathing) breathe(boss, dt);                           // 숨결
   if (boss.sitTime > 3.4 && !boss.hasGust) boss.gustLift = Math.min(1, (boss.gustLift ?? 0) + dt * 1.4); // 날개를 치켜듦 (돌풍 예고)
-  if (boss.sitTime > 4.4 && !boss.hasGust) { boss.hasGust = true; blowGust(boss.position, CONFIG.DRAGON_GUST_REACH, '용의 날개 돌풍에 날아갔어요'); showMessage('🐉 용이 지쳤어요! 지금 공격해요'); } // 돌풍
+  if (boss.sitTime > 4.4 && !boss.hasGust) {                    // 돌풍
+    boss.hasGust = true;                                        // 돌풍은 한 번만
+    blowGust(boss.position, CONFIG.DRAGON_GUST_REACH, '용의 날개 돌풍에 날아갔어요'); // 가까운 사람을 밀어냄
+    showMessage('🐉 용이 지쳤어요! 지금 공격해요');                          // 공격할 때라고 알림
+  }
   if (boss.hasGust) boss.gustLift = Math.max(0, (boss.gustLift ?? 0) - dt * 5); // 날개를 내림
-  if (boss.sitTime > 9) { setPhase(boss, 'circle'); boss.sitTime = 0; boss.gustLift = 0; } // 다시 날아오름
+  if (boss.sitTime > 9) {                                       // 다시 날아오름
+    setPhase(boss, 'circle');                                   // 다시 하늘을 돎
+    boss.sitTime = 0;                                           // 앉은 시간을 지움
+    boss.gustLift = 0;                                          // 돌풍 자세를 풂
+  }
 }
 
 /** 용의 입 앞 자리 (조각을 뿌릴 자리) */
@@ -95,11 +123,17 @@ function breathe(boss, dt) {
   boss.jawTime = 0.4;                                           // 입을 벌린 채
   const spread = (Math.random() - 0.5) * 0.6;                   // 부채꼴 안 아무 쪽
   const reach = 4 + Math.random() * (CONFIG.DRAGON_BREATH_REACH - 4); // 아무 거리
-  const x = boss.position.x + Math.sin(boss.yaw + spread) * reach; const z = boss.position.z + Math.cos(boss.yaw + spread) * reach; // 불티 자리
+  const x = boss.position.x + Math.sin(boss.yaw + spread) * reach; // 불티 자리
+  const z = boss.position.z + Math.cos(boss.yaw + spread) * reach; // 앞뒤 자리
   if (Math.random() < dt * 45) spawnColorParticles(x - 0.5, boss.position.y + 0.6 + Math.random(), z - 0.5, Math.random() < 0.6 ? 0xb48aff : 0x5af0d0, 2); // 보랏빛 숨결
   boss.poolTimer = (boss.poolTimer ?? 0) - dt;                  // 다음 웅덩이까지
-  if (boss.poolTimer <= 0) { boss.poolTimer = 0.42; spawnPool(x, z, boss.position.y); playEffect('breath'); } // 웅덩이 하나
-  const toX = state.position.x - boss.position.x; const toZ = state.position.z - boss.position.z; // 사람 쪽
+  if (boss.poolTimer <= 0) {                                    // 웅덩이 하나
+    boss.poolTimer = 0.42;                                      // 다음 웅덩이까지 시간
+    spawnPool(x, z, boss.position.y);                           // 바닥에 별불을 깖
+    playEffect('breath');                                       // 불 뿜는 소리
+  }
+  const toX = state.position.x - boss.position.x;               // 사람 쪽
+  const toZ = state.position.z - boss.position.z;               // 앞뒤 차이
   const angle = Math.atan2(toX, toZ) - boss.yaw;                // 입이 향한 쪽과의 각도
   const isInCone = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) < 0.42 && Math.hypot(toX, toZ) < CONFIG.DRAGON_BREATH_REACH && Math.abs(state.position.y - boss.position.y) < 3.5; // 부채꼴 안인가
   if (isInCone && !state.isGameOver) damagePlayer(CONFIG.DRAGON_BREATH_DAMAGE, boss.position, '용의 별빛 숨결에 휩싸였어요'); // 맞음 (방패로 막을 수 있음)

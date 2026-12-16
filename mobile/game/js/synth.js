@@ -42,7 +42,7 @@ export function toggleMute() {
 
 /** 소리를 낼 수 있는지 (도구가 있고 꺼져 있지 않은지) */
 export function canPlay() {
-  return audioContext !== null && !state.isMuted;                 //
+  return audioContext !== null && !state.isMuted;                 // 소리를 낼 수 있는 때인지
 }
 
 /** 소리 크기를 '빠르게 커졌다가 서서히 작아지게' 만든다. */
@@ -53,7 +53,7 @@ function createEnvelope(volume, duration, delay = 0) {
   gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);    // 아주 빠르게 커지고
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration); // 정한 시간 동안 줄어듭니다.
   gain.connect(masterGain);                                       // 전체 조절기로 보냅니다.
-  return gain;                                                    //
+  return gain;                                                    // 만든 크기 조절기
 }
 
 /**

@@ -96,7 +96,10 @@ export function isTrading(mob) {
 
 /** 거래를 시작한다. 맞은 지 얼마 안 된 주민은 거래하지 않는다. */
 export function startTrade(mob, now) {
-  if (now < mob.fleeUntil) { showMessage('놀란 주민이 거래하지 않으려고 해요'); return false; } // 방금 때렸음
+  if (now < mob.fleeUntil) {                                       // 방금 때렸음
+    showMessage('놀란 주민이 거래하지 않으려고 해요');                            // 왜 거래가 안 되는지 알림
+    return false;                                                  // 아니라고 알려 줌
+  }
   trader = mob;                                                    // 이 주민과
   renderTrades();                                                  // 목록을 그림
   playEffect('villagerHum');                                       // 인사
@@ -130,7 +133,8 @@ function createTradeButton([giveKey, giveCount, getKey, getCount], index) {
     const box = document.createElement('span');                    // 묶음
     box.className = 'trade-part';                                  // 모양
     const icon = document.createElement('canvas');                 // 그림판
-    icon.width = 32; icon.height = 32;                             // 크기
+    icon.width = 32;                                               // 크기
+    icon.height = 32;                                              // 세로 크기
     drawSlotIcon(icon.getContext('2d'), getIdByKey(key), 32);      // 물건 그림
     const text = document.createElement('small');                  // 글자
     text.textContent = `${getItemName(getIdByKey(key))} ${count}`; // 이름과 개수

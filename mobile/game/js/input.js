@@ -29,9 +29,18 @@ import { dropSelectedItem } from './survival.js'; // Q로 버리기(survival.js)
  */
 export function handleMouseDown(event) {
   if (!state.isPlaying) return;                                 // 게임 중이 아니면 무시합니다.
-  if (event.button === 0) { state.isBreakHeld = true; handlePrimaryPress(); }   // 왼쪽 버튼: 캐기(꾹)·때리기
-  if (event.button === 1) { event.preventDefault(); handlePickPress(); }     // 가운데 버튼이면 조준한 블록 고르기 (크리에이티브)
-  if (event.button === 2) { state.isPlaceHeld = true; handleSecondaryPress(); } // 오른쪽 버튼: 놓기 꾹 누르면 계속
+  if (event.button === 0) {                                     // 왼쪽 버튼: 캐기(꾹)·때리기
+    state.isBreakHeld = true;                                   // 누르고 있다고 기억
+    handlePrimaryPress();                                       // 캐기·때리기 시작
+  }
+  if (event.button === 1) {                                     // 가운데 버튼이면 조준한 블록 고르기 (크리에이티브)
+    event.preventDefault();                                     // 브라우저의 자동 스크롤을 막음
+    handlePickPress();                                          // 조준한 블록을 손에 듦
+  }
+  if (event.button === 2) {                                     // 오른쪽 버튼: 놓기 꾹 누르면 계속
+    state.isPlaceHeld = true;                                   // 누르고 있다고 기억
+    handleSecondaryPress();                                     // 놓기·쓰기 시작
+  }
 }
 
 /**
@@ -80,7 +89,7 @@ export function setPlaying(isPlaying) {
   if (!isPlaying) {                                             // 멈추면
     state.pressedKeys.clear();                                  // 눌린 키를 잊어서 혼자 걸어가지 않게 합니다.
     state.isBreakHeld = false;                                  // 누르던 마우스 버튼도 잊습니다.
-    state.isPlaceHeld = false;                                  //
+    state.isPlaceHeld = false;                                  // 놓기를 멈춤
     state.isDoubleTapSprint = false;                            // 달리기도 끕니다.
     state.isEating = false;                                     // 먹기도 멈춥니다.
     state.isDrawingBow = false;                                 // 활 당기기도 멈춥니다.
@@ -108,6 +117,42 @@ export function handleMouseMove(event) {
   state.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, state.pitch)); // 범위를 넘지 않게 자릅니다.
 }
 
+/** 가방이나 일지를 보는 중에 누른 키를 처리한다. 처리했으면 true */
+function handleScreenKey(event) {
+  if (state.isInventoryOpen) {                                  // 가방 화면이 열려 있으면
+    if ((event.code === 'KeyE' || event.code === 'KeyT') && !event.repeat) closeInventory(true); // E·T: 닫고 바로 이어서
+    else if (event.code === 'Escape') closeInventory(false);    // Esc: 닫고 일시정지 화면
+    else handleInventoryKey(event);                             // 숫자키: 칸 바꾸기
+    return true;                                                   // 다른 키는 받지 않습니다.
+  }
+  if (state.isJournalOpen) {                                     // 일지를 보는 중
+    if (event.code === 'KeyJ' && !event.repeat) closeJournal(true); // J로 닫고 이어 하기
+    else if (event.code === 'Escape') closeJournal(false);       // Esc면 멈춤 화면
+    return true;                                                    // 다른 키는 안 씀
+  }
+  return false;                                                 // 열린 화면이 없음
+}
+
+/** 한 번 누르면 되는 글자 키(시점·소리·가방·일지 등)를 처리한다. */
+function handleShortcutKey(code) {
+  if (code === 'KeyR') handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
+  if (code === 'F5' || code === 'KeyV') cycleViewMode(); // F5 또는 V: 1인칭 → 3인칭(뒤) → 3인칭(앞)
+  if (code === 'KeyM') {                 // M: 소리 끄기·켜기 설정 저장
+    showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)');  // 바뀐 상태를 알림
+    saveSettings();                                             // 설정을 저장
+  }
+  if (code === 'KeyB') showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // B: 배경 음악 끄기·켜기
+  if (code === 'KeyG') toggleCreative();              // 크리에이티브 ↔ 서바이벌
+  if (code === 'KeyT') {                  // T: 다른 세계로 이동·보스 부르기
+    if (state.isCreative) {                                     // 이동 탭을 바로 엶
+      showWarpTab();                                            // 이동 탭으로 바꾸고
+      openInventory();                                          // 화면을 엶
+    } else showMessage('이동 메뉴는 크리에이티브 모드(G)에서 쓸 수 있어요');        // 서바이벌에서는 문으로
+  }
+  if (code === 'KeyE') openInventory();  // E: 가방·만들기 화면
+  if (code === 'KeyJ') openJournal();     // 모험 일지
+}
+
 /**
  * 키를 누르면 목록에 넣고, 숫자키·R 같은 한 번 누름 키를 처리한다.
  * @param {KeyboardEvent} event - 키보드 이벤트
@@ -117,19 +162,13 @@ export function handleKeyDown(event) {
     if (event.code === 'Enter') restartGame();                  // Enter로도 다시 시작할 수 있고
     return;                                                     // 다른 키는 무시합니다.
   }
-  if (state.isInventoryOpen) {                                  // 가방 화면이 열려 있으면
-    if ((event.code === 'KeyE' || event.code === 'KeyT') && !event.repeat) closeInventory(true); // E·T: 닫고 바로 이어서
-    else if (event.code === 'Escape') closeInventory(false);    // Esc: 닫고 일시정지 화면
-    else handleInventoryKey(event);                             // 숫자키: 칸 바꾸기
-    return;                                                     // 다른 키는 받지 않습니다.
-  }
-  if (state.isJournalOpen) {                                     // 일지를 보는 중
-    if (event.code === 'KeyJ' && !event.repeat) closeJournal(true); // J로 닫고 이어 하기
-    else if (event.code === 'Escape') closeJournal(false);       // Esc면 멈춤 화면
-    return;                                                      // 다른 키는 안 씀
-  }
+  if (handleScreenKey(event)) return;                           // 가방·일지를 보는 중이면 여기까지
   if (event.code === 'Escape' && state.isPointerFallback) setPlaying(false); // 잠금 없이 하는 중이면 Esc로 직접 멈춥니다.
-  if (event.code === 'F3') { event.preventDefault(); toggleDebug(); return; } // F3: 정보 화면 (브라우저 찾기 창이 뜨지 않게 막음)
+  if (event.code === 'F3') {                                    // F3: 정보 화면 (브라우저 찾기 창이 뜨지 않게 막음)
+    event.preventDefault();                                     // 브라우저의 자동 스크롤을 막음
+    toggleDebug();                                              // 정보 화면을 켜거나 끔
+    return;                                                     // 여기서 끝
+  }
   if (event.code === 'F5') event.preventDefault();             // F5: 페이지 새로 고침을 막고 시점 바꾸기로 씁니다.
   if (!state.isPlaying) return;                                 // 멈춘 동안에는 다른 키를 받지 않습니다.
   if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault(); // 스페이스·화살표로 페이지가 움직이지 않게
@@ -138,17 +177,7 @@ export function handleKeyDown(event) {
   state.pressedKeys.add(event.code); // event.code는 자판 위치 이름입니다. (한/영 상태와 상관없이 'KeyW')
   const slotNumber = Number(event.code.replace('Digit', ''));   // 'Digit1' → 1 (숫자키가 아니면 NaN)
   if (slotNumber >= 1 && slotNumber <= CONFIG.HOTBAR_SIZE) selectInventorySlot(slotNumber - 1); // 숫자키 1~9로 칸을 고릅니다. 9칸
-  if (event.code === 'KeyR' && !event.repeat) handleResetKey(); // R: 초기화 (두 번 눌러야 함, 꾹 눌러 반복되는 건 무시)
-  if ((event.code === 'F5' || event.code === 'KeyV') && !event.repeat) cycleViewMode(); // F5 또는 V: 1인칭 → 3인칭(뒤) → 3인칭(앞)
-  if (event.code === 'KeyM' && !event.repeat) { showMessage(toggleMute() ? '소리를 껐어요 (M)' : '소리를 켰어요 (M)'); saveSettings(); } // M: 소리 끄기·켜기 설정 저장
-  if (event.code === 'KeyB' && !event.repeat) showMessage(toggleMusic() ? '음악을 켰어요 (B)' : '음악을 껐어요 (B)'); // B: 배경 음악 끄기·켜기
-  if (event.code === 'KeyG' && !event.repeat) toggleCreative();              // 크리에이티브 ↔ 서바이벌
-  if (event.code === 'KeyT' && !event.repeat) {                  // T: 다른 세계로 이동·보스 부르기
-    if (state.isCreative) { showWarpTab(); openInventory(); }   // 이동 탭을 바로 엶
-    else showMessage('이동 메뉴는 크리에이티브 모드(G)에서 쓸 수 있어요'); // 서바이벌에서는 문으로
-  }
-  if (event.code === 'KeyE' && !event.repeat) openInventory();  // E: 가방·만들기 화면
-  if (event.code === 'KeyJ' && !event.repeat) openJournal();     // 모험 일지
+  if (!event.repeat) handleShortcutKey(event.code);             // 한 번 누름 키 (꾹 눌러 반복되는 건 무시)
   if (event.code === 'KeyQ') dropSelectedItem();                // Q: 든 물건 하나 버리기 (꾹 누르면 계속)
 }
 
@@ -174,7 +203,11 @@ export function handleResize() {
  */
 export function registerInputEvents() {
   startScreen.addEventListener('click', handleStartClick);                  // 안내 화면을 누르면 시작합니다.
-  modeButton.addEventListener('click', (event) => { event.stopPropagation(); toggleCreative(); modeButton.blur(); }); // 모드 단추 (게임은 시작하지 않음)
+  modeButton.addEventListener('click', (event) => {             // 모드 단추 (게임은 시작하지 않음)
+    event.stopPropagation();                                    // 화면 클릭으로 게임이 시작되지 않게
+    toggleCreative();                                           // 모드를 바꿈
+    modeButton.blur();                                          // 스페이스로 다시 눌리지 않게
+  });
   gameOverScreen.addEventListener('click', restartGame);                    // 게임 오버 화면을 누르면 다시 시작합니다.
   journalClose.addEventListener('click', () => closeJournal(true)); // 일지 닫기 단추
   document.addEventListener('mousedown', handleMouseDown);                  // 마우스 버튼(부수기·놓기)을 받습니다.
@@ -186,6 +219,15 @@ export function registerInputEvents() {
   document.addEventListener('keyup', handleKeyUp);                          // 키 뗌을 받습니다.
   document.addEventListener('wheel', handleWheel);                          // 마우스 휠로 칸을 바꿉니다.
   window.addEventListener('resize', handleResize);                          // 창 크기 변경을 받습니다.
-  window.addEventListener('pagehide', () => { if (state.isInventoryOpen) closeInventory(false); if (state.isJournalOpen) closeJournal(false); if (hasPendingSave()) saveGame(); savePlayer(); }); // 가방을 연 채 창을 닫아도 집고 있던 물건이 사라지지 않게 먼저 돌려놓고 저장
-  window.addEventListener('blur', () => { state.pressedKeys.clear(); state.isBreakHeld = false; state.isPlaceHeld = false; }); // 다른 창으로 가면 눌린 키를 잊습니다. (돌아왔을 때 혼자 걷지 않게)
+  window.addEventListener('pagehide', () => {                   // 가방을 연 채 창을 닫아도 집고 있던 물건이 사라지지 않게 먼저 돌려놓고 저장
+    if (state.isInventoryOpen) closeInventory(false);           // 가방을 닫아 물건을 돌려놓음
+    if (state.isJournalOpen) closeJournal(false);               // 일지도 닫음
+    if (hasPendingSave()) saveGame();                           // 밀린 저장을 바로 함
+    savePlayer();                                               // 자리와 체력을 저장
+  });
+  window.addEventListener('blur', () => {                       // 다른 창으로 가면 눌린 키를 잊습니다. (돌아왔을 때 혼자 걷지 않게)
+    state.pressedKeys.clear();                                  // 눌린 키를 모두 지움
+    state.isBreakHeld = false;                                  // 캐기를 멈춤
+    state.isPlaceHeld = false;                                  // 놓기를 멈춤
+  });
 }

@@ -41,7 +41,10 @@ export function stopFishing() {
 /** 낚싯대를 우클릭했을 때: 던지거나, 당긴다. */
 export function useFishingRod() {
   swingHand();                                                     // 휘두르기
-  if (cast) { pullLine(); return; }                                // 이미 던졌으면 당김
+  if (cast) {                                                      // 이미 던졌으면 당김
+    pullLine();                                                    // 낚싯줄을 당김
+    return;                                                        // 여기서 끝
+  }
   const look = getLookDirection();                                 // 보는 쪽
   bobber.position.copy(getEyePosition()).addScaledVector(look, 0.8); // 눈앞에서
   cast = { velocity: look.multiplyScalar(13).add(new THREE.Vector3(0, 2.5, 0)), isFloating: false, waterY: 0, wait: 0, bite: 0, time: 0 }; // 포물선으로 던짐
@@ -74,7 +77,12 @@ function flyBobber(dt) {
   for (let i = 0; i < steps; i++) {                                // 한 걸음씩
     const next = bobber.position.clone().addScaledVector(cast.velocity, dt / steps); // 다음 자리
     const blockId = getBlock(Math.floor(next.x), Math.floor(next.y), Math.floor(next.z)); // 그 자리 블록
-    if (isLava(blockId)) { playEffect('fizz'); stopFishing(); showMessage('찌가 용암에 타 버렸어요'); return; } // 용암
+    if (isLava(blockId)) {                                         // 용암
+      playEffect('fizz');                                          // 치익 타는 소리
+      stopFishing();                                               // 낚시를 멈춤
+      showMessage('찌가 용암에 타 버렸어요');                                // 찌가 탔다고 알림
+      return;                                                      // 여기서 끝
+    }
     if (isLiquid(blockId)) {                                       // 물에 닿음
       cast.isFloating = true;                                      // 떠 있음
       cast.waterY = Math.floor(next.y) + 0.86;                     // 물 높이
@@ -83,7 +91,11 @@ function flyBobber(dt) {
       playEffect('splash', 0.5);                                   // 퐁당
       return;                                                      // 끝
     }
-    if (isSolid(blockId)) { stopFishing(); showMessage('물에 던져야 낚을 수 있어요'); return; } // 땅
+    if (isSolid(blockId)) {                                        // 땅
+      stopFishing();                                               // 낚시를 멈춤
+      showMessage('물에 던져야 낚을 수 있어요');                              // 물에 던지라고 알림
+      return;                                                      // 여기서 끝
+    }
     bobber.position.copy(next);                                    // 앞으로
   }
 }
@@ -93,7 +105,10 @@ function floatBobber(dt) {
   const { x, z } = bobber.position;                                // 찌 자리
   if (cast.bite > 0) {                                             // 물고 있는 동안
     cast.bite -= dt;                                               // 시간이 감
-    if (cast.bite <= 0) { cast.wait = CONFIG.FISH_WAIT_MIN + Math.random() * 6; showMessage('놓쳤어요. 다시 기다려요'); } // 놓침
+    if (cast.bite <= 0) {                                          // 놓침
+      cast.wait = CONFIG.FISH_WAIT_MIN + Math.random() * 6;        // 다음 입질까지 시간
+      showMessage('놓쳤어요. 다시 기다려요');                                // 다시 기다리라고 알림
+    }
   } else {                                                         // 기다리는 동안
     cast.wait -= dt * (state.rainLevel > 0.3 ? 1.5 : 1);           // 비가 오면 더 잘 물음
     if (cast.wait < 1.4 && Math.random() < dt * 9) spawnColorParticles(x - 0.5 + (Math.random() - 0.5), cast.waterY - 0.4, z - 0.5 + (Math.random() - 0.5), 0xbfe0f5, 1); // 물결이 다가옴
@@ -127,7 +142,10 @@ export function updateFishing(dt) {
   if (!cast || !state.isPlaying) return;                           // 던졌을 때만
   cast.time += dt;                                                 // 시간
   const isFar = bobber.position.distanceTo(state.position) > CONFIG.FISH_LINE_LENGTH; // 줄보다 멂
-  if (isFar || getSelectedItemId() !== ITEM_ID.fishingRod || state.isGameOver || cast.time > 90) { stopFishing(); return; } // 멀거나 다른 걸 들면 거둠
+  if (isFar || getSelectedItemId() !== ITEM_ID.fishingRod || state.isGameOver || cast.time > 90) { // 멀거나 다른 걸 들면 거둠
+    stopFishing();                                                 // 낚시를 멈춤
+    return;                                                        // 여기서 끝
+  }
   if (cast.isFloating) floatBobber(dt);                            // 떠 있음
   else flyBobber(dt);                                              // 날아가는 중
   if (cast) drawLine();                                            // 줄

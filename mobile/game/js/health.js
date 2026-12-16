@@ -40,7 +40,10 @@ export function updateHealthBar() {
 export function damagePlayer(amount, from, reason) {
   if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
   amount = Math.max(1, Math.round(amount * getRules().hurt));                  // 난이도만큼 덜하거나 더 아픔
-  if (blockAttack(amount, from)) { state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; return; } // 방패로 막음
+  if (blockAttack(amount, from)) {                                      // 방패로 막음
+    state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; // 잠깐 동안 다시 안 맞음
+    return;                                                             // 여기서 끝
+  }
   hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
@@ -62,14 +65,17 @@ export function hurtPlayer(amount, from, reason) {
   damageFlash.classList.remove('is-hit');                                      // 붉은 번쩍임을 처음부터 다시 하려고 뺐다가
   void damageFlash.offsetWidth;                                                // (브라우저에 한 번 그리게 해서 애니메이션을 다시 켭니다)
   damageFlash.classList.add('is-hit');                                         // 다시 붙입니다.
-  if (state.health === 0) { showGameOver(reason); return; }                    // 체력이 다 떨어지면 게임 오버입니다.
+  if (state.health === 0) {                                             // 체력이 다 떨어지면 게임 오버입니다.
+    showGameOver(reason);                                               // 게임 오버 화면을 띄움
+    return;                                                             // 여기서 끝
+  }
   if (!from) return;                                                           // 때린 것이 없으면(떨어짐) 밀려나지 않습니다.
   const away = new THREE.Vector3(state.position.x - from.x, 0, state.position.z - from.z); // 때린 것 반대쪽 방향입니다.
   if (away.lengthSq() < 0.0001) away.set(0, 0, 1);                             // 완전히 겹쳤으면 아무 쪽으로나 밉니다.
   away.normalize().multiplyScalar(CONFIG.KNOCKBACK_DISTANCE);                  // 정한 거리만큼
   const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 충돌 계산용 몸 정보입니다.
   moveBodyAlongAxis(body, 'x', away.x);                                        // 벽을 뚫지 않게 충돌을 확인하며 밀려납니다.
-  moveBodyAlongAxis(body, 'z', away.z);                                        //
+  moveBodyAlongAxis(body, 'z', away.z);                                        // 앞뒤로도 밀림
   state.velocityY = Math.max(state.velocityY, CONFIG.KNOCKBACK_HOP);          // 살짝 튀어 오릅니다.
 }
 
@@ -90,7 +96,10 @@ export function updateHealth(dt) {
   state.regenAmount -= gain;                                                   // 쓰고
   state.health = Math.min(CONFIG.MAX_HEALTH, state.health + gain);             // 체력을 채웁니다.
   state.regenSpent += gain;                                                    // 회복한 만큼 모아서
-  if (state.regenSpent >= CONFIG.REGEN_HUNGER_COST) { state.regenSpent -= CONFIG.REGEN_HUNGER_COST; changeHunger(-1); } // 정한 만큼 차면 배고픔이 1 줍니다.
+  if (state.regenSpent >= CONFIG.REGEN_HUNGER_COST) {                   // 정한 만큼 차면 배고픔이 1 줍니다.
+    state.regenSpent -= CONFIG.REGEN_HUNGER_COST;                       // 쓴 만큼 빼고
+    changeHunger(-1);                                                   // 배고픔을 하나 줄임
+  }
   updateHealthBar();                                                           // 체력바를 맞춥니다.
 }
 
@@ -130,7 +139,10 @@ function updateHunger(dt) {
     changeHunger(-1);                                                          // 배고픔 1 감소
     if (state.hunger === 6) showMessage('배가 고파요. 음식을 먹어요 (우클릭 꾹)'); // 한 번 알려 줍니다.
   }
-  if (state.hunger > 0) { state.starveTimer = 0; return; }                     // 아직 배고픔이 남았으면 끝
+  if (state.hunger > 0) {                                               // 아직 배고픔이 남았으면 끝
+    state.starveTimer = 0;                                              // 굶은 시간을 지움
+    return;                                                             // 여기서 끝
+  }
   state.starveTimer += dt;                                                     // 굶는 시간
   if (state.starveTimer < CONFIG.STARVE_SECONDS) return;                       // 아직이면 기다림
   state.starveTimer = 0;                                                       // 굶는 타이머를 처음으로
@@ -179,7 +191,8 @@ export function restartGame() {
   state.burnTime = 0;                                           // 몸에 붙은 불도 끔
   clearEffects();                                                // 물약 효과도 사라짐
   clearHazards();                                                // 보스의 바닥 공격도
-  state.pushX = 0; state.pushZ = 0;                              // 밀리던 힘도
+  state.pushX = 0;                                                      // 밀리던 힘도
+  state.pushZ = 0;                                                      // 앞뒤로 미는 힘도 없앰
   removeHostileMobs();                                                         // 주변 몬스터를 모두 치웁니다. (다시 시작하자마자 맞지 않게)
   handleStartClick();                                                          // 시작 화면을 누른 것처럼 게임을 이어 갑니다. (클릭이라 마우스 잠금도 됨)
 }

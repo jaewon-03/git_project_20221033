@@ -81,16 +81,24 @@ function noticeBoss() {
 
 /** 매 프레임: 바깥 섬에 가면 공허 가오리가 나타나고, 너무 멀어진 보스는 사라진다 */
 export function updateBossSpawns() {
-  if (state.dimension !== 'void') { isWildMantaDone = false; isDragonAway = false; } // 공허를 떠나면 다음에 다시 나타날 수 있음
+  if (state.dimension !== 'void') {                             // 공허를 떠나면 다음에 다시 나타날 수 있음
+    isWildMantaDone = false;                                    // 가오리가 다시 나타날 수 있게
+    isDragonAway = false;                                       // 용도 다시 나타날 수 있게
+  }
   mobs.filter((mob) => mob.type.attack === 'boss' && !mob.isGuardian && mob.dyingTime < 0).forEach((boss) => { // 떠돌이 보스마다
     if (Math.hypot(boss.home.x - state.position.x, boss.home.z - state.position.z) < CONFIG.BOSS_LEAVE_DISTANCE) return; // 아직 가까움
-    removeOrbs(boss); clearHazards(); removeMob(boss);              // 구슬·바닥 공격과 함께 사라짐
+    removeOrbs(boss);                                           // 구슬·바닥 공격과 함께 사라짐
+    clearHazards();                                             // 바닥 공격을 치움
+    removeMob(boss);                                            // 보스를 없앰
     if (boss.kind === 'manta') isWildMantaDone = false;         // 다시 가면 또 만남
   });
   if (state.isPlaying) noticeBoss();                            // 크리에이티브면 싸우는 방법을 한 번 알려 줌
   if (!state.isPlaying || state.dimension !== 'void') return;   // 공허의 섬에서만
   const distance = Math.hypot(state.position.x, state.position.z); // 가운데에서 거리
-  if (distance < CONFIG.VOID_OUTER_START) { spawnBossIfNeeded(); return; } // 가운데 섬: 용
+  if (distance < CONFIG.VOID_OUTER_START) {                     // 가운데 섬: 용
+    spawnBossIfNeeded();                                        // 용이 없으면 부름
+    return;                                                     // 여기서 끝
+  }
   if (isWildMantaDone || state.isMantaDefeated || distance < CONFIG.VOID_OUTER_START + 12) return; // 바깥 섬이 아니거나 이미 만남
   if (!getVoidColumn(Math.floor(state.position.x), Math.floor(state.position.z))) return; // 섬 위에 올라섰을 때
   summonBoss('manta');                                          // 나타남
@@ -100,7 +108,8 @@ export function updateBossSpawns() {
 /** 보스를 돌려보낸다 (크리에이티브). 공허에 있는 동안은 저절로 다시 나오지 않음 */
 export function dismissBoss(boss) {
   if (boss.kind === 'dragon') isDragonAway = true;              // 용 (가오리는 이미 나타났다고 기억됨)
-  removeOrbs(boss); clearHazards();                             // 구슬과 바닥 공격도
+  removeOrbs(boss);                                             // 구슬과 바닥 공격도
+  clearHazards();                                               // 바닥 공격을 치움
   removeMob(boss);                                              // 사라짐
 }
 
@@ -111,14 +120,20 @@ export function scaleBossDamage(boss, damage) {
   else if (countOrbs(boss) > 0) {                               // 구슬이 지키는 중
     ratio = CONFIG.MANTA_GUARD_DAMAGE;                          // 거의 안 통함
     playEffect('shieldBlock', 0.7);                             // 텅
-    if (!(boss.guardNoticeAt > performance.now() - 6000)) { boss.guardNoticeAt = performance.now(); showMessage('보호 구슬이 막고 있어요. 둘레를 도는 구슬부터 깨요'); } // 가끔만 알림
+    if (!(boss.guardNoticeAt > performance.now() - 6000)) {     // 가끔만 알림
+      boss.guardNoticeAt = performance.now();                   // 알린 때를 기억
+      showMessage('보호 구슬이 막고 있어요. 둘레를 도는 구슬부터 깨요');             // 어떻게 깨는지 알려 줌
+    }
   } else ratio = boss.phase === 'stun' ? CONFIG.MANTA_STUN_DAMAGE : CONFIG.MANTA_OPEN_DAMAGE; // 지쳤을 때가 기회
   return Math.max(1, Math.round(damage * ratio));               // 적어도 1
 }
 
 /** 보스를 움직인다 (mobs.js의 updateMob이 대신 부름) */
 export function updateBoss(boss, dt) {
-  if (boss.dyingTime >= 0) { updateBossDeath(boss, dt); return; } // 쓰러지는 중
+  if (boss.dyingTime >= 0) {                                    // 쓰러지는 중
+    updateBossDeath(boss, dt);                                  // 쓰러지는 동작
+    return;                                                     // 여기서 끝
+  }
   boss.phaseTime += dt;                                         // 이 행동을 한 시간
   boss.attackCooldown = Math.max(0, boss.attackCooldown - dt);  // 다음 공격까지
   if (boss.kind === 'dragon') moveDragon(boss, dt);             // 용의 공략
@@ -132,7 +147,10 @@ export function updateBoss(boss, dt) {
 
 /** 쓰러지는 장면: 빛을 뿜으며 떠오르다 사라진다 */
 function updateBossDeath(boss, dt) {
-  if (boss.dyingTime === 0) { removeOrbs(boss); clearHazards(); } // 구슬과 바닥 공격을 치움
+  if (boss.dyingTime === 0) {                                   // 구슬과 바닥 공격을 치움
+    removeOrbs(boss);                                           // 남은 구슬을 치움
+    clearHazards();                                             // 바닥 공격을 치움
+  }
   boss.dyingTime += dt;                                         // 시간
   const healBeam = healBeams.get(boss);                         // 이 보스의 빛줄기
   if (healBeam) healBeam.visible = false;                       // 끔
@@ -158,7 +176,10 @@ function updateBossDeath(boss, dt) {
     showMessage('🎉 공허 가오리를 이겼어요! 가오리 부메랑과 공허 구슬, 흑강을 얻었어요'); // 안내
     return;                                                     // 끝
   }
-  if (!boss.isGuardian || boss.kind !== 'dragon') { showMessage(`🎉 ${BOSS_INFO[boss.kind].object} 이겼어요!`); return; } // 다른 곳에서 불러낸 보스면 여기까지
+  if (!boss.isGuardian || boss.kind !== 'dragon') {             // 다른 곳에서 불러낸 보스면 여기까지
+    showMessage(`🎉 ${BOSS_INFO[boss.kind].object} 이겼어요!`);      // 이겼다고 알림
+    return;                                                     // 여기서 끝
+  }
   state.isBossDefeated = true;                                  // 이김
   openHomePortal();                                             // 집으로 가는 문
   savePlayer();                                                 // 저장
@@ -204,7 +225,8 @@ export function updateBossBar() {
   const boss = mobs.filter((mob) => mob.type.attack === 'boss').sort((first, second) => first.position.distanceToSquared(state.position) - second.position.distanceToSquared(state.position))[0]; // 가장 가까운 보스
   bossBar.classList.toggle('is-hidden', !boss);                 // 있을 때만 보임
   if (!boss) return;                                            // 없으면 끝
-  const label = `${boss.type.name} · ${getBossState(boss)}`; if (bossName.textContent !== label) bossName.textContent = label; // 이름
+  const label = `${boss.type.name} · ${getBossState(boss)}`;    // 이름
+  if (bossName.textContent !== label) bossName.textContent = label; // 바뀌었을 때만 고쳐 씀 (PERF)
   const ratio = Math.max(0, boss.health / boss.type.health);    // 남은 비율
   bossFill.style.width = `${ratio * 100}%`;                     // 막대 길이
   bossBar.setAttribute('aria-valuenow', String(Math.round(ratio * 100))); // 화면 읽기 프로그램용 값

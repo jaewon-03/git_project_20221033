@@ -27,7 +27,11 @@ function growTree(x, y, z) {
   const trunkCells = new Set();                                 // 기둥을 세운 칸 (잎이 기둥을 덮지 않게)
   forEachTreeBlock({ x, z, baseY: y, trunk }, (bx, by, bz, blockId) => { // 지형 나무와 같은 모양으로
     const cellKey = `${bx},${by},${bz}`;                        // 칸 이름
-    if (blockId === BLOCK_ID.wood) { trunkCells.add(cellKey); list.push([bx, by, bz, blockId]); return; } // 기둥은 꼭 세움
+    if (blockId === BLOCK_ID.wood) {                            // 기둥은 꼭 세움
+      trunkCells.add(cellKey);                                  // 기둥 칸을 기억하고
+      list.push([bx, by, bz, blockId]);                         // 놓을 목록에 넣음
+      return;                                                   // 여기서 끝
+    }
     const current = getBlock(bx, by, bz);                       // 그 칸에 지금 있는 것
     if (!trunkCells.has(cellKey) && (current === BLOCK_ID.air || isReplaceable(current))) list.push([bx, by, bz, blockId]); // 잎은 기둥이 아닌 빈칸에만
   });
@@ -48,7 +52,10 @@ export function updatePlants(dt) {
     const [x, y, z] = key.split(',').map(Number);              // "x,y,z" → 숫자
     if (!chunks.has(toChunkCoords(x, z).key)) return;           // 멀어서 청크가 없으면 건너뜀 (돌아오면 다시 자람)
     const type = BLOCK_TYPES[getBlock(x, y, z)];                // 그 칸 블록
-    if (!type.grows) { growingBlocks.delete(key); return; }     // 이미 바뀌었으면 목록에서 뺌
+    if (!type.grows) {                                          // 이미 바뀌었으면 목록에서 뺌
+      growingBlocks.delete(key);                                // 자라는 목록에서 뺌
+      return;                                                   // 여기서 끝
+    }
     if (type.grows === 'crop' && Math.random() < CONFIG.CROP_GROW_CHANCE) setBlock(x, y, z, BLOCK_ID[type.next]); // 밀은 다음 단계로
     if (type.grows === 'tree' && Math.random() < CONFIG.SAPLING_GROW_CHANCE) growTree(x, y, z); // 묘목은 나무로
   });

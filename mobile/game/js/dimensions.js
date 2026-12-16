@@ -114,7 +114,10 @@ export function getDimensionBlock(x, y, z) {
 export function fillDimensionColumn(x, z, write) {
   if (state.dimension === 'void') {                             // 공허의 섬
     const column = getVoidColumn(x, z);                         // 섬 높이는 한 번만
-    for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) { const id = pickVoidBlock(x, y, z, column); if (id !== BLOCK_ID.air) write(y, id); } // 빈칸은 건너뜀
+    for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) {             // 빈칸은 건너뜀
+      const id = pickVoidBlock(x, y, z, column);                // 이 자리에 놓일 블록
+      if (id !== BLOCK_ID.air) write(y, id);                    // 블록이 있으면 적음
+    }
     return;                                                     // 끝
   }
   const solid = Array.from({ length: CONFIG.WORLD_HEIGHT + 3 }, (_, y) => isHellSolid(x, y, z)); // 바위인지 미리 계산
@@ -135,7 +138,8 @@ export function getAltar() {
     const x = Math.round(Math.cos(start + i * 2.4) * distance); // 후보 x
     const z = Math.round(Math.sin(start + i * 2.4) * distance); // 후보 z
     const heights = [[0, 0], [5, 5], [-5, 5], [5, -5], [-5, -5], [5, 0], [-5, 0], [0, 5], [0, -5]].map(([dx, dz]) => getTerrainHeight(x + dx, z + dz)); // 둘레 높이
-    const low = Math.min(...heights); const high = Math.max(...heights); // 가장 낮은·높은 곳
+    const low = Math.min(...heights);                           // 가장 낮은·높은 곳
+    const high = Math.max(...heights);                          // 가장 높은 곳
     const score = (high - low) + (low <= CONFIG.SEA_LEVEL + 1 ? 20 : 0) + (high >= CONFIG.SNOW_HEIGHT ? 10 : 0); // 작을수록 좋음
     if (!best || score < best.score) best = { x, z, y: heights[0], score }; // 더 좋은 자리
   }

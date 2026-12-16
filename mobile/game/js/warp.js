@@ -30,7 +30,11 @@ const PLACES = [
 export function toggleBoss(kind) {
   const boss = getBoss(kind);                                   // 지금 있는 보스
   const words = getBossWords(kind);                             // '공허 용을', '공허 용이'
-  if (boss) { dismissBoss(boss); showMessage(`${words.object} 돌려보냈어요`); return false; } // 있으면 없앰
+  if (boss) {                                                   // 있으면 없앰
+    dismissBoss(boss);                                          // 보스를 돌려보냄
+    showMessage(`${words.object} 돌려보냈어요`);                      // 돌려보냈다고 알림
+    return false;                                               // 아니라고 알려 줌
+  }
   const made = summonBoss(kind);                                // 불러냄
   if (made.isGuardian) restoreCrystals();                       // 공허의 섬이면 회복 수정도 되살려 보스전을 처음부터
   showMessage(`${words.subject} 나타났어요!`);              // 안내 (크리에이티브면 boss.js의 싸우는 방법 안내로 바뀜)
@@ -53,7 +57,10 @@ function createButton([icon, title, detail, action], onDone) {
   small.textContent = detail;                                   // 넣기
   text.append(name, small);                                     // 묶고
   button.append(iconBox, text);                                 // 단추에 넣음
-  button.addEventListener('click', () => { onDone(); action(); }); // 화면을 닫고 이동
+  button.addEventListener('click', () => {                      // 화면을 닫고 이동
+    onDone();                                                   // 화면을 닫고
+    action();                                                   // 그곳으로 이동
+  });
   return button;                                                // 돌려줌
 }
 

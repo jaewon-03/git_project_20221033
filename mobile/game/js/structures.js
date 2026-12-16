@@ -29,7 +29,8 @@ function getVillageInCell(cellX, cellZ) {
       const x = Math.round((cellX + 0.2 + hashToUnit(cellX, i, cellZ, 121) * 0.6) * CONFIG.VILLAGE_CELL); // 칸 안쪽
       const z = Math.round((cellZ + 0.2 + hashToUnit(cellX, i, cellZ, 122) * 0.6) * CONFIG.VILLAGE_CELL); // 마을 가운데 z
       const heights = [[0, 0], [0, -11], [-11, 0], [11, 0], [-8, 11], [8, 11], [0, 14], [-8, -8], [8, -8]].map(([dx, dz]) => getTerrainHeight(x + dx, z + dz)); // 집이 설 자리들의 높이
-      const low = Math.min(...heights); const high = Math.max(...heights); // 가장 낮은 곳·높은 곳
+      const low = Math.min(...heights);                            // 가장 낮은 곳·높은 곳
+      const high = Math.max(...heights);                           // 가장 높은 곳
       if (low <= CONFIG.SEA_LEVEL || high >= CONFIG.SNOW_HEIGHT) continue; // 물가·눈 산은 빼고
       if (Math.hypot(getAltar().x - x, getAltar().z - z) < 34) continue; // 별의 제단과 겹치면 뺌
       const score = high - low;                                    // 평평할수록 좋음
@@ -118,45 +119,78 @@ function rotate(u, v, turn) {
   return [-v, u];                                                  // 서쪽 문
 }
 
+// 집 종류마다 안에 놓는 가구: [옆, 높이, 앞뒤, 블록]
+const HOUSE_GOODS = {
+  home: [[-2, 1, -2, 'bed'], [2, 1, -2, 'chest']],              // 살림집: 침대와 상자
+  smith: [[-2, 1, -2, 'furnace'], [-1, 1, -2, 'furnace'], [1, 1, -2, 'craftingTable'], [2, 1, -2, 'chest']], // 대장간: 화로 둘·작업대·상자
+  brew: [[-2, 1, -2, 'brewingStand'], [0, 1, -2, 'glowRock'], [2, 1, -2, 'craftingTable']], // 물약집: 솥·빛나는 돌·작업대
+  store: [[-2, 1, -2, 'hayBlock'], [-2, 2, -2, 'hayBlock'], [-1, 1, -2, 'hayBlock'], [2, 1, -2, 'chest']], // 창고: 건초와 상자
+};
+
+/** 집에 창문·문·횃불을 달고, 종류에 맞는 가구를 놓는다. at은 집 방향에 맞게 놓는 함수 */
+function furnishHouse(house, at) {
+  [[-3, 0], [3, 0], [-2, 3], [2, 3], [0, -3]].forEach(([side, depth]) => at(side, 2, depth, BLOCK_ID.glass)); // 창문
+  const door = house.turn % 2 === 0 ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 문이 보는 쪽
+  at(0, 1, 3, door);                                               // 문 두 칸
+  at(0, 2, 3, door);                                               // 위 칸
+  at(2, 1, 2, BLOCK_ID.torch);                                     // 안을 밝히는 횃불
+  HOUSE_GOODS[house.kind].forEach(([side, dy, depth, key]) => at(side, dy, depth, BLOCK_ID[key])); // 집 종류마다 다른 가구
+}
+
+/** 집의 한 기둥(바닥·벽·지붕)을 아래에서 위로 쌓는다. */
+function buildHouseColumn({ side, depth, roof }, at) {
+  const isWall = Math.abs(side) === 3 || Math.abs(depth) === 3;       // 벽 자리인가
+  const isCorner = Math.abs(side) === 3 && Math.abs(depth) === 3;     // 모서리인가
+  at(side, 0, depth, isWall ? BLOCK_ID.stone : BLOCK_ID.planks);      // 바닥
+  for (let dy = -1; dy >= -5; dy--) at(side, dy, depth, BLOCK_ID.dirt); // 바닥 아래를 메움
+  for (let dy = 1; dy <= 3; dy++) {                            // 벽과 기둥
+    if (isWall) at(side, dy, depth, isCorner ? BLOCK_ID.wood : BLOCK_ID.planks); // 벽 자리에만 놓음
+  }
+  const top = 4 + 3 - Math.abs(depth);                             // 박공지붕: 가운데로 갈수록 높음
+  for (let dy = 4; dy < top; dy++) {                           // 지붕 밑 세모 벽
+    if (Math.abs(side) === 3) at(side, dy, depth, BLOCK_ID.planks); // 양쪽 끝 벽에만 놓음
+  }
+  at(side, top, depth, roof);                                         // 지붕
+}
+
 /** 집 한 채의 블록을 적는다. */
 function buildHouse(village, house, put) {
-  const cx = village.x + house.dx; const cz = village.z + house.dz; // 집 가운데
+  const cx = village.x + house.dx;                                 // 집 가운데
+  const cz = village.z + house.dz;                                 // 앞뒤 가운데
   const y = getTerrainHeight(cx, cz);                              // 바닥 높이
   const roof = house.kind === 'home' ? BLOCK_ID.wood : house.kind === 'smith' ? BLOCK_ID.stone : BLOCK_ID.brick; // 지붕 재료
-  const at = (side, dy, depth, id) => { const [dx, dz] = rotate(side, depth, house.turn); put(cx + dx, y + dy, cz + dz, id); }; // 돌려서 놓기
+  const at = (side, dy, depth, id) => {                            // 돌려서 놓기
+    const [dx, dz] = rotate(side, depth, house.turn);              // 집 방향에 맞게 돌림
+    put(cx + dx, y + dy, cz + dz, id);                             // 그 자리에 놓음
+  };
   for (let side = -3; side <= 3; side++) {                                  // 옆으로
     for (let depth = -3; depth <= 4; depth++) {                                // 앞뒤로 (4는 문 앞 디딤돌 줄)
       for (let dy = 1; dy <= 8; dy++) at(side, dy, depth, BLOCK_ID.air);  // 자리를 비움
-      if (depth === 4) { if (side === 0) { at(0, 0, 4, BLOCK_ID.stone); for (let dy = -1; dy >= -3; dy--) at(0, dy, 4, BLOCK_ID.dirt); } continue; } // 문 앞 디딤돌
-      const isWall = Math.abs(side) === 3 || Math.abs(depth) === 3;       // 벽 자리인가
-      const isCorner = Math.abs(side) === 3 && Math.abs(depth) === 3;     // 모서리인가
-      at(side, 0, depth, isWall ? BLOCK_ID.stone : BLOCK_ID.planks);      // 바닥
-      for (let dy = -1; dy >= -5; dy--) at(side, dy, depth, BLOCK_ID.dirt); // 바닥 아래를 메움
-      for (let dy = 1; dy <= 3; dy++) if (isWall) at(side, dy, depth, isCorner ? BLOCK_ID.wood : BLOCK_ID.planks); // 벽과 기둥
-      const top = 4 + 3 - Math.abs(depth);                             // 박공지붕: 가운데로 갈수록 높음
-      for (let dy = 4; dy < top; dy++) if (Math.abs(side) === 3) at(side, dy, depth, BLOCK_ID.planks); // 지붕 밑 세모 벽
-      at(side, top, depth, roof);                                         // 지붕
+      if (depth === 4) {                                           // 문 앞 디딤돌
+        if (side === 0) {                                          // 문 바로 앞이면
+          at(0, 0, 4, BLOCK_ID.stone);                             // 돌을 놓고
+          for (let dy = -1; dy >= -3; dy--) at(0, dy, 4, BLOCK_ID.dirt); // 아래는 흙으로 메움
+        }
+        continue;                                                  // 다음으로 넘어감
+      }
+      buildHouseColumn({ side, depth, roof }, at);                  // 바닥·벽·지붕
     }
   }
-  [[-3, 0], [3, 0], [-2, 3], [2, 3], [0, -3]].forEach(([side, depth]) => at(side, 2, depth, BLOCK_ID.glass)); // 창문
-  const door = house.turn % 2 === 0 ? BLOCK_ID.doorClosedX : BLOCK_ID.doorClosedZ; // 문이 보는 쪽
-  at(0, 1, 3, door); at(0, 2, 3, door);                            // 문 두 칸
-  at(2, 1, 2, BLOCK_ID.torch);                                     // 안을 밝히는 횃불
-  if (house.kind === 'home') { at(-2, 1, -2, BLOCK_ID.bed); at(2, 1, -2, BLOCK_ID.chest); } // 침대와 상자
-  if (house.kind === 'smith') { at(-2, 1, -2, BLOCK_ID.furnace); at(-1, 1, -2, BLOCK_ID.furnace); at(1, 1, -2, BLOCK_ID.craftingTable); at(2, 1, -2, BLOCK_ID.chest); } // 대장간
-  if (house.kind === 'brew') { at(-2, 1, -2, BLOCK_ID.brewingStand); at(0, 1, -2, BLOCK_ID.glowRock); at(2, 1, -2, BLOCK_ID.craftingTable); } // 물약집
-  if (house.kind === 'store') { at(-2, 1, -2, BLOCK_ID.hayBlock); at(-2, 2, -2, BLOCK_ID.hayBlock); at(-1, 1, -2, BLOCK_ID.hayBlock); at(2, 1, -2, BLOCK_ID.chest); } // 창고
+  furnishHouse(house, at);                                          // 창문·문·가구
 }
 
 /** 문 앞에서 광장까지 흙길을 깐다. */
 function buildPath(village, house, put) {
   const [fx, fz] = rotate(0, 4, house.turn);                       // 문 앞 자리
-  const x0 = village.x + house.dx + fx; const z0 = village.z + house.dz + fz; // 길 시작
+  const x0 = village.x + house.dx + fx;                            // 길 시작
+  const z0 = village.z + house.dz + fz;                            // 앞뒤 시작
   const steps = Math.max(Math.abs(x0 - village.x), Math.abs(z0 - village.z)); // 칸 수
   for (let i = 0; i <= steps; i++) {                               // 한 칸씩
-    const x = Math.round(x0 + (village.x - x0) * (i / steps)); const z = Math.round(z0 + (village.z - z0) * (i / steps)); // 길 위 자리
+    const x = Math.round(x0 + (village.x - x0) * (i / steps));     // 길 위 자리
+    const z = Math.round(z0 + (village.z - z0) * (i / steps));     // 앞뒤 자리
     for (let lane = 0; lane <= 1; lane++) {                                 // 두 칸 너비
-      const px = house.turn % 2 === 0 ? x + lane : x; const pz = house.turn % 2 === 0 ? z : z + lane; // 옆 칸
+      const px = house.turn % 2 === 0 ? x + lane : x;              // 옆 칸
+      const pz = house.turn % 2 === 0 ? z : z + lane;              // 앞뒤 자리
       const y = getTerrainHeight(px, pz);                          // 땅 높이
       put(px, y, pz, hashToUnit(px, 5, pz, 124) < 0.55 ? BLOCK_ID.dirt : BLOCK_ID.stone); // 흙과 돌을 섞음
       put(px, y + 1, pz, BLOCK_ID.air);                            // 위의 풀을 치움
@@ -166,7 +200,8 @@ function buildPath(village, house, put) {
 
 /** 우물·등불·밭을 짓는다. */
 function buildSquare(village, put) {
-  const { x, z } = village; const y = getTerrainHeight(x, z);      // 광장 가운데
+  const { x, z } = village;                                        // 광장 가운데
+  const y = getTerrainHeight(x, z);                                // 땅 높이
   for (let dx = -2; dx <= 2; dx++) {                               // 우물 5×5
     for (let dz = -2; dz <= 2; dz++) { // 앞뒤로
       const ring = Math.max(Math.abs(dx), Math.abs(dz));           // 가운데에서 몇 번째 테두리
@@ -181,7 +216,8 @@ function buildSquare(village, put) {
   [[-6, -6], [6, -6], [-5, 6], [5, 6]].forEach(([dx, dz]) => {     // 등불 네 개
     const ground = getTerrainHeight(x + dx, z + dz);               // 땅 높이
     put(x + dx, ground, z + dz, BLOCK_ID.stone);                   // 받침
-    put(x + dx, ground + 1, z + dz, BLOCK_ID.fence); put(x + dx, ground + 2, z + dz, BLOCK_ID.fence); // 기둥
+    put(x + dx, ground + 1, z + dz, BLOCK_ID.fence);               // 기둥
+    put(x + dx, ground + 2, z + dz, BLOCK_ID.fence);               // 기둥 위 칸
     put(x + dx, ground + 3, z + dz, BLOCK_ID.glowRock);            // 빛나는 돌
   });
   const fieldY = getTerrainHeight(x, z + 14);                      // 밭 높이
@@ -201,10 +237,18 @@ function buildDungeon(room, put) {
   for (let dx = -4; dx <= 4; dx++) {                               // 9×9 (벽 포함)
     for (let dz = -4; dz <= 4; dz++) { // 앞뒤로
       for (let dy = 0; dy <= 5; dy++) {                            // 바닥부터 천장까지
-        const x = room.x + dx; const y = room.y + dy; const z = room.z + dz; // 자리
+        const x = room.x + dx;                                     // 자리
+        const y = room.y + dy;                                     // 높이
+        const z = room.z + dz;                                     // 앞뒤
         const isSide = Math.abs(dx) === 4 || Math.abs(dz) === 4;   // 벽
-        if (!isSide && dy > 0 && dy < 5) { put(x, y, z, BLOCK_ID.air); continue; } // 방 안은 비움
-        if (isSide && (dy === 1 || dy === 2) && Math.abs(dx) !== Math.abs(dz) && getGeneratedBlock(x, y, z) === BLOCK_ID.air) { put(x, y, z, BLOCK_ID.air); continue; } // 동굴과 닿으면 들어가는 구멍
+        if (!isSide && dy > 0 && dy < 5) {                         // 방 안은 비움
+          put(x, y, z, BLOCK_ID.air);                              // 빈칸으로
+          continue;                                                // 다음으로 넘어감
+        }
+        if (isSide && (dy === 1 || dy === 2) && Math.abs(dx) !== Math.abs(dz) && getGeneratedBlock(x, y, z) === BLOCK_ID.air) { // 동굴과 닿으면 들어가는 구멍
+          put(x, y, z, BLOCK_ID.air);                              // 빈칸으로
+          continue;                                                // 다음으로 넘어감
+        }
         put(x, y, z, hashToUnit(x, y, z, 135) < 0.7 ? BLOCK_ID.mossBrick : BLOCK_ID.stone); // 이끼 벽돌과 돌
       }
     }
@@ -223,7 +267,9 @@ function getDungeonChests(room) {
 function getBlocksByChunk(place, build) {
   if (place.blocks) return place.blocks;                           // 이미 만듦
   const cells = new Map();                                         // 자리 → 블록 (나중에 놓은 것이 이김)
-  build((x, y, z, id) => { if (y > 0 && y < CONFIG.WORLD_HEIGHT) cells.set(`${x},${y},${z}`, [x, y, z, id]); }); // 짓기
+  build((x, y, z, id) => {                                         // 짓기
+    if (y > 0 && y < CONFIG.WORLD_HEIGHT) cells.set(`${x},${y},${z}`, [x, y, z, id]); // 세계 높이 안이면 담음
+  });
   place.blocks = new Map();                                        // 청크 → 목록
   place.chests = [];                                               // 상자 자리
   cells.forEach((cell) => {                                        // 자리마다
@@ -251,7 +297,8 @@ function getVillageBlocks(village) {
  * @param {(x:number,y:number,z:number,id:number)=>void} write - 블록을 적는 함수
  */
 export function stampStructures(cx, cz, write) {
-  const x = (cx + 0.5) * CONFIG.CHUNK_SIZE; const z = (cz + 0.5) * CONFIG.CHUNK_SIZE; // 청크 가운데
+  const x = (cx + 0.5) * CONFIG.CHUNK_SIZE;                        // 청크 가운데
+  const z = (cz + 0.5) * CONFIG.CHUNK_SIZE;                        // 앞뒤 가운데
   const key = `${cx},${cz}`;                                       // 청크 이름
   getDungeonsNear(x, z, 14).forEach((room) => (getBlocksByChunk(room, (put) => buildDungeon(room, put)).get(key) || []).forEach((cell) => write(...cell))); // 지하 유적
   getVillagesNear(x, z, 30).forEach((village) => (getVillageBlocks(village).get(key) || []).forEach((cell) => write(...cell))); // 마을
@@ -259,7 +306,10 @@ export function stampStructures(cx, cz, write) {
 
 /** 마을 주민이 서 있을 자리 다섯 곳 (집 문 앞) */
 export function getVillagerSpots(village) {
-  return HOUSES.map((house) => { const [fx, fz] = rotate(0, 5, house.turn); return { x: village.x + house.dx + fx, z: village.z + house.dz + fz }; }); // 문 앞 한 칸 더
+  return HOUSES.map((house) => {                                   // 문 앞 한 칸 더
+    const [fx, fz] = rotate(0, 5, house.turn);                     // 집 방향에 맞게 돌림
+    return { x: village.x + house.dx + fx, z: village.z + house.dz + fz }; // 세계 자리로 바꿈
+  });
 }
 
 // 상자에 들어 있을 수 있는 것: [이름, 최소, 최대, 들어 있을 확률]
@@ -276,8 +326,18 @@ const LOOT = { // 상자에 든 물건 [이름, 최소, 최대, 나올 확률]
 export function getLootKind(blockKey, dimension = state.dimension) {
   if (dimension !== 'over') return null;                           // 지상에만 있음
   const [x, , z] = blockKey.split(',').map(Number);                // 자리
-  if (getVillagesNear(x, z, 24).some((village) => { getVillageBlocks(village); return village.chests.includes(blockKey); })) return 'village'; // 마을 상자
-  if (getDungeonsNear(x, z, 8).some((room) => { getBlocksByChunk(room, (put) => buildDungeon(room, put)); return room.chests.includes(blockKey); })) return 'dungeon'; // 유적 상자
+  const villages = getVillagesNear(x, z, 24);                      // 가까운 마을들
+  const isVillageChest = villages.some((village) => {              // 그 마을의 상자인지
+    getVillageBlocks(village);                                     // 상자 자리를 먼저 계산
+    return village.chests.includes(blockKey);                      // 목록에 있으면 마을 상자
+  });
+  if (isVillageChest) return 'village';                            // 마을 상자
+  const rooms = getDungeonsNear(x, z, 8);                          // 가까운 유적들
+  const isDungeonChest = rooms.some((room) => {                    // 그 유적의 상자인지
+    getBlocksByChunk(room, (put) => buildDungeon(room, put));      // 상자 자리를 먼저 계산
+    return room.chests.includes(blockKey);                         // 목록에 있으면 유적 상자
+  });
+  if (isDungeonChest) return 'dungeon';                            // 유적 상자
   return null;                                                     // 내가 놓은 상자
 }
 

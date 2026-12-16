@@ -54,8 +54,66 @@ export function handlePrimaryPress() {
     }
     return;                                                     // 블록은 캐지 않습니다.
   }
-  if (!state.target) { playEffect('swing'); return; }           // 허공이면 '슉' 소리만
-  if (state.isCreative) { breakTargetBlock(); state.breakCooldown = CONFIG.CREATIVE_BREAK_SECONDS; } // 크리에이티브면 바로 부숨 (누르고 있으면 updateActions가 이어서)
+  if (!state.target) {                                          // 허공이면 '슉' 소리만
+    playEffect('swing');                                        // '슉' 소리
+    return;                                                     // 여기서 끝
+  }
+  if (state.isCreative) {                                       // 크리에이티브면 바로 부숨 (누르고 있으면 updateActions가 이어서)
+    breakTargetBlock();                                         // 바로 부숨
+    state.breakCooldown = CONFIG.CREATIVE_BREAK_SECONDS;        // 다음 블록까지 잠깐 쉼
+  }
+}
+
+/** 음식을 먹기 시작한다. 배부르면 못 먹는다 (황금 사과·공허 열매는 먹을 수 있음) */
+function startEating(itemId) {
+  const type = ITEM_TYPES[itemId];                              // 음식 정보
+  if (state.hunger >= CONFIG.MAX_HUNGER && !type.heal && !type.teleports && !state.isCreative) { // 배부르면
+    showMessage('배가 불러요');                                 // 못 먹는다고 알림
+    return;                                                     // 여기서 끝
+  }
+  state.isEating = true;                                        // 먹는 중으로 (꾹 눌러야 함)
+  state.eatProgress = 0;                                        // 진행을 처음부터
+}
+
+/** 활을 당기기 시작한다. 화살이 있어야 한다. */
+function startDrawingBow() {
+  if (countItem(ITEM_ID.arrow) <= 0) {                      // 화살이 있어야 함
+    showMessage('화살이 없어요 (작업대에서 막대기·깃털·돌로 만들어요)');          // 화살 만드는 법을 알려 줌
+    return;                                                 // 여기서 끝
+  }
+  state.isDrawingBow = true;                                // 활이면 당기기 시작
+  state.bowCharge = 0;                                      // 당긴 정도를 처음부터
+  playEffect('bowDraw');                                    // 시위 당기는 소리
+}
+
+/** 손에 든 물건(도구·음식·활·갑옷…)을 쓴다. */
+function useHeldItem(itemId, target, targetId) {
+  const kind = ITEM_TYPES[itemId].kind;                       // 종류
+  if (useSpecialItem({ itemId, kind }, target, targetId)) {   // 점화석·양동이·구슬·소환 알 같은 특별한 물건
+    state.isPlaceHeld = false;                                // 놓기를 멈춤
+    return;                                                   // 여기서 끝
+  }
+  if (kind === 'potion') {                                    // 물약은 꾹 눌러 마심
+    state.isEating = true;                                    // 마시는 중으로
+    state.eatProgress = 0;                                    // 진행을 처음부터
+    return;                                                   // 여기서 끝
+  }
+  if (kind === 'armor') {                                     // 갑옷이면 입기
+    equipSelectedArmor();                                     // 갑옷을 입음
+    return;                                                   // 여기서 끝
+  }
+  if (kind === 'hoe') {                                       // 괭이면 밭 갈기
+    tillTarget();                                             // 밭을 갊
+    return;                                                   // 여기서 끝
+  }
+  if (ITEM_TYPES[itemId].places) {                            // 씨앗·문·사다리면 놓기
+    placeItemBlock(ITEM_TYPES[itemId].places);                // 블록으로 놓음
+    return;                                                   // 여기서 끝
+  }
+  if (kind === 'bow') {                                       // 활이면
+    startDrawingBow();                                          // 당기기 시작
+  }
+  if (kind === 'food') startEating(itemId);                     // 음식이면 먹기 시작
 }
 
 /**
@@ -65,26 +123,21 @@ export function handleSecondaryPress() {
   const itemId = getSelectedItemId();                           // 든 물건
   const target = state.target;                                  // 조준한 블록
   const isSneaking = state.pressedKeys.has('ShiftLeft') || state.pressedKeys.has('ShiftRight'); // Shift를 누르고 있으면 블록 열기 대신 놓기
-  if (state.targetMob && (itemId === ITEM_ID.goldIngot || itemId === ITEM_ID.emerald) && offerGold(state.targetMob)) { useSelectedItem(); swingHand(); state.isPlaceHeld = false; return; } // 도깨비에게 금·에메랄드를 줌
-  if (state.targetMob && !isSneaking && useOnMob(state.targetMob, itemId)) { state.isPlaceHeld = false; return; } // 주민 거래·동물 먹이
+  if (state.targetMob && (itemId === ITEM_ID.goldIngot || itemId === ITEM_ID.emerald) && offerGold(state.targetMob)) { // 도깨비에게 금·에메랄드를 줌
+    useSelectedItem();                                          // 물건 하나를 씀
+    swingHand();                                                // 손을 휘두름
+    state.isPlaceHeld = false;                                  // 놓기를 멈춤
+    return;                                                     // 여기서 끝
+  }
+  if (state.targetMob && !isSneaking && useOnMob(state.targetMob, itemId)) { // 주민 거래·동물 먹이
+    state.isPlaceHeld = false;                                  // 놓기를 멈춤
+    return;                                                     // 여기서 끝
+  }
   const targetId = target ? getBlock(target.x, target.y, target.z) : BLOCK_ID.air; // 조준한 블록 번호
   if (target && !state.targetMob && !isSneaking && useTargetBlock(target, targetId)) return; // 쓰는 블록이면 쓰고 끝 (Shift를 누르면 블록 놓기)
   if (itemId !== null && isItem(itemId)) {                      // 무기·도구를 들었으면 블록을 놓지 않고 재료·음식도
-    const kind = ITEM_TYPES[itemId].kind;                       // 종류
-    if (useSpecialItem({ itemId, kind }, target, targetId)) { state.isPlaceHeld = false; return; } // 점화석·양동이·구슬·소환 알 같은 특별한 물건
-    if (kind === 'potion') { state.isEating = true; state.eatProgress = 0; return; } // 물약은 꾹 눌러 마심
-    if (kind === 'armor') { equipSelectedArmor(); return; }     // 갑옷이면 입기
-    if (kind === 'hoe') { tillTarget(); return; }               // 괭이면 밭 갈기
-    if (ITEM_TYPES[itemId].places) { placeItemBlock(ITEM_TYPES[itemId].places); return; } // 씨앗·문·사다리면 놓기
-    if (kind === 'bow') {                                       // 활이면
-      if (countItem(ITEM_ID.arrow) <= 0) { showMessage('화살이 없어요 (작업대에서 막대기·깃털·돌로 만들어요)'); return; } // 화살이 있어야 함
-      state.isDrawingBow = true; state.bowCharge = 0; playEffect('bowDraw'); // 활이면 당기기 시작
-    }
-    if (kind === 'food') {                                      // 음식이면
-      if (state.hunger >= CONFIG.MAX_HUNGER && !ITEM_TYPES[itemId].heal && !ITEM_TYPES[itemId].teleports && !state.isCreative) showMessage('배가 불러요'); // 배부르면 못 먹음 (황금 사과는 먹을 수 있음)
-      else { state.isEating = true; state.eatProgress = 0; }    // 먹기 시작 (꾹 눌러야 함)
-    }
-    return;                                                     //
+    useHeldItem(itemId, target, targetId);                        // 물건마다 정해진 일
+    return;                                                     // 물건을 썼으니 블록은 안 놓음
   }
   placeBlockAtTarget();                                         // 바로 하나 놓고
   state.placeCooldown = CONFIG.PLACE_REPEAT_SECONDS;            // 다음은 조금 뒤에
@@ -122,7 +175,7 @@ function digTarget(target, dt) {
   const key = toBlockKey(target.x, target.y, target.z);       // 캐는 블록
   if (key !== state.breaking.key) {                             // 다른 블록으로 바꿨으면
     resetDigging(key);                                          // 처음부터
-    state.breaking.soundTimer = 0;                            //
+    state.breaking.soundTimer = 0;                            // 소리 간격도 처음부터
   }
   const blockId = getBlock(target.x, target.y, target.z);     // 블록 번호
   const type = BLOCK_TYPES[blockId];                          // 블록 종류
@@ -141,8 +194,8 @@ function digTarget(target, dt) {
 /** 캐는 블록 위에 진행에 맞는 금 그림을 덮는다. */
 function updateCrack(target) {
   const showCrack = state.breaking.progress > 0 && target;      // 캐는 중이면 금 그림을 보입니다.
-  crackMesh.visible = Boolean(showCrack);                       //
-  if (showCrack) {                                              //
+  crackMesh.visible = Boolean(showCrack);                       // 캐는 중일 때만 보임
+  if (showCrack) {                                              // 보이면 자리와 무늬를 맞춤
     const stage = Math.min(CRACK_STAGES - 1, Math.floor(state.breaking.progress * CRACK_STAGES)); // 진행에 맞는 단계
     crackMesh.material.map = crackTextures[stage];              // 그 단계 그림으로
     crackMesh.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5); // 블록 가운데에

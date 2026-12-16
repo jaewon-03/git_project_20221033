@@ -129,7 +129,8 @@ function playWind(ctx, out) {
   oscillator.frequency.setValueAtTime(base, now);             // 시작 높이
   oscillator.frequency.linearRampToValueAtTime(base * 0.8, now + 2.6); // 천천히 내려감
   const soften = ctx.createBiquadFilter();                    // 부드럽게
-  soften.type = 'lowpass'; soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // 높은 소리를 깎음
+  soften.type = 'lowpass';                                // 높은 소리를 깎음
+  soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // 지옥은 더 낮고 먹먹하게
   const gain = ctx.createGain();                              // 크기
   gain.gain.setValueAtTime(0, now);                           // 조용히 시작해서
   gain.gain.linearRampToValueAtTime(1.6, now + 1.1);          // 커졌다가

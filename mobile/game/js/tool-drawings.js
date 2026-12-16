@@ -15,8 +15,8 @@ export function drawSword(p) {
   line(2, 8, 6, 12, COLORS.guard);                                              // 손잡이 막이
   line(4, 11, 1, 14, COLORS.wood);                                              // 손잡이
   dot(0, 15, COLORS.woodDark);                                                  // 손잡이 끝
-  dot(1, 15, COLORS.woodDark);                                                  //
-  return grid;                                                                  //
+  dot(1, 15, COLORS.woodDark);                                                  // 자루 끝
+  return grid;                                                                  // 완성된 그림
 }
 
 /** 활: 왼쪽 위에서 오른쪽 아래로 휜 나무 활대와 곧은 시위 */
@@ -33,7 +33,7 @@ export function drawBow() {
   line(5, 6, 6, 5, COLORS.outline);                                             // 가운데 손잡이(감은 끈)
   dot(3, 14, COLORS.woodDark);                                                  // 아래 끝
   dot(14, 3, COLORS.woodDark);                                                  // 위 끝
-  return grid;                                                                  //
+  return grid;                                                                  // 완성된 그림
 }
 
 /** 곡괭이: 왼쪽 아래에서 올라간 손잡이와 위쪽의 휜 머리 등급 색(p)을 받음 */
@@ -45,10 +45,10 @@ export function drawPickaxe(p) {
   line(8, 1, 12, 3, p.light);                                         // 머리 가운데
   line(12, 3, 14, 7, p.light);                                        // 머리 오른쪽
   line(4, 3, 8, 2, p.dark);                                           // 머리 아래쪽 그림자
-  line(8, 2, 11, 4, p.dark);                                          //
-  line(13, 4, 13, 8, p.dark);                                         //
+  line(8, 2, 11, 4, p.dark);                                          // 곡괭이 윗날의 어두운 쪽
+  line(13, 4, 13, 8, p.dark);                                         // 아랫날의 어두운 쪽
   line(3, 3, 3, 4, p.dark);                                           // 왼쪽 끝
-  return grid;                                                                  //
+  return grid;                                                                  // 완성된 그림
 }
 
 /** 도끼: 손잡이 위쪽 왼편에 넓은 날 */
@@ -107,33 +107,53 @@ export function drawArmor(p, slot) {
 /** 양동이 (안에 담긴 것 색, 없으면 빈 양동이) */
 export function drawBucket(inside = null) {
   const { grid, line } = createSprite();                        // 빈 그림
-  for (let y = 5; y <= 13; y++) { const inset = Math.floor((y - 5) / 3); line(3 + inset, y, 12 - inset, y, '#c3c9d2'); line(11 - inset, y, 12 - inset, y, '#8e96a1'); } // 아래가 좁은 통
-  line(4, 5, 11, 5, inside || '#5a6068'); line(4, 6, 11, 6, inside || '#6c737c'); // 담긴 것
-  line(4, 3, 4, 4, '#8e96a1'); line(11, 3, 11, 4, '#8e96a1'); line(5, 2, 10, 2, '#8e96a1'); // 손잡이
+  for (let y = 5; y <= 13; y++) {                                       // 아래가 좁은 통
+    const inset = Math.floor((y - 5) / 3);                              // 내려갈수록 좁아짐
+    line(3 + inset, y, 12 - inset, y, '#c3c9d2');                       // 밝은 쇠
+    line(11 - inset, y, 12 - inset, y, '#8e96a1');                      // 오른쪽은 어둡게
+  }
+  line(4, 5, 11, 5, inside || '#5a6068');                               // 담긴 것
+  line(4, 6, 11, 6, inside || '#6c737c');                               // 조금 어두운 아랫줄
+  line(4, 3, 4, 4, '#8e96a1');                                          // 손잡이
+  line(11, 3, 11, 4, '#8e96a1');                                        // 오른쪽 손잡이
+  line(5, 2, 10, 2, '#8e96a1');                                         // 손잡이 위쪽
   return grid;                                                  // 완성
 }
 
 /** 점화석: 쇠고리와 부싯돌 */
 export function drawLighter() {
   const { grid, line } = createSprite();                        // 빈 그림
-  line(3, 3, 7, 3, '#c3c9d2'); line(2, 4, 2, 8, '#c3c9d2'); line(3, 9, 7, 9, '#8e96a1'); line(8, 4, 8, 5, '#8e96a1'); // 쇠고리
+  line(3, 3, 7, 3, '#c3c9d2');                                          // 쇠고리
+  line(2, 4, 2, 8, '#c3c9d2');                                          // 왼쪽 고리
+  line(3, 9, 7, 9, '#8e96a1');                                          // 아래쪽 고리
+  line(8, 4, 8, 5, '#8e96a1');                                          // 고리 끝
   for (let y = 8; y <= 13; y++) line(9 - (y > 10 ? 1 : 0), y, 13 - Math.floor((y - 8) / 2), y, y % 2 ? '#3a3a42' : '#54545e'); // 부싯돌
-  line(9, 5, 10, 4, '#ffb13a'); line(11, 6, 12, 5, '#ffe27a'); // 불꽃
+  line(9, 5, 10, 4, '#ffb13a');                                         // 불꽃
+  line(11, 6, 12, 5, '#ffe27a');                                        // 더 밝은 불꽃
   return grid;                                                  // 완성
 }
 
 /** 나침반: 쇠 테두리와 붉은 바늘 */
 export function drawCompass() {
   const { grid, line, dot } = createSprite();                   // 빈 그림
-  for (let y = 2; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 6) dot(x, y, d > 4.6 ? '#c3c9d2' : '#2b3038'); } // 둥근 판
-  line(8, 8, 10, 4, '#ff4a3a'); line(7, 8, 5, 11, '#e8e4d8');   // 바늘
+  for (let y = 2; y <= 13; y++) {                                       // 둥근 판
+    for (let x = 2; x <= 13; x++) {                                     // 한 칸씩
+      const d = Math.hypot(x - 7.5, y - 7.5);                           // 가운데까지 거리
+      if (d < 6) dot(x, y, d > 4.6 ? '#c3c9d2' : '#2b3038');            // 테두리는 밝게, 안은 어둡게
+    }
+  }
+  line(8, 8, 10, 4, '#ff4a3a');                                         // 바늘
+  line(7, 8, 5, 11, '#e8e4d8');                                         // 바늘 반대쪽
   return grid;                                                  // 완성
 }
 
 /** 활공 날개: 양쪽으로 펼친 날개 */
 export function drawWings() {
   const { grid, line } = createSprite();                        // 빈 그림
-  for (let i = 0; i < 6; i++) { line(7 - i, 3 + Math.floor(i / 2), 7 - i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); line(8 + i, 3 + Math.floor(i / 2), 8 + i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); } // 좌우 날개
+  for (let i = 0; i < 6; i++) {                                         // 좌우 날개
+    line(7 - i, 3 + Math.floor(i / 2), 7 - i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); // 왼쪽 날개 줄
+    line(8 + i, 3 + Math.floor(i / 2), 8 + i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); // 오른쪽 날개 줄
+  }
   line(7, 2, 8, 2, '#6a58a8');                                  // 가운데 이음매
   return grid;                                                  // 완성
 }
@@ -144,8 +164,10 @@ export function drawRod() {
   line(1, 14, 12, 3, COLORS.wood);                               // 대
   line(2, 14, 12, 4, COLORS.woodDark);                           // 그림자
   line(13, 3, 13, 11, COLORS.string);                            // 줄
-  dot(13, 12, '#e0483a'); dot(13, 13, '#f4f4f0');                // 찌
-  dot(4, 11, '#c3c9d2'); dot(5, 11, '#8e96a1');                  // 줄 감개
+  dot(13, 12, '#e0483a');                                               // 찌
+  dot(13, 13, '#f4f4f0');                                               // 찌 아래쪽 흰색
+  dot(4, 11, '#c3c9d2');                                                // 줄 감개
+  dot(5, 11, '#8e96a1');                                                // 감개 어두운 쪽
   return grid;                                                   // 완성
 }
 
@@ -155,10 +177,12 @@ export function drawShield() {
   for (let y = 1; y <= 14; y++) {                                // 위에서 아래로
     const half = y < 9 ? 5 : 5 - Math.floor((y - 8) * 0.8);      // 아래로 갈수록 좁아지는 폭의 반
     line(8 - half, y, 7 + half, y, y % 4 === 0 ? '#8a5a2e' : '#a8743e'); // 나무판
-    dot(8 - half, y, '#8e96a1'); dot(7 + half, y, '#c3c9d2');    // 양옆 테두리
+    dot(8 - half, y, '#8e96a1');                                        // 양옆 테두리
+    dot(7 + half, y, '#c3c9d2');                                        // 오른쪽 테두리
   }
   line(3, 1, 12, 1, '#c3c9d2');                                  // 위 테두리
-  line(7, 3, 7, 11, '#d9683a'); line(8, 3, 8, 11, '#b8502a');    // 세로 무늬
+  line(7, 3, 7, 11, '#d9683a');                                         // 세로 무늬
+  line(8, 3, 8, 11, '#b8502a');                                         // 어두운 무늬
   line(5, 6, 10, 6, '#d9683a');                                  // 가로 무늬
   return grid;                                                   // 완성
 }
@@ -166,17 +190,30 @@ export function drawShield() {
 /** 별 지팡이 (끝에 빛나는 구슬) */
 export function drawStaff() {
   const { grid, dot, line } = createSprite();                    // 빈 그림
-  line(1, 14, 9, 6, '#4a3a78'); line(2, 14, 10, 6, '#2e2452');   // 자루
-  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) < 4) dot(11 + x, 4 + y, x + y < 0 ? '#e0c8ff' : '#9a6bff'); // 구슬
-  dot(8, 4, '#ffe27a'); dot(11, 7, '#ffe27a'); dot(9, 2, '#ffe27a'); dot(13, 6, '#ffe27a'); // 구슬을 잡은 금 발톱
+  line(1, 14, 9, 6, '#4a3a78');                                         // 자루
+  line(2, 14, 10, 6, '#2e2452');                                        // 자루 그림자
+  for (let y = -2; y <= 2; y++) {                                       // 구슬
+    for (let x = -2; x <= 2; x++) {                                     // 한 칸씩
+      if (Math.abs(x) + Math.abs(y) < 4) dot(11 + x, 4 + y, x + y < 0 ? '#e0c8ff' : '#9a6bff'); // 네 귀퉁이를 뺀 둥근 구슬 (왼쪽 위가 밝음)
+    }
+  }
+  dot(8, 4, '#ffe27a');                                                 // 구슬을 잡은 금 발톱
+  dot(11, 7, '#ffe27a');                                                // 아래쪽 발톱
+  dot(9, 2, '#ffe27a');                                                 // 위쪽 발톱
+  dot(13, 6, '#ffe27a');                                                // 오른쪽 발톱
   return grid;                                                   // 완성
 }
 
 /** 부메랑 (가오리 지느러미 모양) */
 export function drawBoomerang() {
   const { grid, dot, line } = createSprite();                    // 빈 그림
-  for (let i = 0; i < 4; i++) { line(2 + i, 12 - i, 3 + i, 2, '#3b3670'); line(3 + i, 2 + i, 13, 3 + i, '#2c2856'); } // 꺾인 두 날개
-  line(2, 12, 2, 2, '#5af0d0'); line(2, 2, 13, 2, '#5af0d0');    // 빛나는 날 끝
-  dot(4, 4, '#9affea'); dot(5, 5, '#9affea');                    // 가운데 무늬
+  for (let i = 0; i < 4; i++) {                                         // 꺾인 두 날개
+    line(2 + i, 12 - i, 3 + i, 2, '#3b3670');                           // 세로 날개
+    line(3 + i, 2 + i, 13, 3 + i, '#2c2856');                           // 가로 날개
+  }
+  line(2, 12, 2, 2, '#5af0d0');                                         // 빛나는 날 끝
+  line(2, 2, 13, 2, '#5af0d0');                                         // 위쪽 날 끝
+  dot(4, 4, '#9affea');                                                 // 가운데 무늬
+  dot(5, 5, '#9affea');                                                 // 무늬 한 점 더
   return grid;                                                   // 완성
 }

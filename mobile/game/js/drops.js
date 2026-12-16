@@ -98,11 +98,16 @@ function moveDrop(drop, dt) {
   position.addScaledVector(drop.velocity, dt);                   // 움직이고
   const sideId = getBlock(Math.floor(position.x), Math.floor(before.y), Math.floor(position.z)); // 옆으로 들어간 칸 (움직이기 전 높이)
   if (isSolid(sideId) && before.y - Math.floor(before.y) < getBlockHeight(sideId) - 0.01) { // 그 칸이 벽이면 (블록 윗면 위는 괜찮음)
-    position.x = before.x; position.z = before.z;                // 옆으로는 되돌리고
-    drop.velocity.x = 0; drop.velocity.z = 0;                    // 멈춰서 던진 물건이 벽을 뚫지 않게
+    position.x = before.x;                                           // 옆으로는 되돌리고
+    position.z = before.z;                                           // 앞뒤도 되돌림
+    drop.velocity.x = 0;                                             // 멈춰서 던진 물건이 벽을 뚫지 않게
+    drop.velocity.z = 0;                                             // 앞뒤로도 멈춤
   }
   const isFireproof = isItem(drop.id) && ITEM_TYPES[drop.id].fireproof; // 타지 않는 물건인지 (흑강)
-  if (isLava(getBlock(Math.floor(position.x), Math.floor(position.y), Math.floor(position.z))) && !isFireproof) { playEffect('fizz', 0.6); return true; } // 용암에 빠진 물건은 타 버림
+  if (isLava(getBlock(Math.floor(position.x), Math.floor(position.y), Math.floor(position.z))) && !isFireproof) { // 용암에 빠진 물건은 타 버림
+    playEffect('fizz', 0.6);                                         // 치익 타는 소리
+    return true;                                                     // 그렇다고 알려 줌
+  }
   const floor = getFloorBelow(position);                     // 바닥 높이
   if (position.y < floor + 0.15) {                               // 닿았으면
     position.y = floor + 0.15;                                   // 바닥 위에 멈추고
@@ -124,12 +129,21 @@ export function updateDrops(dt) {
     const drop = drops[i];                                           // 물건 하나
     drop.age += dt;                                               // 나이
     drop.mesh.visible = drop.dimension === state.dimension;      // 다른 세계에 있는 물건은 안 보이고
-    if (!drop.mesh.visible) { if (drop.age > CONFIG.DROP_LIFETIME) removeDrop(i); continue; } // 움직이지 않음 (돌아오면 그대로 있음)
-    if (drop.age > CONFIG.DROP_LIFETIME) { removeDrop(i); continue; } // 오래되면 사라집니다.
+    if (!drop.mesh.visible) {                                        // 움직이지 않음 (돌아오면 그대로 있음)
+      if (drop.age > CONFIG.DROP_LIFETIME) removeDrop(i);            // 안 보여도 오래되면 사라짐
+      continue;                                                      // 다음으로 넘어감
+    }
+    if (drop.age > CONFIG.DROP_LIFETIME) {                           // 오래되면 사라집니다.
+      removeDrop(i);                                                 // 목록에서 뺌
+      continue;                                                      // 다음으로 넘어감
+    }
     const position = drop.mesh.position;                             // 지금 위치
     const canPull = drop.age > drop.pickupDelay && position.distanceTo(chest) < CONFIG.DROP_MAGNET_DISTANCE && !state.isGameOver; // 조금 지난 뒤 가까우면 끌려옴
     const isGone = canPull ? pullDrop(drop, chest, dt) : moveDrop(drop, dt); // 끌려오거나, 멀면 혼자 떨어집니다.
-    if (isGone) { removeDrop(i); continue; }                          // 주웠거나 타 버렸으면 없앰
+    if (isGone) {                                                    // 주웠거나 타 버렸으면 없앰
+      removeDrop(i);                                                 // 목록에서 뺌
+      continue;                                                      // 다음으로 넘어감
+    }
     drop.spin += dt * 1.6;                                           // 천천히 돌고
     drop.mesh.rotation.y = drop.spin;                                // 빙글빙글 돕니다.
     drop.mesh.position.y += Math.sin(drop.age * 3) * 0.002;          // 살짝 위아래로 떠 있는 느낌

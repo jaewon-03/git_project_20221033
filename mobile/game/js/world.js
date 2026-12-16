@@ -139,11 +139,11 @@ function plantTrees(cx, cz, blocks) {
   const size = CONFIG.CHUNK_SIZE;                                  // 청크 크기입니다.
   const cell = CONFIG.TREE_CELL;                                   // 나무 격자 크기입니다.
   const minX = cx * size - 2;                                      // 잎이 2칸까지 넘어오므로 청크보다 2칸 넓게 봅니다.
-  const maxX = cx * size + size + 1;                               //
-  const minZ = cz * size - 2;                                      //
-  const maxZ = cz * size + size + 1;                               //
+  const maxX = cx * size + size + 1;                               // 오른쪽 끝 (나뭇잎이 걸치는 만큼 넓게)
+  const minZ = cz * size - 2;                                      // 뒤쪽 끝
+  const maxZ = cz * size + size + 1;                               // 앞쪽 끝
   for (let cellZ = Math.floor(minZ / cell); cellZ <= Math.floor(maxZ / cell); cellZ++) { // 걸치는 격자 칸마다
-    for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { //
+    for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { // 옆 격자 칸
       const tree = getTreeInCell(cellX, cellZ);                    // 그 칸의 나무입니다.
       if (!tree) continue;                                         // 없으면 다음 칸으로
       if (isInVillage(tree.x, tree.z)) continue;               // 마을 안에는 나무가 없음
@@ -176,7 +176,10 @@ function plantDecorations(cx, cz, blocks, heights) {
       const chance = hashToUnit(worldX, 0, worldZ, 11);                   // 이 칸의 무작위 값 (0~1)
       let shaded = false;                                                 // 머리 위에 나뭇잎이 있는지
       for (let dy = 2; dy <= 8 && height + dy < CONFIG.WORLD_HEIGHT; dy++) { // 위로 몇 칸
-        if (blocks[getBlockIndex(localX, height + dy, localZ)] === BLOCK_ID.leaves) { shaded = true; break; } // 잎을 만나면 그늘
+        if (blocks[getBlockIndex(localX, height + dy, localZ)] === BLOCK_ID.leaves) { // 잎을 만나면 그늘
+          shaded = true;                                        // 그늘로 표시
+          break;                                                // 반복을 그만둠
+        }
       }
       let plant = BLOCK_ID.air;                                           // 심을 것 (없으면 공기)
       if (shaded && chance < CONFIG.MUSHROOM_CHANCE) plant = BLOCK_ID.mushroom; // 그늘이면 가끔 버섯
@@ -352,7 +355,9 @@ export function setBlock(x, y, z, blockId) {
 export function setBlocks(list) {
   const touchedKeys = new Set();                                // 다시 그릴 청크 목록
   let changed = false;                                          // 바꿨는지
-  list.forEach(([x, y, z, blockId]) => { if (writeBlock(x, y, z, blockId, touchedKeys)) changed = true; }); // 데이터만 먼저 모두 바꾸고
+  list.forEach(([x, y, z, blockId]) => {                        // 데이터만 먼저 모두 바꾸고
+    if (writeBlock(x, y, z, blockId, touchedKeys)) changed = true; // 하나라도 바뀌었는지 기억
+  });
   rebuildTouchedChunks(touchedKeys);                            // 그림은 청크마다 한 번만
   return changed;                                               // 결과
 }
@@ -391,7 +396,9 @@ function spreadFluid(x, y, z, fluidId) {
     hardenLava(cx, cy, cz, touchedKeys);                        // 물과 용암이 만나면 굳습니다.
     filled += 1;                                                // 센 뒤
     for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) { // 옆과 아래로 번집니다.
-      const nx = cx + dx; const ny = cy + dy; const nz = cz + dz; // 이웃 칸입니다.
+      const nx = cx + dx;                                       // 이웃 칸입니다.
+      const ny = cy + dy;                                       // 높이
+      const nz = cz + dz;                                       // 앞뒤
       const key = toBlockKey(nx, ny, nz);                       // 이웃 키입니다.
       if (seen.has(key) || ny < 0 || getBlock(nx, ny, nz) !== BLOCK_ID.air) continue; // 본 칸·막힌 칸은 건너뜁니다.
       seen.add(key);                                            // 봤다고 표시하고
@@ -408,8 +415,14 @@ function hardenLava(x, y, z, touchedKeys) {
   let hardened = false;                                         // 굳었는지
   [...FLUID_SIDES, [0, -1, 0]].forEach(([dx, dy, dz]) => {      // 여섯 방향
     const other = getBlock(x + dx, y + dy, z + dz);             // 이웃 칸
-    if (here === BLOCK_ID.water && other === BLOCK_ID.lava) { writeBlock(x + dx, y + dy, z + dz, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // 물이 용암에 닿음
-    if (here === BLOCK_ID.lava && other === BLOCK_ID.water) { writeBlock(x, y, z, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // 용암이 물에 닿음
+    if (here === BLOCK_ID.water && other === BLOCK_ID.lava) {   // 물이 용암에 닿음
+      writeBlock(x + dx, y + dy, z + dz, BLOCK_ID.obsidian, touchedKeys); // 용암이 흑요석으로 굳음
+      hardened = true;                                          // 굳었다고 표시
+    }
+    if (here === BLOCK_ID.lava && other === BLOCK_ID.water) {   // 용암이 물에 닿음
+      writeBlock(x, y, z, BLOCK_ID.obsidian, touchedKeys);      // 이 용암이 흑요석으로 굳음
+      hardened = true;                                          // 굳었다고 표시
+    }
   });
   return hardened;                                              // 결과
 }

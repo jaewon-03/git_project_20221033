@@ -76,7 +76,7 @@ export function createHotbar() {
   for (let i = 0; i < CONFIG.HOTBAR_SIZE; i++) {                          // 9칸
     const slot = createSlotElement(ICON_SIZE);                            // 칸 하나 (가방 화면과 같은 함수)
     const number = document.createElement('span');                        // 숫자키 표시
-    number.className = 'slot-number';                                     //
+    number.className = 'slot-number';                                     // 번호 글자 모양
     number.textContent = String(i + 1);                                   // 1~9
     slot.appendChild(number);                                             // 칸에 붙이고
     inventoryBar.appendChild(slot);                                       // 줄에 붙입니다.
@@ -113,7 +113,11 @@ export function createSlotElement(iconSize) {
 export function paintSlot(slot, item) {
   const icon = slot.querySelector('.slot-icon');                          // 그림판
   const ctx = icon.getContext('2d');                                      // 그리는 도구
-  if (item) drawSlotIcon(ctx, item.id, icon.width); else ctx.clearRect(0, 0, icon.width, icon.height); // 물건이 있으면 그리고, 없으면 비웁니다.
+  if (item) {                                                           // 물건이 있으면 그리고, 없으면 비웁니다.
+    drawSlotIcon(ctx, item.id, icon.width);                             // 물건 그림을 그림
+  } else {                                                              // 아니면
+    ctx.clearRect(0, 0, icon.width, icon.height);                       // 빈 칸은 깨끗이 지움
+  }
   slot.querySelector('.slot-count').textContent = item && item.count > 1 ? String(item.count) : ''; // 2개 이상이면 개수 (무한 모드면 숨김)
   const wear = slot.querySelector('.slot-durability');                    // 내구도 막대
   const max = item ? getMaxDurability(item.id) : undefined;               // 처음 내구도
@@ -173,7 +177,10 @@ function drawBlockIcon(ctx, blockId, size) {
     ctx.save();                                                           // 설정 저장
     ctx.setTransform(a, b, c, d, e, f);                                   // 비스듬히 기울입니다.
     ctx.drawImage(atlasCanvas, TILE_INDEX[tileName] * TILE_SIZE_PX, 0, TILE_SIZE_PX, TILE_SIZE_PX, 0, 0, 1, 1); // 16px 칸을 1×1에 그림
-    if (shade < 1) { ctx.fillStyle = `rgba(0, 0, 0, ${1 - shade})`; ctx.fillRect(0, 0, 1, 1); } // 옆면은 어둡게
+    if (shade < 1) {                                                    // 옆면은 어둡게
+      ctx.fillStyle = `rgba(0, 0, 0, ${1 - shade})`;                    // 어두운 정도만큼 검은색
+      ctx.fillRect(0, 0, 1, 1);                                         // 면 전체에 덧칠
+    }
     ctx.restore();                                                        // 설정 되돌림
   };
   const slope = side / 2;                                                        // 비스듬한 면의 세로 기울기
@@ -225,7 +232,7 @@ export function getSelectedBlockId() {
 /** 고른 칸의 번호 (빈 칸이면 null) */
 export function getSelectedItemId() {
   const item = state.slots[state.selectedSlot];                       // 고른 칸
-  return item ? item.id : null;                                       //
+  return item ? item.id : null;                                       // 빈 칸이면 null
 }
 
 /** 고른 칸에서 하나를 쓴다. (블록을 놓거나 음식을 먹을 때) */
@@ -288,7 +295,10 @@ export function addItem(id, count = 1, details = {}) {
     state.slots[index] = makeStack(id, moved, details);            // 새로 넣고
     left -= moved;                                                    // 넣은 만큼 남은 수가 줄어듭니다.
   }
-  if (left < count) { renderHotbar(); scheduleSave(); }               // 하나라도 넣었으면 다시 그리고 저장
+  if (left < count) {                                                   // 하나라도 넣었으면 다시 그리고 저장
+    renderHotbar();                                                     // 아래 칸들을 다시 그림
+    scheduleSave();                                                     // 저장을 예약
+  }
   return left;                                                        // 못 넣은 개수
 }
 
@@ -324,7 +334,10 @@ export function removeItem(id, count) {
  */
 export function holdItem(id) {
   const existing = state.slots.findIndex((item, index) => index < CONFIG.HOTBAR_SIZE && item && item.id === id); // 이미 있는 칸
-  if (existing !== -1) { selectInventorySlot(existing); return; } // 있으면 고르기만
+  if (existing !== -1) {                                                // 있으면 고르기만
+    selectInventorySlot(existing);                                      // 그 칸을 고름
+    return;                                                             // 여기서 끝
+  }
   const empty = state.slots.findIndex((item, index) => index < CONFIG.HOTBAR_SIZE && item === null); // 빈 칸
   const index = state.slots[state.selectedSlot] === null || empty === -1 ? state.selectedSlot : empty; // 담을 칸
   state.slots[index] = makeStack(id, getStackLimit(id, CONFIG.STACK_SIZE)); // 가득 담음
@@ -336,7 +349,13 @@ export function holdItem(id) {
 export function swapSelectedItem(id) {
   if (state.isCreative) return 0;                               // 크리에이티브는 그대로
   const item = state.slots[state.selectedSlot];                 // 든 칸
-  if (item && item.count > 1) { item.count -= 1; const left = addItem(id, 1); renderHotbar(); scheduleSave(); return left; } // 하나 줄이고 가방에 (못 넣은 수를 돌려줌)
+  if (item && item.count > 1) {                                         // 하나 줄이고 가방에 (못 넣은 수를 돌려줌)
+    item.count -= 1;                                                    // 손에서 하나 빼고
+    const left = addItem(id, 1);                                        // 가방에 넣음
+    renderHotbar();                                                     // 아래 칸들을 다시 그림
+    scheduleSave();                                                     // 저장을 예약
+    return left;                                                        // 못 넣은 수를 알려 줌
+  }
   state.slots[state.selectedSlot] = makeStack(id, 1);           // 하나면 그 자리에서 바꿈
   renderHotbar();                                               // 다시 그림
   scheduleSave();                                               // 저장 예약
