@@ -1,5 +1,5 @@
 /**
- * projectiles.js  [NEW] 새 파일
+ * projectiles.js
  * 역할: 화살이 아닌 날아가는 것을 움직인다. 불씨 정령의 불덩이, 보스의 별똥, 던진 공허 구슬, 길을 알려 주는 별의 눈.
  * 사용처: main.js(매 프레임), mobs.js·boss.js(쏘기), interaction.js(던지기)
  */

@@ -8,11 +8,12 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene, camera, skyLight, sunLight, FOG_NEAR, FOG_FAR } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { underwaterTint, lavaTint, timeIndicator } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
+import { underwaterTint, lavaTint, timeIndicator } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js';
 import { getLightLevels } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
-import { getDimension } from './dimensions.js'; // [NEW] 세계마다 하늘 색(dimensions.js)에서 가져옵니다.
-import { sharedLightUniforms } from './lightShader.js'; // [NEW] 최소 밝기(lightShader.js)에서 가져옵니다.
+import { getDimension } from './dimensions.js'; // 세계마다 하늘 색(dimensions.js)에서 가져옵니다.
+import { sharedLightUniforms } from './lightShader.js'; // 최소 밝기(lightShader.js)에서 가져옵니다.
+import { hasEffect } from './effects.js'; // [NEW] 밤눈 물약
 
 const SKY_DISTANCE = 170;                                   // 해·달·별을 카메라에서 이만큼 떨어진 곳에 둡니다. (안개 영향 없음)
 const dayColor = new THREE.Color(CONFIG.DAY_SKY_COLOR);     // 낮 하늘색
@@ -132,23 +133,23 @@ export function formatTimeOfDay(timeOfDay) {
 
 /** 지금이 밤인지 (해가 지평선 아래) */
 export function isNight() {
-  if (state.dimension !== 'over') return true;                    // [NEW] 해가 없는 세계는 늘 밤으로 봄 (몬스터가 햇빛에 타지 않음)
-  return Math.sin((state.timeOfDay - 0.25) * Math.PI * 2) < -0.05; // [NEW] 해가 지평선 아래면 밤
+  if (state.dimension !== 'over') return true;                    // 해가 없는 세계는 늘 밤으로 봄 (몬스터가 햇빛에 타지 않음)
+  return Math.sin((state.timeOfDay - 0.25) * Math.PI * 2) < -0.05; // 해가 지평선 아래면 밤
 }
 
-/** [NEW] 해가 없는 세계: 하늘·안개 색과 은은한 빛을 고정한다 (updateSky가 낮밤으로 정한 값을 덮어씀) */
+/** 해가 없는 세계: 하늘·안개 색과 은은한 빛을 고정한다 (updateSky가 낮밤으로 정한 값을 덮어씀) */
 function applyOtherWorldSky(world, eye) {
-  scene.background.setHex(world.sky);                             // [NEW] 하늘색
-  if (!state.isHeadInWater && !state.isHeadInLava) {              // [NEW] 물·용암 속이 아니면
-    scene.fog.color.setHex(world.sky);                            // [NEW] 안개색
-    scene.fog.near = FOG_FAR * world.fog[0];                      // [NEW] 안개 시작
-    scene.fog.far = FOG_FAR * world.fog[1];                       // [NEW] 안개 끝
+  scene.background.setHex(world.sky);                             // 하늘색
+  if (!state.isHeadInWater && !state.isHeadInLava) {              // 물·용암 속이 아니면
+    scene.fog.color.setHex(world.sky);                            // 안개색
+    scene.fog.near = FOG_FAR * world.fog[0];                      // 안개 시작
+    scene.fog.far = FOG_FAR * world.fog[1];                       // 안개 끝
   }
-  skyLight.intensity = world.ambient;                             // [NEW] 사방에서 오는 은은한 빛
-  sunLight.intensity = 0.35;                                      // [NEW] 위에서 살짝 (블록 면이 구분되게)
-  sunLight.color.set(state.dimension === 'hell' ? 0xff9a70 : 0xc8c0ff); // [NEW] 지옥은 붉게, 공허는 보랏빛
-  sunLight.position.set(eye.x + 40, eye.y + 100, eye.z + 25);     // [NEW] 빛 방향
-  stars.material.opacity = 1;                                     // [NEW] 별은 늘 보임
+  skyLight.intensity = world.ambient;                             // 사방에서 오는 은은한 빛
+  sunLight.intensity = 0.35;                                      // 위에서 살짝 (블록 면이 구분되게)
+  sunLight.color.set(state.dimension === 'hell' ? 0xff9a70 : 0xc8c0ff); // 지옥은 붉게, 공허는 보랏빛
+  sunLight.position.set(eye.x + 40, eye.y + 100, eye.z + 25);     // 빛 방향
+  stars.material.opacity = 1;                                     // 별은 늘 보임
 }
 /**
  * 시간을 흐르게 하고 하늘·빛·안개를 맞춘다. (매 프레임)
@@ -166,17 +167,17 @@ export function updateSky(dt) {
   skyColor.lerp(stormMix.copy(stormColor).multiplyScalar(0.25 + daylight * 0.75), state.rainLevel * 0.7).multiplyScalar(1 - darkness * 0.5); // 비가 오면 잿빛으로 어둡게
   skyColor.lerp(flashColor, getLightningGlow() * 0.8);       // 번개가 치면 순간 하얗게
   scene.background.copy(skyColor);                           // 하늘색
-  const eye = camera.position;                                    // [NEW] 카메라 자리를 기준으로 하늘을 둡니다.
+  const eye = camera.position;                                    // 카메라 자리를 기준으로 하늘을 둡니다.
   underwaterTint.classList.toggle('is-active', state.isHeadInWater); // 물속이면 화면을 파랗게 덮습니다.
-  lavaTint.classList.toggle('is-active', state.isHeadInLava);     // [NEW] 용암 속이면 주황으로 덮습니다.
-  const world = getDimension();                                   // [NEW] 지금 세계의 하늘 정보
-  sharedLightUniforms.uMinLight.value = world.minLight;           // [NEW] 빛이 없는 곳의 밝기
-  [sun, moon, clouds].forEach((object) => { object.visible = world.hasSky; }); // [NEW] 다른 세계에는 해·달·구름이 없음
-  stars.visible = state.dimension !== 'hell';                     // [NEW] 별은 지옥만 빼고
-  if (state.isHeadInLava) {                                       // [NEW] 눈이 용암 속이면
-    scene.fog.color.setHex(0xd2480e);                             // [NEW] 주황으로
-    scene.fog.near = 0; scene.fog.far = 2.5;                      // [NEW] 코앞만 보임
-  } else if (state.isHeadInWater) {                               // [NEW] 물속이면
+  lavaTint.classList.toggle('is-active', state.isHeadInLava);     // 용암 속이면 주황으로 덮습니다.
+  const world = getDimension();                                   // 지금 세계의 하늘 정보
+  sharedLightUniforms.uMinLight.value = world.minLight;           // 빛이 없는 곳의 밝기
+  [sun, moon, clouds].forEach((object) => { object.visible = world.hasSky; }); // 다른 세계에는 해·달·구름이 없음
+  stars.visible = state.dimension !== 'hell';                     // 별은 지옥만 빼고
+  if (state.isHeadInLava) {                                       // 눈이 용암 속이면
+    scene.fog.color.setHex(0xd2480e);                             // 주황으로
+    scene.fog.near = 0; scene.fog.far = 2.5;                      // 코앞만 보임
+  } else if (state.isHeadInWater) {                               // 물속이면
     scene.fog.color.copy(waterColor).multiplyScalar(0.4 + daylight * 0.6); // 파란 안개 (밤에는 더 어둡게)
     scene.fog.near = 0.5;                                    // 가까이부터
     scene.fog.far = 14;                                      // 14칸 너머는 안 보입니다.
@@ -209,6 +210,11 @@ export function updateSky(dt) {
   cloudTexture.offset.set((eye.x + wind) / CLOUD_TILE, -eye.z / CLOUD_TILE); // 무늬는 세계에 고정된 채 바람에만 움직입니다.
   cloudMaterial.color.setScalar((0.14 + daylight * 0.86) * (1 - darkness * 0.9)); // 밤에는 구름도 어둡게 비구름은 잿빛
   cloudMaterial.opacity = 0.85 + state.rainLevel * 0.13;     // 비가 오면 구름이 짙게
-  if (!world.hasSky) applyOtherWorldSky(world, eye);              // [NEW] 지옥·공허의 섬이면 하늘과 빛을 그 세계 것으로
-  timeIndicator.textContent = !world.hasSky ? `${world.icon} ${world.name}` : `${getWeatherIcon() || (isNight() ? '🌙' : '☀️')} ${formatTimeOfDay(state.timeOfDay)}`; // [NEW] 오른쪽 위 시계 비·눈·천둥이면 날씨 그림
+  if (!world.hasSky) applyOtherWorldSky(world, eye);              // 지옥·공허의 섬이면 하늘과 빛을 그 세계 것으로
+  if (hasEffect('night')) {                                      // [NEW] 밤눈 물약: 어두운 곳도 환하게
+    sharedLightUniforms.uMinLight.value = 0.85;                  // [NEW] 빛이 없어도 밝게
+    skyLight.intensity = Math.max(skyLight.intensity, 0.95);     // [NEW] 하늘빛도
+    caveLight = 1;                                               // [NEW] 동굴 안개도 걷힘
+  }
+  timeIndicator.textContent = !world.hasSky ? `${world.icon} ${world.name}` : `${getWeatherIcon() || (isNight() ? '🌙' : '☀️')} ${formatTimeOfDay(state.timeOfDay)}`; // 오른쪽 위 시계 비·눈·천둥이면 날씨 그림
 }

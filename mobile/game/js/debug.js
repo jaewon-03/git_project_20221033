@@ -13,7 +13,7 @@ import { formatTimeOfDay } from './sky.js'; // 낮과 밤(sky.js)에서 가져�
 import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
 import { drops } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { arrows } from './arrows.js'; // 화살(arrows.js)에서 가져옵니다.
-import { getWorldLabel } from './travel.js'; // [NEW] 세계 이름(travel.js)에서 가져옵니다.
+import { getWorldLabel } from './travel.js'; // 세계 이름(travel.js)에서 가져옵니다.
 
 const DIRECTIONS = ['북(-Z)', '서(-X)', '남(+Z)', '동(+X)']; // 바라보는 방향 이름 (yaw 0이 -z 방향)
 let frameCount = 0;     // 이번 0.5초 동안 그린 프레임 수
@@ -47,7 +47,7 @@ export function updateDebug(dt) {
   const target = state.target ? `${state.target.x}, ${state.target.y}, ${state.target.z} (${BLOCK_TYPES[getBlock(state.target.x, state.target.y, state.target.z)].name})` : '없음'; // 조준한 블록
   const info = renderer.info.render;                          // 그리기 통계
   debugInfo.textContent = [                                   // 줄마다 정보
-    `Voxel World · ${fps} FPS · ${getWorldLabel()} · ${state.isCreative ? '크리에이티브' : '서바이벌'}`, // [NEW] 프레임 수·세계·모드
+    `Voxel World · ${fps} FPS · ${getWorldLabel()} · ${state.isCreative ? '크리에이티브' : '서바이벌'}`, // 프레임 수·세계·모드
     `위치 X ${x.toFixed(2)} / Y ${y.toFixed(2)} / Z ${z.toFixed(2)}`, //
     `청크 ${chunk.cx}, ${chunk.cz} · 불러온 청크 ${chunks.size}개`,     //
     `바라보는 방향 ${facing} · ${['1인칭', '3인칭(뒤)', '3인칭(앞)'][state.viewMode]}`, // 지금 시점도

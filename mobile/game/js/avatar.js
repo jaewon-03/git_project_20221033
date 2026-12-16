@@ -105,31 +105,31 @@ legs.forEach((pivot) => addArmorBox(2, pivot, [0.255, 0.48, 0.28], 'light', 0, -
 legs.forEach((pivot) => addArmorBox(3, pivot, [0.275, 0.22, 0.33], 'light', 0, -0.64, 0.015)); // 신발
 legs.forEach((pivot) => addArmorBox(3, pivot, [0.285, 0.05, 0.34], 'dark', 0, -0.53, 0.015)); // 신발 목 테두리
 
-// [NEW] 활공 날개: 등에 붙은 두 장. 걸을 때는 접고, 활공하면 펼칩니다.
-const wingMaterial = new THREE.MeshLambertMaterial({ color: 0x9a88d8, side: THREE.DoubleSide }); // [NEW] 연보라 날개
-useEntityLight(wingMaterial, playerLight);                      // [NEW] 자리의 빛을 받음
-const wings = [-1, 1].map((side) => {                           // [NEW] 왼쪽·오른쪽
-  const pivot = new THREE.Group();                              // [NEW] 어깨뼈 관절
-  pivot.position.set(side * 0.08, 1.42, -0.17);                 // [NEW] 등 위쪽
-  [[0.34, 0.5, 0.17, -0.22], [0.26, 0.42, 0.42, -0.34], [0.16, 0.3, 0.6, -0.4]].forEach(([width, height, x, y]) => { // [NEW] 깃 세 장
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.04), wingMaterial); // [NEW] 얇은 판
-    mesh.position.set(side * x, y, 0);                          // [NEW] 바깥으로 갈수록 작게
-    pivot.add(mesh);                                            // [NEW] 붙임
+// 활공 날개: 등에 붙은 두 장. 걸을 때는 접고, 활공하면 펼칩니다.
+const wingMaterial = new THREE.MeshLambertMaterial({ color: 0x9a88d8, side: THREE.DoubleSide }); // 연보라 날개
+useEntityLight(wingMaterial, playerLight);                      // 자리의 빛을 받음
+const wings = [-1, 1].map((side) => {                           // 왼쪽·오른쪽
+  const pivot = new THREE.Group();                              // 어깨뼈 관절
+  pivot.position.set(side * 0.08, 1.42, -0.17);                 // 등 위쪽
+  [[0.34, 0.5, 0.17, -0.22], [0.26, 0.42, 0.42, -0.34], [0.16, 0.3, 0.6, -0.4]].forEach(([width, height, x, y]) => { // 깃 세 장
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.04), wingMaterial); // 얇은 판
+    mesh.position.set(side * x, y, 0);                          // 바깥으로 갈수록 작게
+    pivot.add(mesh);                                            // 붙임
   });
-  avatar.add(pivot);                                            // [NEW] 몸에 붙임
-  return { side, pivot };                                       // [NEW] 접고 펼 때 씀
+  avatar.add(pivot);                                            // 몸에 붙임
+  return { side, pivot };                                       // 접고 펼 때 씀
 });
-let wingSpread = 0;                                             // [NEW] 펼친 정도 (0 접음 ~ 1 폄)
+let wingSpread = 0;                                             // 펼친 정도 (0 접음 ~ 1 폄)
 
-/** [NEW] 날개를 입었을 때만 보이고, 활공하면 펼친다 */
+/** 날개를 입었을 때만 보이고, 활공하면 펼친다 */
 function updateWings(dt) {
-  const isWorn = Boolean(state.armor[1] && ITEM_TYPES[state.armor[1].id].glides); // [NEW] 입었는지
-  wingSpread = smoothTo(wingSpread, state.isGliding ? 1 : 0, 8, dt); // [NEW] 부드럽게
-  wings.forEach(({ side, pivot }) => {                          // [NEW] 두 장
-    pivot.visible = isWorn;                                     // [NEW] 입었을 때만
-    pivot.rotation.set(0.12, side * (1 - wingSpread) * 0.95, side * (wingSpread * 0.75 - 0.35)); // [NEW] 접으면 등에 붙고, 펴면 옆으로
+  const isWorn = Boolean(state.armor[1] && ITEM_TYPES[state.armor[1].id].glides); // 입었는지
+  wingSpread = smoothTo(wingSpread, state.isGliding ? 1 : 0, 8, dt); // 부드럽게
+  wings.forEach(({ side, pivot }) => {                          // 두 장
+    pivot.visible = isWorn;                                     // 입었을 때만
+    pivot.rotation.set(0.12, side * (1 - wingSpread) * 0.95, side * (wingSpread * 0.75 - 0.35)); // 접으면 등에 붙고, 펴면 옆으로
   });
-  avatar.rotation.x = wingSpread * 1.05;                        // [NEW] 활공할 때는 몸을 앞으로 눕힘
+  avatar.rotation.x = wingSpread * 1.05;                        // 활공할 때는 몸을 앞으로 눕힘
 }
 
 /** 입은 갑옷이 바뀌었으면 색을 바꾸고 보이거나 숨긴다. 마법이 걸렸으면 보라색이 돈다. */
@@ -139,8 +139,8 @@ function updateArmorLook() {
     const lookId = worn ? `${worn.id}${worn.enchants ? '*' : ''}` : null; // 모양을 정하는 값 (종류와 마법 여부)
     if (lookId === piece.shownId) return;                         // 그대로면 할 일 없음
     piece.shownId = lookId;                                       // 새 값을 기억
-    const isWings = Boolean(worn && ITEM_TYPES[worn.id].glides); // [NEW] 날개는 갑옷 상자 대신 updateWings가 보여 줌
-    piece.meshes.forEach((mesh) => { mesh.visible = worn !== null && !isWings; }); // [NEW] 입었으면 보임
+    const isWings = Boolean(worn && ITEM_TYPES[worn.id].glides); // 날개는 갑옷 상자 대신 updateWings가 보여 줌
+    piece.meshes.forEach((mesh) => { mesh.visible = worn !== null && !isWings; }); // 입었으면 보임
     if (!worn) return;                                            // 벗었으면 끝
     const tones = getTierColors(worn.id);                         // 재질 색
     ['light', 'dark'].forEach((tone) => {                         // 두 색 모두
@@ -181,7 +181,7 @@ export function updateAvatar(dt) {
   if (Math.abs(turn) > HEAD_TURN_LIMIT) motion.bodyYaw += turn - Math.sign(turn) * HEAD_TURN_LIMIT; // 머리가 너무 돌면 몸이 끌려옴 (목이 꺾이지 않게)
   turn = angleDifference(motion.bodyYaw, lookYaw);                           // 다시 계산
   motion.bodyYaw += turn * (1 - Math.exp(-(isMoving ? 12 : 2.5) * dt));      // 걸을 땐 빨리, 서 있을 땐 천천히 몸이 머리를 따라옴
-  avatar.rotation.order = 'YXZ';                                             // [NEW] 몸 방향을 먼저 돌린 뒤 앞으로 눕힘 (활공)
+  avatar.rotation.order = 'YXZ';                                             // 몸 방향을 먼저 돌린 뒤 앞으로 눕힘 (활공)
   avatar.rotation.y = motion.bodyYaw;                                        // 바라보는 쪽으로 몸은 부드럽게 늦게 돎
   motion.headYaw = angleDifference(motion.bodyYaw, lookYaw);                 // 남은 각도만큼 머리만 돎
   neck.rotation.set(-state.pitch, motion.headYaw, 0, 'YXZ');                 // 위를 보면 고개를 듭니다. 좌우도 머리만
@@ -213,7 +213,7 @@ export function updateAvatar(dt) {
     arms[0].rotation.y = 0;                                                  // (왼팔도)
   }
   updateArmorLook();                                             // 입은 갑옷을 보여 줍니다.
-  updateWings(dt);                                               // [NEW] 활공 날개
+  updateWings(dt);                                               // 활공 날개
   const held = state.slots[state.selectedSlot];                  // 든 물건
   heldTool.material = held && held.enchants ? enchantedMaterial : toolMaterial; // 마법이 걸렸으면 반짝임
   const itemId = getSelectedItemId();                                        // 고른 칸

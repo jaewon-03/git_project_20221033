@@ -22,9 +22,10 @@ const TIER_COLORS = {
   4: { light: '#7cf0e2', dark: '#2a9e98' },   // 다이아몬드 등급 (밝은 청록)
   leather: { light: '#b0703e', dark: '#6e3f1e' }, // 가죽 갑옷 (갈색)
   gold: { light: '#ffe070', dark: '#c9932a' },               // 금
-  copper: { light: '#f0a070', dark: '#a8562e' },  // [NEW] 구리
-  5: { light: '#8a8094', dark: '#4a4452' },       // [NEW] 흑강 (다이아몬드보다 단단함)
-  wings: { light: '#b8a8e8', dark: '#6a58a8' },   // [NEW] 활공 날개
+  copper: { light: '#f0a070', dark: '#a8562e' },  // 구리
+  5: { light: '#8a8094', dark: '#4a4452' },       // 흑강 (다이아몬드보다 단단함)
+  star: { light: '#fff6c0', dark: '#e0a830' }, // [NEW] 별조각: 노랗게 빛남
+  wings: { light: '#b8a8e8', dark: '#6a58a8' },   // 활공 날개
 };
 
 // 물건 종류: kind(sword 검 / bow 활 / pickaxe 곡괭이 / axe 도끼 / shovel 삽 / material 재료 / food 음식 / ammo 화살)
@@ -57,46 +58,63 @@ export const ITEM_TYPES = {
   158: { key: 'goldAxe', name: '금 도끼', kind: 'axe', tier: 1, colorTier: 'gold', damage: 5, mineSpeed: 8, durability: 33 }, // 가장 빠른 도끼
   159: { key: 'goldShovel', name: '금 삽', kind: 'shovel', tier: 1, colorTier: 'gold', damage: 3, mineSpeed: 8, durability: 33 }, // 가장 빠른 삽
   160: { key: 'goldHoe', name: '금 괭이', kind: 'hoe', tier: 1, colorTier: 'gold', damage: 2, durability: 33 }, // 금 괭이
-  // [NEW] 5단계: 구리·흑강 도구와 갑옷, 다른 세계의 재료
-  161: { key: 'copperSword', name: '구리 검', kind: 'sword', tier: 2, colorTier: 'copper', damage: 11, durability: 190 }, // [NEW] 구리 검
-  162: { key: 'copperPickaxe', name: '구리 곡괭이', kind: 'pickaxe', tier: 2, colorTier: 'copper', damage: 4, mineSpeed: 3.6, durability: 190 }, // [NEW] 구리 곡괭이
-  163: { key: 'copperAxe', name: '구리 도끼', kind: 'axe', tier: 2, colorTier: 'copper', damage: 8, mineSpeed: 3.6, durability: 190 }, // [NEW] 구리 도끼
-  164: { key: 'copperShovel', name: '구리 삽', kind: 'shovel', tier: 2, colorTier: 'copper', damage: 4, mineSpeed: 3.6, durability: 190 }, // [NEW] 구리 삽
-  165: { key: 'copperHoe', name: '구리 괭이', kind: 'hoe', tier: 2, colorTier: 'copper', damage: 2, durability: 190 }, // [NEW] 구리 괭이
-  166: { key: 'alloySword', name: '흑강 검', kind: 'sword', tier: 5, damage: 22, fireproof: true, durability: 1400 }, // [NEW] 흑강 검
-  167: { key: 'alloyPickaxe', name: '흑강 곡괭이', kind: 'pickaxe', tier: 5, damage: 7, mineSpeed: 8, fireproof: true, durability: 1400 }, // [NEW] 흑강 곡괭이
-  168: { key: 'alloyAxe', name: '흑강 도끼', kind: 'axe', tier: 5, damage: 13, mineSpeed: 8, fireproof: true, durability: 1400 }, // [NEW] 흑강 도끼
-  169: { key: 'alloyShovel', name: '흑강 삽', kind: 'shovel', tier: 5, damage: 7, mineSpeed: 8, fireproof: true, durability: 1400 }, // [NEW] 흑강 삽
-  170: { key: 'alloyHoe', name: '흑강 괭이', kind: 'hoe', tier: 5, damage: 3, fireproof: true, durability: 1400 }, // [NEW] 흑강 괭이
-  171: { key: 'copperHelmet', name: '구리 투구', kind: 'armor', tier: 'copper', armorSlot: 0, armor: 2, durability: 121 }, // [NEW] 구리 투구
-  172: { key: 'copperChestplate', name: '구리 갑옷', kind: 'armor', tier: 'copper', armorSlot: 1, armor: 4, durability: 176 }, // [NEW] 구리 갑옷
-  173: { key: 'copperLeggings', name: '구리 바지', kind: 'armor', tier: 'copper', armorSlot: 2, armor: 3, durability: 165 }, // [NEW] 구리 바지
-  174: { key: 'copperBoots', name: '구리 신발', kind: 'armor', tier: 'copper', armorSlot: 3, armor: 1, durability: 143 }, // [NEW] 구리 신발
-  175: { key: 'alloyHelmet', name: '흑강 투구', kind: 'armor', tier: 5, armorSlot: 0, armor: 3, fireproof: true, durability: 480 }, // [NEW] 흑강 투구
-  176: { key: 'alloyChestplate', name: '흑강 갑옷', kind: 'armor', tier: 5, armorSlot: 1, armor: 8, fireproof: true, durability: 700 }, // [NEW] 흑강 갑옷
-  177: { key: 'alloyLeggings', name: '흑강 바지', kind: 'armor', tier: 5, armorSlot: 2, armor: 6, fireproof: true, durability: 650 }, // [NEW] 흑강 바지
-  178: { key: 'alloyBoots', name: '흑강 신발', kind: 'armor', tier: 5, armorSlot: 3, armor: 3, fireproof: true, durability: 570 }, // [NEW] 흑강 신발
-  179: { key: 'glideWings', name: '활공 날개', kind: 'armor', tier: 'wings', armorSlot: 1, armor: 0, glides: true, durability: 432 }, // [NEW] 공중에서 Space를 누르면 미끄러지듯 날기 (보스를 이기면 나옴)
-  180: { key: 'copperIngot', name: '구리 주괴', kind: 'material' }, // [NEW] 구리 광석을 녹임
-  181: { key: 'redDust', name: '붉은 가루', kind: 'material' }, // [NEW] 붉은 수정 광석 → 수정등·나침반
-  182: { key: 'lapis', name: '청금석', kind: 'material' }, // [NEW] 마법부여에 씀
-  183: { key: 'emerald', name: '에메랄드', kind: 'material' }, // [NEW] 도깨비와 바꾸기
-  184: { key: 'quartz', name: '석영', kind: 'material' }, // [NEW] 지옥 석영 광석
-  185: { key: 'goldNugget', name: '금 조각', kind: 'material' }, // [NEW] 9개면 금 주괴
-  186: { key: 'glowDust', name: '빛 가루', kind: 'material' }, // [NEW] 4개면 빛나는 돌
-  187: { key: 'flameRod', name: '화염 막대', kind: 'material' }, // [NEW] 불씨 정령이 떨어뜨림
-  188: { key: 'flamePowder', name: '화염 가루', kind: 'material' }, // [NEW] 화염 막대를 빻음
-  189: { key: 'voidPearl', name: '공허 구슬', kind: 'pearl' }, // [NEW] 그림자 방랑자가 떨어뜨림, 던지면 그 자리로 이동
-  190: { key: 'starEye', name: '별의 눈', kind: 'eye' }, // [NEW] 우클릭하면 별의 제단 쪽으로 날아감, 별의 틀에 끼움
-  191: { key: 'alloyScrap', name: '고대 조각', kind: 'material', fireproof: true }, // [NEW] 고대 광석을 녹임
-  192: { key: 'alloyIngot', name: '흑강 주괴', kind: 'material', fireproof: true }, // [NEW] 고대 조각 4 + 금 주괴 4
-  193: { key: 'lighter', name: '점화석', kind: 'lighter', damage: 2, durability: 64 }, // [NEW] 흑요석 틀에 불을 붙여 지옥문을 엶
-  194: { key: 'bucket', name: '양동이', kind: 'bucket' }, // [NEW] 물·용암을 뜸
-  195: { key: 'waterBucket', name: '물 양동이', kind: 'bucket', pours: 'water' }, // [NEW] 물을 부음 (용암에 부으면 흑요석)
-  196: { key: 'lavaBucket', name: '용암 양동이', kind: 'bucket', pours: 'lava' }, // [NEW] 용암을 부음
-  197: { key: 'voidFruit', name: '공허 열매', kind: 'food', food: 4, teleports: true }, // [NEW] 먹으면 근처 아무 곳으로 순간 이동
-  198: { key: 'compass', name: '나침반', kind: 'compass' }, // [NEW] 들고 있으면 다시 태어나는 곳 방향을 알려 줌
-  199: { key: 'emberJelly', name: '용암 젤리', kind: 'material' }, // [NEW] 용암 방울이 떨어뜨림 → 뜨거운 돌
+  // 5단계: 구리·흑강 도구와 갑옷, 다른 세계의 재료
+  161: { key: 'copperSword', name: '구리 검', kind: 'sword', tier: 2, colorTier: 'copper', damage: 11, durability: 190 }, // 구리 검
+  162: { key: 'copperPickaxe', name: '구리 곡괭이', kind: 'pickaxe', tier: 2, colorTier: 'copper', damage: 4, mineSpeed: 3.6, durability: 190 }, // 구리 곡괭이
+  163: { key: 'copperAxe', name: '구리 도끼', kind: 'axe', tier: 2, colorTier: 'copper', damage: 8, mineSpeed: 3.6, durability: 190 }, // 구리 도끼
+  164: { key: 'copperShovel', name: '구리 삽', kind: 'shovel', tier: 2, colorTier: 'copper', damage: 4, mineSpeed: 3.6, durability: 190 }, // 구리 삽
+  165: { key: 'copperHoe', name: '구리 괭이', kind: 'hoe', tier: 2, colorTier: 'copper', damage: 2, durability: 190 }, // 구리 괭이
+  166: { key: 'alloySword', name: '흑강 검', kind: 'sword', tier: 5, damage: 22, fireproof: true, durability: 1400 }, // 흑강 검
+  167: { key: 'alloyPickaxe', name: '흑강 곡괭이', kind: 'pickaxe', tier: 5, damage: 7, mineSpeed: 8, fireproof: true, durability: 1400 }, // 흑강 곡괭이
+  168: { key: 'alloyAxe', name: '흑강 도끼', kind: 'axe', tier: 5, damage: 13, mineSpeed: 8, fireproof: true, durability: 1400 }, // 흑강 도끼
+  169: { key: 'alloyShovel', name: '흑강 삽', kind: 'shovel', tier: 5, damage: 7, mineSpeed: 8, fireproof: true, durability: 1400 }, // 흑강 삽
+  170: { key: 'alloyHoe', name: '흑강 괭이', kind: 'hoe', tier: 5, damage: 3, fireproof: true, durability: 1400 }, // 흑강 괭이
+  171: { key: 'copperHelmet', name: '구리 투구', kind: 'armor', tier: 'copper', armorSlot: 0, armor: 2, durability: 121 }, // 구리 투구
+  172: { key: 'copperChestplate', name: '구리 갑옷', kind: 'armor', tier: 'copper', armorSlot: 1, armor: 4, durability: 176 }, // 구리 갑옷
+  173: { key: 'copperLeggings', name: '구리 바지', kind: 'armor', tier: 'copper', armorSlot: 2, armor: 3, durability: 165 }, // 구리 바지
+  174: { key: 'copperBoots', name: '구리 신발', kind: 'armor', tier: 'copper', armorSlot: 3, armor: 1, durability: 143 }, // 구리 신발
+  175: { key: 'alloyHelmet', name: '흑강 투구', kind: 'armor', tier: 5, armorSlot: 0, armor: 3, fireproof: true, durability: 480 }, // 흑강 투구
+  176: { key: 'alloyChestplate', name: '흑강 갑옷', kind: 'armor', tier: 5, armorSlot: 1, armor: 8, fireproof: true, durability: 700 }, // 흑강 갑옷
+  177: { key: 'alloyLeggings', name: '흑강 바지', kind: 'armor', tier: 5, armorSlot: 2, armor: 6, fireproof: true, durability: 650 }, // 흑강 바지
+  178: { key: 'alloyBoots', name: '흑강 신발', kind: 'armor', tier: 5, armorSlot: 3, armor: 3, fireproof: true, durability: 570 }, // 흑강 신발
+  179: { key: 'glideWings', name: '활공 날개', kind: 'armor', tier: 'wings', armorSlot: 1, armor: 0, glides: true, durability: 432 }, // 공중에서 Space를 누르면 미끄러지듯 날기 (보스를 이기면 나옴)
+  180: { key: 'copperIngot', name: '구리 주괴', kind: 'material' }, // 구리 광석을 녹임
+  181: { key: 'redDust', name: '붉은 가루', kind: 'material' }, // 붉은 수정 광석 → 수정등·나침반
+  182: { key: 'lapis', name: '청금석', kind: 'material' }, // 마법부여에 씀
+  183: { key: 'emerald', name: '에메랄드', kind: 'material' }, // 도깨비와 바꾸기
+  184: { key: 'quartz', name: '석영', kind: 'material' }, // 지옥 석영 광석
+  185: { key: 'goldNugget', name: '금 조각', kind: 'material' }, // 9개면 금 주괴
+  186: { key: 'glowDust', name: '빛 가루', kind: 'material' }, // 4개면 빛나는 돌
+  187: { key: 'flameRod', name: '화염 막대', kind: 'material' }, // 불씨 정령이 떨어뜨림
+  188: { key: 'flamePowder', name: '화염 가루', kind: 'material' }, // 화염 막대를 빻음
+  189: { key: 'voidPearl', name: '공허 구슬', kind: 'pearl' }, // 그림자 방랑자가 떨어뜨림, 던지면 그 자리로 이동
+  190: { key: 'starEye', name: '별의 눈', kind: 'eye' }, // 우클릭하면 별의 제단 쪽으로 날아감, 별의 틀에 끼움
+  191: { key: 'alloyScrap', name: '고대 조각', kind: 'material', fireproof: true }, // 고대 광석을 녹임
+  192: { key: 'alloyIngot', name: '흑강 주괴', kind: 'material', fireproof: true }, // 고대 조각 4 + 금 주괴 4
+  193: { key: 'lighter', name: '점화석', kind: 'lighter', damage: 2, durability: 64 }, // 흑요석 틀에 불을 붙여 지옥문을 엶
+  194: { key: 'bucket', name: '양동이', kind: 'bucket' }, // 물·용암을 뜸
+  195: { key: 'waterBucket', name: '물 양동이', kind: 'bucket', pours: 'water' }, // 물을 부음 (용암에 부으면 흑요석)
+  196: { key: 'lavaBucket', name: '용암 양동이', kind: 'bucket', pours: 'lava' }, // 용암을 부음
+  197: { key: 'voidFruit', name: '공허 열매', kind: 'food', food: 4, teleports: true }, // 먹으면 근처 아무 곳으로 순간 이동
+  198: { key: 'compass', name: '나침반', kind: 'compass' }, // 들고 있으면 다시 태어나는 곳 방향을 알려 줌
+  199: { key: 'emberJelly', name: '용암 젤리', kind: 'material' }, // 용암 방울이 떨어뜨림 → 뜨거운 돌
+  // [NEW] 6단계 새 물건 (220번부터. 200~214번은 소환 알). effect: 마시면 생기는 효과(effects.js의 EFFECTS)와 시간(초)
+  220: { key: 'rawFish', name: '날생선', kind: 'food', food: 2 },             // [NEW] 낚시로 얻음
+  221: { key: 'cookedFish', name: '구운 생선', kind: 'food', food: 6 },       // [NEW] 화로에서 구움
+  222: { key: 'fishingRod', name: '낚싯대', kind: 'rod', damage: 1, durability: 64 }, // [NEW] 물을 보고 우클릭
+  223: { key: 'shield', name: '방패', kind: 'shield', damage: 2, durability: 336 }, // [NEW] 우클릭을 누르고 있으면 앞에서 오는 공격을 막음
+  224: { key: 'bottle', name: '빈 병', kind: 'material' },                    // [NEW] 유리로 만들어 물약을 담음
+  225: { key: 'potionSpeed', name: '빠름 물약', kind: 'potion', effect: 'speed', seconds: 90, liquid: '#58c8f0' }, // [NEW] 빨리 달림
+  226: { key: 'potionStrength', name: '힘 물약', kind: 'potion', effect: 'strength', seconds: 90, liquid: '#d8483a' }, // [NEW] 세게 때림
+  227: { key: 'potionHeal', name: '회복 물약', kind: 'potion', effect: 'heal', seconds: 0, liquid: '#ff6a9a' }, // [NEW] 바로 체력이 참
+  228: { key: 'potionNight', name: '밤눈 물약', kind: 'potion', effect: 'night', seconds: 180, liquid: '#4a62e0' }, // [NEW] 어두운 곳이 환하게
+  229: { key: 'potionFire', name: '불막이 물약', kind: 'potion', effect: 'fire', seconds: 120, liquid: '#ff9a2a' }, // [NEW] 불·용암에 안 다침
+  230: { key: 'potionBreath', name: '물숨 물약', kind: 'potion', effect: 'breath', seconds: 180, liquid: '#3ad0b8' }, // [NEW] 물속에서 숨이 안 줄음
+  231: { key: 'starShard', name: '별조각', kind: 'material' },                // [NEW] 유성 구덩이의 광석에서 나옴
+  232: { key: 'starSword', name: '별빛 검', kind: 'sword', tier: 4, colorTier: 'star', damage: 18, callsStar: true, durability: 900 }, // [NEW] 때리면 적 머리 위로 별이 떨어짐
+  233: { key: 'starStaff', name: '용의 별 지팡이', kind: 'staff', damage: 4, durability: 180 }, // [NEW] 공허 용의 보상: 우클릭하면 별똥을 쏨
+  234: { key: 'waveBoomerang', name: '가오리 부메랑', kind: 'boomerang', damage: 6, durability: 240 }, // [NEW] 공허 가오리의 보상: 던지면 돌아옴
+  235: { key: 'treasureMap', name: '유적 지도', kind: 'compass', pointsTo: 'dungeon' }, // [NEW] 들고 있으면 가까운 지하 유적 방향을 알려 줌
   120: { key: 'stick', name: '막대기', kind: 'material' },                // 판자 2개로 만듦 (도구 손잡이)
   121: { key: 'coal', name: '석탄', kind: 'material' },                   // 석탄 광석에서 나옴 (횃불·화로 연료)
   122: { key: 'ironIngot', name: '철 주괴', kind: 'material' },           // 철 광석을 화로에서 녹임
@@ -134,18 +152,19 @@ export const ITEM_TYPES = {
   154: { key: 'goldLeggings', name: '금 바지', kind: 'armor', tier: 'gold', armorSlot: 2, armor: 3, durability: 105 }, //
   155: { key: 'goldBoots', name: '금 신발', kind: 'armor', tier: 'gold', armorSlot: 3, armor: 1, durability: 91 }, //
 };
-// [NEW] 크리에이티브 소환 알: [몬스터 종류, 이름, 바탕색, 무늬색]. 우클릭하면 그 자리에 나타납니다.
+// 크리에이티브 소환 알: [몬스터 종류, 이름, 바탕색, 무늬색]. 우클릭하면 그 자리에 나타납니다.
 const SPAWN_EGGS = [
-  ['pig', '돼지', '#f0a3ab', '#d97b88'], ['cow', '소', '#4a3426', '#f0ece4'],         // [NEW] 동물
-  ['sheep', '양', '#ecece6', '#8a7d70'], ['chicken', '닭', '#f4f4f0', '#d02a2a'],      // [NEW] 동물
-  ['zombie', '좀비', '#7d9a6a', '#3b3f4a'], ['skeleton', '해골 궁수', '#d8d6cc', '#2c3550'], // [NEW] 지상 몬스터
-  ['spider', '동굴 거미', '#3a2f2a', '#ff3030'], ['boomcap', '폭탄 버섯', '#c0392b', '#fff4dc'], // [NEW] 지상 몬스터
-  ['goblin', '도깨비', '#b8443a', '#f0c040'], ['ember', '불씨 정령', '#ffb040', '#e0501a'],   // [NEW] 지옥 몬스터
-  ['lavablob', '용암 방울', '#5a1e14', '#ff8a20'], ['wanderer', '그림자 방랑자', '#1c1a2c', '#5af0d0'], // [NEW] 지옥·공허 몬스터
-  ['dragon', '공허 용', '#2f5c8c', '#5af0d0'], ['manta', '공허 가오리', '#232046', '#8f88c8'], // [NEW] 보스
+  ['pig', '돼지', '#f0a3ab', '#d97b88'], ['cow', '소', '#4a3426', '#f0ece4'],         // 동물
+  ['sheep', '양', '#ecece6', '#8a7d70'], ['chicken', '닭', '#f4f4f0', '#d02a2a'],      // 동물
+  ['zombie', '좀비', '#7d9a6a', '#3b3f4a'], ['skeleton', '해골 궁수', '#d8d6cc', '#2c3550'], // 지상 몬스터
+  ['spider', '동굴 거미', '#3a2f2a', '#ff3030'], ['boomcap', '폭탄 버섯', '#c0392b', '#fff4dc'], // 지상 몬스터
+  ['goblin', '도깨비', '#b8443a', '#f0c040'], ['ember', '불씨 정령', '#ffb040', '#e0501a'],   // 지옥 몬스터
+  ['lavablob', '용암 방울', '#5a1e14', '#ff8a20'], ['wanderer', '그림자 방랑자', '#1c1a2c', '#5af0d0'], // 지옥·공허 몬스터
+  ['dragon', '공허 용', '#2f5c8c', '#5af0d0'], ['manta', '공허 가오리', '#232046', '#8f88c8'], // 보스
+  ['villager', '마을 주민', '#c98a5a', '#4a7a4a'], // [NEW] 마을 주민
 ];
-SPAWN_EGGS.forEach(([kind, name, main, dots], index) => { // [NEW] 하나씩
-  ITEM_TYPES[200 + index] = { key: `${kind}Egg`, name: `${name} 소환 알`, kind: 'egg', spawns: kind, eggColors: [main, dots] }; // [NEW] 200번부터 물건으로 등록
+SPAWN_EGGS.forEach(([kind, name, main, dots], index) => { // 하나씩
+  ITEM_TYPES[200 + index] = { key: `${kind}Egg`, name: `${name} 소환 알`, kind: 'egg', spawns: kind, eggColors: [main, dots] }; // 200번부터 물건으로 등록
 });
 export const ARMOR_SLOT_NAMES = ['머리', '몸', '다리', '발']; // 갑옷 칸 이름 (가방 화면)
 /**
@@ -160,8 +179,8 @@ export const ENCHANTMENTS = {
   power: { name: '힘', max: 3, fits: (type) => type.kind === 'bow' }, // 화살이 셈
   featherFalling: { name: '가벼운 착지', max: 3, fits: (type) => type.armorSlot === 3 }, // 떨어질 때 덜 다침 (신발)
   respiration: { name: '물속 호흡', max: 3, fits: (type) => type.armorSlot === 0 }, // 숨을 오래 참음 (투구)
-  fortune: { name: '행운', max: 3, fits: (type) => type.kind === 'pickaxe' },                     // [NEW] 광석에서 더 많이 나옴
-  fireProtection: { name: '불 보호', max: 3, fits: (type) => type.kind === 'armor' },            // [NEW] 용암·불 피해가 줄어듦
+  fortune: { name: '행운', max: 3, fits: (type) => type.kind === 'pickaxe' },                     // 광석에서 더 많이 나옴
+  fireProtection: { name: '불 보호', max: 3, fits: (type) => type.kind === 'armor' },            // 용암·불 피해가 줄어듦
 };
 /** 칸에 든 물건의 마법 단계를 돌려준다. 없으면 0 */
 export function getEnchantLevel(stack, key) {
@@ -210,7 +229,7 @@ export function getItemName(itemId) {
 
 /** 한 칸에 몇 개까지 쌓이는지 (무기·도구는 1개) */
 export function getStackLimit(itemId, blockStack) {
-  return isTool(itemId) || (isItem(itemId) && ITEM_TYPES[itemId].pours) ? 1 : blockStack; // 물·용암이 든 양동이도 1개                                        // [NEW] 재료·음식·화살은 블록처럼 64개
+  return isTool(itemId) || (isItem(itemId) && ITEM_TYPES[itemId].pours) ? 1 : blockStack; // 물·용암이 든 양동이도 1개                                        // 재료·음식·화살은 블록처럼 64개
 }
 
 /** 물건의 처음 내구도 (닳지 않는 물건이면 undefined) */
@@ -439,7 +458,7 @@ function drawStick() {
 
 /** 둥근 덩어리 (석탄·고기·사과에 씀): 가운데(cx,cy)에서 반지름 r 안을 칠하고 밝은 점을 찍는다 */
 function drawLump(cx, cy, rx, ry, main, shade, light) {
-  const { grid, dot } = createSprite();                                         // 빈 16×16 그림판
+  const { grid, dot, line } = createSprite();                                         // [NEW] 빈 16×16 그림판
   for (let y = 0; y < SPRITE_SIZE; y++) {                                       // 칸마다
     for (let x = 0; x < SPRITE_SIZE; x++) {                                     // 하나씩 돌며
       const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;                    // 타원 안쪽 정도 (1 이하가 안)
@@ -448,7 +467,7 @@ function drawLump(cx, cy, rx, ry, main, shade, light) {
   }
   dot(Math.round(cx - rx / 2), Math.round(cy - ry / 2), light);                 // 반짝이는 점
   dot(Math.round(cx - rx / 2) + 1, Math.round(cy - ry / 2), light);             // 밝은 점 (반짝임)
-  return { grid, dot };                                                         // 결과를 돌려줍니다.
+  return { grid, dot, line };                                                         // [NEW] 결과를 돌려줍니다.
 }
 
 /** 철 주괴: 납작한 사다리꼴 */
@@ -505,68 +524,147 @@ function drawApple(main = '#d0302a', shade = '#9a1e1a', light = '#ff8a7a') {
 }
 
 // 종류(kind) → 그림 그리는 함수. 도구는 등급 색을 넘깁니다.
-/** [NEW] 소환 알: 바탕색 알에 점무늬 */
+/** 소환 알: 바탕색 알에 점무늬 */
 function drawEgg([main, dots]) {
-  const { grid, dot } = drawLump(8, 9, 4.6, 6, main, main, '#ffffff'); // [NEW] 알 모양
-  [[6, 8], [9, 6], [10, 10], [7, 12], [5, 10], [9, 13]].forEach(([x, y]) => { dot(x, y, dots); dot(x + 1, y, dots); }); // [NEW] 점무늬
-  return grid;                                                  // [NEW] 완성
+  const { grid, dot } = drawLump(8, 9, 4.6, 6, main, main, '#ffffff'); // 알 모양
+  [[6, 8], [9, 6], [10, 10], [7, 12], [5, 10], [9, 13]].forEach(([x, y]) => { dot(x, y, dots); dot(x + 1, y, dots); }); // 점무늬
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 작은 가루 더미 (색 3가지) */
+/** 작은 가루 더미 (색 3가지) */
 function drawDust(a, b, c) {
-  const { grid, dot } = createSprite();                         // [NEW] 빈 그림
-  [[7, 7], [5, 9], [8, 9], [10, 8], [4, 11], [6, 11], [9, 11], [11, 11], [7, 12], [5, 12], [10, 12], [8, 10], [6, 10]].forEach(([x, y], i) => { dot(x, y, [a, b, c][i % 3]); dot(x + 1, y, [b, c, a][i % 3]); }); // [NEW] 흩어진 알갱이
-  return grid;                                                  // [NEW] 완성
+  const { grid, dot } = createSprite();                         // 빈 그림
+  [[7, 7], [5, 9], [8, 9], [10, 8], [4, 11], [6, 11], [9, 11], [11, 11], [7, 12], [5, 12], [10, 12], [8, 10], [6, 10]].forEach(([x, y], i) => { dot(x, y, [a, b, c][i % 3]); dot(x + 1, y, [b, c, a][i % 3]); }); // 흩어진 알갱이
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 깎은 보석 (에메랄드·석영): 육각 모양 */
+/** 깎은 보석 (에메랄드·석영): 육각 모양 */
 function drawCutGem(light, main, dark) {
-  const { grid, line, dot } = createSprite();                   // [NEW] 빈 그림
-  for (let y = 2; y <= 13; y++) { const half = Math.min(4, y - 1, 14 - y); line(8 - half, y, 7 + half, y, main); line(7 + half, y, 7 + half, y, dark); line(8 - half, y, 8 - half, y, light); } // [NEW] 가운데가 넓은 육각형
-  line(6, 5, 6, 9, light); dot(7, 4, '#ffffff');                // [NEW] 반짝임
-  return grid;                                                  // [NEW] 완성
+  const { grid, line, dot } = createSprite();                   // 빈 그림
+  for (let y = 2; y <= 13; y++) { const half = Math.min(4, y - 1, 14 - y); line(8 - half, y, 7 + half, y, main); line(7 + half, y, 7 + half, y, dark); line(8 - half, y, 8 - half, y, light); } // 가운데가 넓은 육각형
+  line(6, 5, 6, 9, light); dot(7, 4, '#ffffff');                // 반짝임
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 둥근 구슬·눈 (눈이면 세로 눈동자) */
+/** 둥근 구슬·눈 (눈이면 세로 눈동자) */
 function drawOrb(main, dark, light, pupil = null) {
-  const { grid, line } = drawLump(8, 8, 5.2, 5.2, main, dark, light); // [NEW] 동그라미
-  const sprite = { grid };                                      // [NEW] 그림
-  if (pupil) for (let y = 5; y <= 10; y++) { grid[y][8] = pupil; if (y > 5 && y < 10) grid[y][7] = pupil; } // [NEW] 세로로 긴 눈동자
-  return sprite.grid;                                           // [NEW] 완성
+  const { grid, line } = drawLump(8, 8, 5.2, 5.2, main, dark, light); // 동그라미
+  const sprite = { grid };                                      // 그림
+  if (pupil) for (let y = 5; y <= 10; y++) { grid[y][8] = pupil; if (y > 5 && y < 10) grid[y][7] = pupil; } // 세로로 긴 눈동자
+  return sprite.grid;                                           // 완성
 }
 
-/** [NEW] 양동이 (안에 담긴 것 색, 없으면 빈 양동이) */
+/** 양동이 (안에 담긴 것 색, 없으면 빈 양동이) */
 function drawBucket(inside = null) {
-  const { grid, line } = createSprite();                        // [NEW] 빈 그림
-  for (let y = 5; y <= 13; y++) { const inset = Math.floor((y - 5) / 3); line(3 + inset, y, 12 - inset, y, '#c3c9d2'); line(11 - inset, y, 12 - inset, y, '#8e96a1'); } // [NEW] 아래가 좁은 통
-  line(4, 5, 11, 5, inside || '#5a6068'); line(4, 6, 11, 6, inside || '#6c737c'); // [NEW] 담긴 것
-  line(4, 3, 4, 4, '#8e96a1'); line(11, 3, 11, 4, '#8e96a1'); line(5, 2, 10, 2, '#8e96a1'); // [NEW] 손잡이
-  return grid;                                                  // [NEW] 완성
+  const { grid, line } = createSprite();                        // 빈 그림
+  for (let y = 5; y <= 13; y++) { const inset = Math.floor((y - 5) / 3); line(3 + inset, y, 12 - inset, y, '#c3c9d2'); line(11 - inset, y, 12 - inset, y, '#8e96a1'); } // 아래가 좁은 통
+  line(4, 5, 11, 5, inside || '#5a6068'); line(4, 6, 11, 6, inside || '#6c737c'); // 담긴 것
+  line(4, 3, 4, 4, '#8e96a1'); line(11, 3, 11, 4, '#8e96a1'); line(5, 2, 10, 2, '#8e96a1'); // 손잡이
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 점화석: 쇠고리와 부싯돌 */
+/** 점화석: 쇠고리와 부싯돌 */
 function drawLighter() {
-  const { grid, line } = createSprite();                        // [NEW] 빈 그림
-  line(3, 3, 7, 3, '#c3c9d2'); line(2, 4, 2, 8, '#c3c9d2'); line(3, 9, 7, 9, '#8e96a1'); line(8, 4, 8, 5, '#8e96a1'); // [NEW] 쇠고리
-  for (let y = 8; y <= 13; y++) line(9 - (y > 10 ? 1 : 0), y, 13 - Math.floor((y - 8) / 2), y, y % 2 ? '#3a3a42' : '#54545e'); // [NEW] 부싯돌
-  line(9, 5, 10, 4, '#ffb13a'); line(11, 6, 12, 5, '#ffe27a'); // [NEW] 불꽃
-  return grid;                                                  // [NEW] 완성
+  const { grid, line } = createSprite();                        // 빈 그림
+  line(3, 3, 7, 3, '#c3c9d2'); line(2, 4, 2, 8, '#c3c9d2'); line(3, 9, 7, 9, '#8e96a1'); line(8, 4, 8, 5, '#8e96a1'); // 쇠고리
+  for (let y = 8; y <= 13; y++) line(9 - (y > 10 ? 1 : 0), y, 13 - Math.floor((y - 8) / 2), y, y % 2 ? '#3a3a42' : '#54545e'); // 부싯돌
+  line(9, 5, 10, 4, '#ffb13a'); line(11, 6, 12, 5, '#ffe27a'); // 불꽃
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 나침반: 쇠 테두리와 붉은 바늘 */
+/** 나침반: 쇠 테두리와 붉은 바늘 */
 function drawCompass() {
-  const { grid, line, dot } = createSprite();                   // [NEW] 빈 그림
-  for (let y = 2; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 6) dot(x, y, d > 4.6 ? '#c3c9d2' : '#2b3038'); } // [NEW] 둥근 판
-  line(8, 8, 10, 4, '#ff4a3a'); line(7, 8, 5, 11, '#e8e4d8');   // [NEW] 바늘
-  return grid;                                                  // [NEW] 완성
+  const { grid, line, dot } = createSprite();                   // 빈 그림
+  for (let y = 2; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 6) dot(x, y, d > 4.6 ? '#c3c9d2' : '#2b3038'); } // 둥근 판
+  line(8, 8, 10, 4, '#ff4a3a'); line(7, 8, 5, 11, '#e8e4d8');   // 바늘
+  return grid;                                                  // 완성
 }
 
-/** [NEW] 활공 날개: 양쪽으로 펼친 날개 */
+/** 활공 날개: 양쪽으로 펼친 날개 */
 function drawWings() {
-  const { grid, line } = createSprite();                        // [NEW] 빈 그림
-  for (let i = 0; i < 6; i++) { line(7 - i, 3 + Math.floor(i / 2), 7 - i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); line(8 + i, 3 + Math.floor(i / 2), 8 + i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); } // [NEW] 좌우 날개
-  line(7, 2, 8, 2, '#6a58a8');                                  // [NEW] 가운데 이음매
-  return grid;                                                  // [NEW] 완성
+  const { grid, line } = createSprite();                        // 빈 그림
+  for (let i = 0; i < 6; i++) { line(7 - i, 3 + Math.floor(i / 2), 7 - i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); line(8 + i, 3 + Math.floor(i / 2), 8 + i, 12 - i, i % 2 ? '#b8a8e8' : '#8f7ccc'); } // 좌우 날개
+  line(7, 2, 8, 2, '#6a58a8');                                  // 가운데 이음매
+  return grid;                                                  // 완성
+}
+/** [NEW] 생선 (날생선은 푸른빛, 구우면 갈색) */
+function drawFish(main, shade, fin) {
+  const { grid, dot, line } = drawLump(7, 8, 5, 3, main, shade, fin);   // [NEW] 납작한 몸통
+  for (let i = 0; i < 4; i++) line(12 + i, 7 - i, 12 + i, 9 + i, i === 3 ? shade : fin); // [NEW] 부채꼴 꼬리
+  dot(4, 7, '#16181c');                                          // [NEW] 눈
+  line(6, 4, 9, 5, fin);                                         // [NEW] 등지느러미
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 낚싯대 */
+function drawRod() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  line(1, 14, 12, 3, COLORS.wood);                               // [NEW] 대
+  line(2, 14, 12, 4, COLORS.woodDark);                           // [NEW] 그림자
+  line(13, 3, 13, 11, COLORS.string);                            // [NEW] 줄
+  dot(13, 12, '#e0483a'); dot(13, 13, '#f4f4f0');                // [NEW] 찌
+  dot(4, 11, '#c3c9d2'); dot(5, 11, '#8e96a1');                  // [NEW] 줄 감개
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 방패 (나무판에 철 테두리) */
+function drawShield() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  for (let y = 1; y <= 14; y++) {                                // [NEW] 위에서 아래로
+    const half = y < 9 ? 5 : 5 - Math.floor((y - 8) * 0.8);      // [NEW] 아래로 갈수록 좁아지는 폭의 반
+    line(8 - half, y, 7 + half, y, y % 4 === 0 ? '#8a5a2e' : '#a8743e'); // [NEW] 나무판
+    dot(8 - half, y, '#8e96a1'); dot(7 + half, y, '#c3c9d2');    // [NEW] 양옆 테두리
+  }
+  line(3, 1, 12, 1, '#c3c9d2');                                  // [NEW] 위 테두리
+  line(7, 3, 7, 11, '#d9683a'); line(8, 3, 8, 11, '#b8502a');    // [NEW] 세로 무늬
+  line(5, 6, 10, 6, '#d9683a');                                  // [NEW] 가로 무늬
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 병 (물약이면 안에 색 있는 물이 참) */
+function drawBottle(liquid = null) {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  line(6, 1, 9, 1, '#a8743e'); line(6, 2, 9, 2, '#8a5a2e');      // [NEW] 마개
+  line(6, 3, 6, 5, '#b8d4e0'); line(9, 3, 9, 5, '#8fb0c0');      // [NEW] 목
+  for (let y = 6; y <= 14; y++) {                                // [NEW] 몸통
+    const half = y === 6 || y === 14 ? 3 : 4;                    // [NEW] 모서리는 좁게
+    if (liquid && y > 7) line(8 - half, y, 7 + half, y, liquid); // [NEW] 물약
+    dot(8 - half, y, '#b8d4e0'); dot(7 + half, y, '#8fb0c0');    // [NEW] 유리 벽
+  }
+  line(5, 14, 10, 14, '#8fb0c0');                                // [NEW] 바닥
+  dot(6, 8, '#ffffff'); dot(6, 9, '#ffffff');                    // [NEW] 반짝임
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 별 모양 조각 */
+function drawStar() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  const HALVES = [0, 0, 1, 1, 6, 5, 4, 3, 3, 4, 4, 2];           // [NEW] 줄마다 별의 반 폭
+  HALVES.forEach((half, i) => line(8 - half, i + 2, 8 + half, i + 2, i < 6 ? '#ffe27a' : '#f0b83a')); // [NEW] 위는 밝게
+  line(6, 13, 10, 13, null);                                     // [NEW] 아래 가운데를 비워 다리 두 개로
+  dot(7, 6, '#fffbe0'); dot(8, 6, '#fffbe0'); dot(7, 7, '#fffbe0'); // [NEW] 반짝임
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 별 지팡이 (끝에 빛나는 구슬) */
+function drawStaff() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  line(1, 14, 9, 6, '#4a3a78'); line(2, 14, 10, 6, '#2e2452');   // [NEW] 자루
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) < 4) dot(11 + x, 4 + y, x + y < 0 ? '#e0c8ff' : '#9a6bff'); // [NEW] 구슬
+  dot(8, 4, '#ffe27a'); dot(11, 7, '#ffe27a'); dot(9, 2, '#ffe27a'); dot(13, 6, '#ffe27a'); // [NEW] 구슬을 잡은 금 발톱
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 부메랑 (가오리 지느러미 모양) */
+function drawBoomerang() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  for (let i = 0; i < 4; i++) { line(2 + i, 12 - i, 3 + i, 2, '#3b3670'); line(3 + i, 2 + i, 13, 3 + i, '#2c2856'); } // [NEW] 꺾인 두 날개
+  line(2, 12, 2, 2, '#5af0d0'); line(2, 2, 13, 2, '#5af0d0');    // [NEW] 빛나는 날 끝
+  dot(4, 4, '#9affea'); dot(5, 5, '#9affea');                    // [NEW] 가운데 무늬
+  return grid;                                                   // [NEW] 완성
+}
+/** [NEW] 지도 */
+function drawMap() {
+  const { grid, dot, line } = createSprite();                    // [NEW] 빈 그림
+  for (let y = 2; y <= 13; y++) line(2, y, 13, y, y % 5 === 0 ? '#d8c08a' : '#ecd9a4'); // [NEW] 종이
+  line(2, 13, 13, 13, '#b89a5e'); line(13, 2, 13, 13, '#b89a5e'); // [NEW] 종이 그림자
+  [[4, 11], [5, 10], [6, 9], [8, 8], [9, 6]].forEach(([x, y]) => dot(x, y, '#8a5a2e')); // [NEW] 점선 길
+  line(10, 3, 12, 5, '#d0302a'); line(12, 3, 10, 5, '#d0302a');  // [NEW] 보물 X
+  return grid;                                                   // [NEW] 완성
 }
 const TOOL_DRAWERS = { sword: drawSword, pickaxe: drawPickaxe, axe: drawAxe, shovel: drawShovel, hoe: drawHoe }; // 도구 종류별 그리는 함수 괭이
 const OTHER_DRAWERS = {                                                         // 이름 → 그림 함수
@@ -591,31 +689,41 @@ const OTHER_DRAWERS = {                                                         
   goldenApple: () => drawApple('#f2c53a', '#b98420', '#fff3b0'), // 황금 사과
   fenceGate: drawGateIcon,                                      // 울타리 문
   blastPowder: drawPowder,                                      // 불꽃 가루
-  copperIngot: () => drawIngot('#f6b48c', '#d07a4a', '#8a4426'),  // [NEW] 구리 주괴
-  redDust: () => drawDust('#ff5a4a', '#d0201a', '#8a0c10'),       // [NEW] 붉은 가루
-  lapis: () => drawLump(8, 8, 5, 5, '#2c50cc', '#16307e', '#7a9aff').grid, // [NEW] 청금석
-  emerald: () => drawCutGem('#a8ffc6', '#2cc060', '#128042'),     // [NEW] 에메랄드
-  quartz: () => drawCutGem('#ffffff', '#ece2d8', '#c0a89c'),      // [NEW] 석영
-  goldNugget: () => drawLump(8, 9, 3.2, 2.8, '#f0c040', '#b98a24', '#fff0a0').grid, // [NEW] 금 조각
-  glowDust: () => drawDust('#fff2b0', '#ffd060', '#d89a30'),      // [NEW] 빛 가루
-  flameRod: () => { const { grid, line } = createSprite(); line(4, 13, 12, 3, '#ffb030'); line(5, 13, 13, 3, '#e8701a'); line(5, 12, 11, 4, '#ffe890'); return grid; }, // [NEW] 화염 막대
-  flamePowder: () => drawDust('#ffe27a', '#ff9a2a', '#d8501a'),   // [NEW] 화염 가루
-  voidPearl: () => drawOrb('#2a7a72', '#0e3a3a', '#9affea'),      // [NEW] 공허 구슬
-  starEye: () => drawOrb('#58e0c4', '#2a8a7c', '#e0fff8', '#0c1830'), // [NEW] 별의 눈
-  alloyScrap: () => drawLump(8, 8, 5, 4, '#6e564a', '#3a2822', '#a08474').grid, // [NEW] 고대 조각
-  alloyIngot: () => drawIngot('#7a727e', '#4e4852', '#2a262e'),   // [NEW] 흑강 주괴
-  lighter: drawLighter,                                           // [NEW] 점화석
-  bucket: () => drawBucket(),                                     // [NEW] 양동이
-  waterBucket: () => drawBucket('#3a78d8'),                       // [NEW] 물 양동이
-  lavaBucket: () => drawBucket('#ff8a20'),                        // [NEW] 용암 양동이
-  voidFruit: () => drawApple('#a060e0', '#5a2a94', '#e8c8ff'),    // [NEW] 공허 열매
-  compass: drawCompass,                                           // [NEW] 나침반
-  emberJelly: () => drawLump(8, 9, 5, 4.5, '#ff8a20', '#b8400e', '#ffe27a').grid, // [NEW] 용암 젤리
+  copperIngot: () => drawIngot('#f6b48c', '#d07a4a', '#8a4426'),  // 구리 주괴
+  redDust: () => drawDust('#ff5a4a', '#d0201a', '#8a0c10'),       // 붉은 가루
+  lapis: () => drawLump(8, 8, 5, 5, '#2c50cc', '#16307e', '#7a9aff').grid, // 청금석
+  emerald: () => drawCutGem('#a8ffc6', '#2cc060', '#128042'),     // 에메랄드
+  quartz: () => drawCutGem('#ffffff', '#ece2d8', '#c0a89c'),      // 석영
+  goldNugget: () => drawLump(8, 9, 3.2, 2.8, '#f0c040', '#b98a24', '#fff0a0').grid, // 금 조각
+  glowDust: () => drawDust('#fff2b0', '#ffd060', '#d89a30'),      // 빛 가루
+  flameRod: () => { const { grid, line } = createSprite(); line(4, 13, 12, 3, '#ffb030'); line(5, 13, 13, 3, '#e8701a'); line(5, 12, 11, 4, '#ffe890'); return grid; }, // 화염 막대
+  flamePowder: () => drawDust('#ffe27a', '#ff9a2a', '#d8501a'),   // 화염 가루
+  voidPearl: () => drawOrb('#2a7a72', '#0e3a3a', '#9affea'),      // 공허 구슬
+  starEye: () => drawOrb('#58e0c4', '#2a8a7c', '#e0fff8', '#0c1830'), // 별의 눈
+  alloyScrap: () => drawLump(8, 8, 5, 4, '#6e564a', '#3a2822', '#a08474').grid, // 고대 조각
+  alloyIngot: () => drawIngot('#7a727e', '#4e4852', '#2a262e'),   // 흑강 주괴
+  lighter: drawLighter,                                           // 점화석
+  bucket: () => drawBucket(),                                     // 양동이
+  waterBucket: () => drawBucket('#3a78d8'),                       // 물 양동이
+  lavaBucket: () => drawBucket('#ff8a20'),                        // 용암 양동이
+  voidFruit: () => drawApple('#a060e0', '#5a2a94', '#e8c8ff'),    // 공허 열매
+  compass: drawCompass,                                           // 나침반
+  rawFish: () => drawFish('#7aa6c8', '#466a8a', '#b8d8ec'),       // [NEW] 날생선
+  cookedFish: () => drawFish('#b8783e', '#7a4a22', '#e0a868'),    // [NEW] 구운 생선
+  fishingRod: drawRod,                                            // [NEW] 낚싯대
+  shield: drawShield,                                             // [NEW] 방패
+  bottle: () => drawBottle(),                                     // [NEW] 빈 병
+  starShard: drawStar,                                            // [NEW] 별조각
+  starStaff: drawStaff,                                           // [NEW] 별 지팡이
+  waveBoomerang: drawBoomerang,                                   // [NEW] 부메랑
+  treasureMap: drawMap,                                           // [NEW] 유적 지도
+  emberJelly: () => drawLump(8, 9, 5, 4.5, '#ff8a20', '#b8400e', '#ffe27a').grid, // 용암 젤리
 };
 const SPRITES = {};                                                             // 물건 번호 → 그림 (처음 한 번만 그림)
 Object.entries(ITEM_TYPES).forEach(([id, type]) => {                            // 물건마다
-  if (type.kind === 'egg') { SPRITES[id] = drawEgg(type.eggColors); return; } // [NEW] 소환 알
-  if (type.glides) { SPRITES[id] = drawWings(); return; }         // [NEW] 활공 날개
+  if (type.kind === 'egg') { SPRITES[id] = drawEgg(type.eggColors); return; } // 소환 알
+  if (type.kind === 'potion') { SPRITES[id] = drawBottle(type.liquid); return; } // [NEW] 물약은 물 색만 다름
+  if (type.glides) { SPRITES[id] = drawWings(); return; }         // 활공 날개
   if (type.kind === 'armor') { SPRITES[id] = drawArmor(TIER_COLORS[type.tier], type.armorSlot); return; } // 갑옷은 칸 모양 + 등급 색
   SPRITES[id] = TOOL_DRAWERS[type.kind] ? TOOL_DRAWERS[type.kind](TIER_COLORS[type.colorTier ?? type.tier]) : OTHER_DRAWERS[type.key](); // 그림을 한 번 그려 둡니다.
 });

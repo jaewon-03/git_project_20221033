@@ -5,7 +5,7 @@
  */
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
-import { BLOCK_TYPES, isSolid, isLiquid, isLava, getBlockHeight } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, isSolid, isLiquid, isLava, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { getFenceBoxes } from './mesher.js'; // 울타리 모양(mesher.js)에서 가져옵니다.
 
@@ -114,18 +114,18 @@ export function isPointInWater(position, height) {
   return isLiquid(getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))); // 그 칸이 물인지
 }
 
-/** [NEW] 몸의 한 높이가 용암에 잠겼는지 */
+/** 몸의 한 높이가 용암에 잠겼는지 */
 export function isPointInLava(position, height) {
-  return isLava(getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))); // [NEW] 그 칸이 용암인지
+  return isLava(getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))); // 그 칸이 용암인지
 }
 
-/** [NEW] 몸이 들어가 있는 문 종류 ('hell' | 'void' | null) */
+/** 몸이 들어가 있는 문 종류 ('hell' | 'void' | null) */
 export function getPortalAt(position) {
-  for (const height of [0.1, 0.65, 1.2]) {                      // [NEW] 발·허리·가슴 높이에서
-    const portal = BLOCK_TYPES[getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))].portal; // [NEW] 문 블록인지
-    if (portal) return portal;                                  // [NEW] 문 종류
+  for (const height of [0.1, 0.65, 1.2]) {                      // 발·허리·가슴 높이에서
+    const portal = BLOCK_TYPES[getBlock(Math.floor(position.x), Math.floor(position.y + height), Math.floor(position.z))].portal; // 문 블록인지
+    if (portal) return portal;                                  // 문 종류
   }
-  return null;                                                  // [NEW] 문이 아님
+  return null;                                                  // 문이 아님
 }
 
 /**
@@ -138,7 +138,7 @@ export function moveBodyWithPhysics(body, horizontalMove, dt) {
   body.isInWater = isPointInWater(body.position, 0.4);          // 허리 아래가 물에 잠겼는지 봅니다.
   const gravity = body.isInWater ? CONFIG.GRAVITY * CONFIG.WATER_GRAVITY_RATIO : CONFIG.GRAVITY; // 물속에서는 중력이 약합니다. (천천히 가라앉음)
   const maxFall = body.isInWater ? CONFIG.WATER_MAX_SINK : CONFIG.MAX_FALL_SPEED; // 물속에서는 천천히만 가라앉습니다.
-  if (!body.isOnLadder && !body.isFlying) body.velocityY = Math.max(body.velocityY - gravity * dt, -maxFall); // [NEW] 사다리를 타거나 날 때는 중력 없음
+  if (!body.isOnLadder && !body.isFlying) body.velocityY = Math.max(body.velocityY - gravity * dt, -maxFall); // 사다리를 타거나 날 때는 중력 없음
   body.isOnGround = false;                                     // 이번 프레임에 땅에 닿는지 새로 확인합니다.
   moveBodyAlongAxis(body, 'x', horizontalMove.x);              // 좌우로 움직입니다.
   moveBodyAlongAxis(body, 'z', horizontalMove.z);              // 앞뒤로 움직입니다.

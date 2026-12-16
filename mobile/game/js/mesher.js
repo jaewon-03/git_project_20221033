@@ -7,7 +7,7 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid, isLava, getBlockShape, getBlockHeight, getBlockBox } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
+import { BLOCK_TYPES, BLOCK_ID, atlasTexture, getTileUV, isOpaque, isLiquid, isLava, getBlockShape, getBlockHeight, getBlockBox } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlockIndex, getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { useVertexLight, useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
 import { computeChunkLight, readRegionLight, lightToBrightness } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
@@ -18,8 +18,8 @@ export const blockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, 
 export const waterMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
 useVertexLight(blockMaterial);                                              // 땅은 꼭짓점마다 하늘빛·횃불빛을 받습니다. (동굴 안쪽만 어두움)
 useVertexLight(waterMaterial);                                              // 물도 같은 방식
-export const lavaMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, side: THREE.DoubleSide }); // [NEW] 용암 재질 (뒤가 안 비침)
-useVertexLight(lavaMaterial);                                    // [NEW] 용암도 칸마다 빛을 씀 (스스로 가장 밝음)
+export const lavaMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, side: THREE.DoubleSide }); // 용암 재질 (뒤가 안 비침)
+useVertexLight(lavaMaterial);                                    // 용암도 칸마다 빛을 씀 (스스로 가장 밝음)
 // 손에 든 블록·떨어진 블록 재질: 땅과 같은 그림이지만 플레이어 자리의 빛 하나로 밝기를 정합니다.
 export const itemBlockMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, alphaTest: 0.5 });
 useEntityLight(itemBlockMaterial, playerLight);                             // 플레이어가 동굴에 들어가면 같이 어두워짐
@@ -270,7 +270,7 @@ export function buildChunkMesh(chunk) {
   const size = CONFIG.CHUNK_SIZE;                     // 청크 크기입니다.
   const solid = createMeshData();                     // 땅 블록 꼭짓점 목록입니다.
   const water = createMeshData();                     // 물 꼭짓점 목록입니다.
-  const lava = createMeshData();                                           // [NEW] 용암 면을 담을 곳
+  const lava = createMeshData();                                           // 용암 면을 담을 곳
   const region = computeChunkLight(chunk);            // 이 청크와 둘레의 칸마다 빛을 먼저 계산합니다.
   for (let y = 0; y < CONFIG.WORLD_HEIGHT; y++) {                         // 아래층부터
     for (let localZ = 0; localZ < size; localZ++) {                       // 앞뒤로
@@ -280,11 +280,11 @@ export function buildChunkMesh(chunk) {
         const worldX = chunk.cx * size + localX;                          // 월드 x입니다.
         const worldZ = chunk.cz * size + localZ;                          // 월드 z입니다.
         const liquid = isLiquid(blockId);                                 // 물인지
-        const target = isLava(blockId) ? lava : liquid ? water : solid;      // [NEW] 용암·물은 따로 모읍니다.
+        const target = isLava(blockId) ? lava : liquid ? water : solid;      // 용암·물은 따로 모읍니다.
         const shape = getBlockShape(blockId);                             // 블록 모양
         if (shape === 'cross') { pushCrossFaces(solid, localX, y, localZ, blockId, 0.92, getCellLight(region, worldX, y, worldZ)); continue; } // X자 그림 블록은 따로 그립니다. 그 칸의 빛으로
         if (shape === 'box') { pushBoxFaces(solid, localX, y, localZ, blockId, { ...getDoorHalf(worldX, y, worldZ, blockId), light: getCellLight(region, worldX, y, worldZ) }); continue; } // 상자·문·사다리는 작은 상자 모양으로 그 칸의 빛
-        if (shape === 'portal') { pushBoxFaces(water, localX, y, localZ, blockId, { light: getCellLight(region, worldX, y, worldZ) }); continue; } // [NEW] 다른 세계로 가는 문은 반투명하게
+        if (shape === 'portal') { pushBoxFaces(water, localX, y, localZ, blockId, { light: getCellLight(region, worldX, y, worldZ) }); continue; } // 다른 세계로 가는 문은 반투명하게
         if (shape === 'fence' || shape === 'gate') {                      // 울타리·울타리 문은 막대 여러 개로
           const light = getCellLight(region, worldX, y, worldZ);          // 그 칸의 빛
           getFenceBoxes(worldX, y, worldZ, blockId).forEach((box) => pushBoxFaces(solid, localX, y, localZ, blockId, { light, box })); // 막대마다
@@ -317,7 +317,7 @@ export function buildChunkMesh(chunk) {
   chunk.isMeshed = true;                                                                  // 화면에 그렸다고 표시합니다. (블록 데이터만 있는 청크와 구분)
   chunk.waterMesh = updateChunkPart(chunk, chunk.waterMesh, water, waterMaterial); // 물 물체를 바꿉니다.
   if (chunk.waterMesh) chunk.waterMesh.renderOrder = 1;                          // 물은 땅을 다 그린 다음에 그려야 비쳐 보입니다.
-  chunk.lavaMesh = updateChunkPart(chunk, chunk.lavaMesh, lava, lavaMaterial); // [NEW] 용암 그림
+  chunk.lavaMesh = updateChunkPart(chunk, chunk.lavaMesh, lava, lavaMaterial); // 용암 그림
 }
 
 /**

@@ -13,7 +13,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 export const sharedLightUniforms = {
   uTorchColor: { value: new THREE.Color(1.0, 0.78, 0.5) }, // 횃불 빛 색 (따뜻한 주황)
   uTorchFlicker: { value: 1 },                             // 횃불 일렁임 (lights.js가 매 프레임 바꿈)
-  uMinLight: { value: CONFIG.CAVE_MIN_LIGHT },             // [NEW] 빛이 전혀 없는 곳의 최소 밝기 (지옥·공허의 섬에서는 sky.js가 높임)
+  uMinLight: { value: CONFIG.CAVE_MIN_LIGHT },             // 빛이 전혀 없는 곳의 최소 밝기 (지옥·공허의 섬에서는 sky.js가 높임)
 };
 
 // 빛을 섞는 한 줄: 해·하늘에 비친 색 × 하늘빛과, 횃불빛 × 블록 색 중 밝은 쪽을 씁니다. (둘을 더하면 낮에 너무 밝아짐)

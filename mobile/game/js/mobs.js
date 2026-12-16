@@ -14,7 +14,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { scene, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_ID, isLiquid, isOpaque } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock, findSurfaceY } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { isBodyBlocked, moveBodyWithPhysics, isPointInLava } from './physics.js'; // [NEW] 물리(physics.js)에서 가져옵니다.
+import { isBodyBlocked, moveBodyWithPhysics, isPointInLava } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js'; // 조각(particles.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
@@ -22,14 +22,17 @@ import { isNight } from './sky.js'; // 낮과 밤(sky.js)에서 가져옵니다.
 import { isRaining } from './weather.js'; // 날씨(weather.js)에서 가져옵니다.
 import { shootArrow } from './arrows.js'; // 화살(arrows.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
-import { getIdByKey, buildItemGeometry, toolMaterial, ITEM_ID } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
-import { spawnXpOrbs } from './survival.js'; // [NEW] 경험치 구슬(survival.js)에서 가져옵니다.
+import { getIdByKey, buildItemGeometry, toolMaterial, ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { spawnXpOrbs } from './survival.js'; // 경험치 구슬(survival.js)에서 가져옵니다.
 import { useEntityLight, createLightUniform } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
 import { updateBodyLight } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { getLightLevels } from './lighting.js'; // 칸의 빛(lighting.js)에서 가져옵니다.
 import { explode } from './explosions.js'; // 폭발(explosions.js)에서 가져옵니다.
-import { shootBall, teleportRandomly } from './projectiles.js'; // [NEW] 불덩이·순간 이동(projectiles.js)에서 가져옵니다.
-import { buildDragon, buildManta, updateBoss } from './boss.js'; // [NEW] 보스(boss.js)에서 가져옵니다.
+import { shootBall, teleportRandomly } from './projectiles.js'; // 불덩이·순간 이동(projectiles.js)에서 가져옵니다.
+import { buildDragon, buildManta, buildMantaling, buildMantaOrb, updateBoss, scaleBossDamage } from './boss.js'; // [NEW] 공허의 섬 보스
+import { buildVillager, getWayHome, isTrading } from './villagers.js'; // [NEW] 마을 주민
+import { updateAnimal, getAnimalGoal } from './animals.js'; // [NEW] 동물 기르기
+import { getSelectedItemId } from './inventory.js'; // [NEW] 손에 든 물건 (먹이면 동물이 따라옴)
 
 // 종류별 성질. hostile: 몬스터인지 / neutralByDay: 낮에는 먼저 때리지 않음 / burns: 햇빛에 탐 / drops: [이름, 최소, 최대, 확률]
 const MOB_TYPES = {
@@ -37,19 +40,22 @@ const MOB_TYPES = {
   skeleton: { name: '해골 궁수', hostile: true, burns: true, attack: 'ranged', health: 20, speed: 1.7, damage: CONFIG.SKELETON_ARROW_DAMAGE, width: 0.6, height: 1.9, color: 0xd8d6cc, sounds: { idle: 'skeletonRattle', hurt: 'skeletonHurt', death: 'mobDeath' }, drops: [['arrow', 1, 3, 1], ['stick', 0, 1, 1]], build: buildSkeleton }, // 거리를 두고 화살을 쏨
   spider: { name: '동굴 거미', hostile: true, neutralByDay: true, attack: 'melee', climbs: true, health: 16, speed: 2.6, damage: 8, reach: 1.25, stop: 1, width: 0.95, height: 0.8, color: 0x3a2f2a, sounds: { idle: 'spiderHiss', hurt: 'spiderHurt', death: 'mobDeath' }, drops: [['string', 0, 2, 1]], build: buildSpider }, // 빠르고 벽을 탐, 덮쳐 뛰어듦
   boomcap: { name: '폭탄 버섯', hostile: true, attack: 'explode', health: 20, speed: 2, stop: 1.2, width: 0.7, height: 1.35, color: 0xc0392b, sounds: { idle: 'boomcapIdle', hurt: 'boomcapHurt', death: 'mobDeath' }, drops: [['blastPowder', 1, 2, 1]], build: buildBoomcap }, // 가까이 오면 부풀어 터지는 버섯
-  goblin: { name: '도깨비', hostile: true, neutral: true, fireproof: true, attack: 'melee', health: 24, speed: 2.3, damage: 13, reach: 1.4, stop: 1.1, width: 0.65, height: 1.95, color: 0xc4573a, sounds: { idle: 'goblinGrunt', hurt: 'goblinHurt', death: 'mobDeath' }, drops: [['goldNugget', 1, 4, 1], ['goldIngot', 1, 1, 0.12], ['rawMeat', 0, 1, 0.4]], build: buildGoblin }, // [NEW] 건드리지 않으면 얌전함. 한 명을 때리면 떼로 화남. 금을 주면 물건으로 바꿔 줌
-  ember: { name: '불씨 정령', hostile: true, fireproof: true, attack: 'fireball', flies: true, health: 20, speed: 1.8, damage: 10, width: 0.7, height: 1.6, color: 0xffa52a, sounds: { idle: 'emberHum', hurt: 'emberHurt', death: 'mobDeath' }, drops: [['flameRod', 0, 2, 1], ['glowDust', 0, 2, 0.6]], build: buildEmber }, // [NEW] 떠다니며 불덩이를 세 발씩 쏨
-  lavablob: { name: '용암 방울', hostile: true, fireproof: true, attack: 'melee', hops: true, health: 18, speed: 4.2, damage: 10, reach: 1.15, stop: 0.3, width: 0.9, height: 0.85, color: 0xd2480e, sounds: { idle: 'blobSquish', hurt: 'blobSquish', death: 'mobDeath' }, drops: [['emberJelly', 0, 2, 1]], build: buildLavablob }, // [NEW] 통통 튀며 다가옴
-  wanderer: { name: '그림자 방랑자', hostile: true, neutral: true, teleports: true, attack: 'melee', health: 40, speed: 3.6, damage: 16, reach: 1.6, stop: 1.1, width: 0.6, height: 2.75, color: 0x2a2440, sounds: { idle: 'wandererHum', hurt: 'wandererHurt', death: 'mobDeath' }, drops: [['voidPearl', 0, 1, 1]], build: buildWanderer }, // [NEW] 눈을 마주치면 화를 냄. 순간 이동함
-  dragon: { name: '공허 용', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.BOSS_HEALTH, speed: 0, damage: 20, width: 4, height: 2.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildDragon }, // [NEW] 공허의 섬 보스 (움직임은 boss.js)
-  manta: { name: '공허 가오리', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.MANTA_HEALTH, speed: 0, damage: 16, width: 3.6, height: 1.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildManta }, // [NEW] 바깥 섬 보스 (움직임은 boss.js)
+  goblin: { name: '도깨비', hostile: true, neutral: true, fireproof: true, attack: 'melee', health: 24, speed: 2.3, damage: 13, reach: 1.4, stop: 1.1, width: 0.65, height: 1.95, color: 0xc4573a, sounds: { idle: 'goblinGrunt', hurt: 'goblinHurt', death: 'mobDeath' }, drops: [['goldNugget', 1, 4, 1], ['goldIngot', 1, 1, 0.12], ['rawMeat', 0, 1, 0.4]], build: buildGoblin }, // 건드리지 않으면 얌전함. 한 명을 때리면 떼로 화남. 금을 주면 물건으로 바꿔 줌
+  ember: { name: '불씨 정령', hostile: true, fireproof: true, attack: 'fireball', flies: true, health: 20, speed: 1.8, damage: 10, width: 0.7, height: 1.6, color: 0xffa52a, sounds: { idle: 'emberHum', hurt: 'emberHurt', death: 'mobDeath' }, drops: [['flameRod', 0, 2, 1], ['glowDust', 0, 2, 0.6]], build: buildEmber }, // 떠다니며 불덩이를 세 발씩 쏨
+  lavablob: { name: '용암 방울', hostile: true, fireproof: true, attack: 'melee', hops: true, health: 18, speed: 4.2, damage: 10, reach: 1.15, stop: 0.3, width: 0.9, height: 0.85, color: 0xd2480e, sounds: { idle: 'blobSquish', hurt: 'blobSquish', death: 'mobDeath' }, drops: [['emberJelly', 0, 2, 1]], build: buildLavablob }, // 통통 튀며 다가옴
+  wanderer: { name: '그림자 방랑자', hostile: true, neutral: true, teleports: true, attack: 'melee', health: 40, speed: 3.6, damage: 16, reach: 1.6, stop: 1.1, width: 0.6, height: 2.75, color: 0x2a2440, sounds: { idle: 'wandererHum', hurt: 'wandererHurt', death: 'mobDeath' }, drops: [['voidPearl', 0, 1, 1]], build: buildWanderer }, // 눈을 마주치면 화를 냄. 순간 이동함
+  dragon: { name: '공허 용', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.BOSS_HEALTH, speed: 0, damage: 20, width: 4, height: 2.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildDragon }, // 공허의 섬 보스 (움직임은 boss.js)
+  manta: { name: '공허 가오리', hostile: true, fireproof: true, attack: 'boss', health: CONFIG.MANTA_HEALTH, speed: 0, damage: 16, width: 3.6, height: 1.9, color: 0x5af0d0, sounds: { idle: 'bossRoar', hurt: 'bossHurt', death: 'bossRoar' }, drops: [], build: buildManta }, // 바깥 섬 보스 (움직임은 boss.js)
+  mantaling: { name: '꼬마 가오리', hostile: true, attack: 'fireball', flies: true, isBossPart: true, ball: { color: 0x5af0d0, reason: '꼬마 가오리의 물빛 구슬에 맞았어요' }, health: 14, speed: 2.6, damage: 7, width: 0.9, height: 0.8, color: 0x3b3670, sounds: { idle: 'wandererHum', hurt: 'wandererHurt', death: 'mobDeath' }, drops: [['glowDust', 1, 2, 0.6]], build: buildMantaling }, // [NEW] 공허 가오리가 부르는 부하
+  mantaorb: { name: '보호 구슬', hostile: true, attack: 'orb', isBossPart: true, health: 8, speed: 0, width: 0.95, height: 0.95, color: 0x5af0d0, sounds: { idle: 'shieldBlock', hurt: 'shieldBlock', death: 'starHit' }, drops: [], build: buildMantaOrb }, // [NEW] 가오리를 지키는 구슬 (움직임은 boss.js)
+  villager: { name: '주민', hostile: false, health: 20, speed: 1, fleeSpeed: 2.7, width: 0.6, height: 1.9, color: 0xc98a5a, sounds: { idle: 'villagerHum', hurt: 'animalHurt', death: 'mobDeath' }, drops: [], build: buildVillager }, // [NEW] 마을 주민 (거래)
   pig: { name: '돼지', hostile: false, health: 10, speed: 1.1, fleeSpeed: 2.8, width: 0.8, height: 0.9, color: 0xf0a3ab, sounds: { idle: 'pigOink', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['rawMeat', 1, 3, 1]], build: buildPig }, // 날고기
   chicken: { name: '닭', hostile: false, slowFall: true, health: 4, speed: 1, fleeSpeed: 2.6, width: 0.45, height: 0.7, color: 0xf4f4f0, sounds: { idle: 'chickenCluck', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['feather', 0, 2, 1], ['rawMeat', 1, 1, 1]], build: buildChicken }, // 깃털·날고기
   cow: { name: '소', hostile: false, health: 10, speed: 0.95, fleeSpeed: 2.4, width: 0.9, height: 1.4, color: 0x4a3426, sounds: { idle: 'cowMoo', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['leather', 0, 2, 1], ['rawMeat', 1, 3, 1]], build: buildCow }, // 가죽·날고기
   sheep: { name: '양', hostile: false, health: 8, speed: 1, fleeSpeed: 2.5, width: 0.9, height: 1.25, color: 0xecece6, sounds: { idle: 'sheepBaa', hurt: 'animalHurt', death: 'mobDeath' }, drops: [['wool', 1, 2, 1], ['rawMeat', 0, 1, 1]], build: buildSheep }, // 양털
 };
-const NIGHT_SPAWN_TABLE = [['zombie', 0.36], ['skeleton', 0.25], ['spider', 0.17], ['boomcap', 0.17], ['wanderer', 0.05]]; // [NEW] 밤과 어두운 동굴에 나타나는 몬스터 비율 (방랑자는 드묾)
-const HELL_SPAWN_TABLE = [['goblin', 0.5], ['ember', 0.25], ['lavablob', 0.25]]; // [NEW] 지옥 몬스터 비율
+const NIGHT_SPAWN_TABLE = [['zombie', 0.36], ['skeleton', 0.25], ['spider', 0.17], ['boomcap', 0.17], ['wanderer', 0.05]]; // 밤과 어두운 동굴에 나타나는 몬스터 비율 (방랑자는 드묾)
+const HELL_SPAWN_TABLE = [['goblin', 0.5], ['ember', 0.25], ['lavablob', 0.25]]; // 지옥 몬스터 비율
 const ANIMAL_TABLE = [['pig', 0.27], ['cow', 0.25], ['sheep', 0.25], ['chicken', 0.23]]; // 동물 비율 소 추가
 
 export const mobs = [];                     // 지금 세계에 있는 몬스터·동물 목록
@@ -176,87 +182,87 @@ function buildSpider() {
   return { group, materials, light, legs, arms: [], head, headLimit: 0.35 };     // 결과를 돌려줍니다. 거미 머리는 조금만 돎
 }
 
-/** [NEW] 도깨비: 붉은 살갗, 이마의 뿔 하나, 줄무늬 바지, 울퉁불퉁한 방망이 */
+/** 도깨비: 붉은 살갗, 이마의 뿔 하나, 줄무늬 바지, 울퉁불퉁한 방망이 */
 function buildGoblin() {
-  const { group, materials, light, material, box, pivot } = createBuilder(); // [NEW] 상자 만들기 도구
-  const skin = material(0xc4573a);                              // [NEW] 붉은 살갗
-  const pants = material(0xd8a832);                             // [NEW] 노란 바지
-  const stripe = material(0x3a2a1a);                            // [NEW] 바지 줄무늬·머리카락
-  const legs = [-0.14, 0.14].map((x) => {                       // [NEW] 다리 둘
-    const leg = pivot(group, x, 0.7, 0);                        // [NEW] 엉덩이 관절
-    box(leg, [0.25, 0.4, 0.27], pants, 0, -0.18, 0);            // [NEW] 바지
-    box(leg, [0.26, 0.06, 0.28], stripe, 0, -0.2, 0);           // [NEW] 줄무늬
-    box(leg, [0.2, 0.34, 0.22], skin, 0, -0.53, 0);             // [NEW] 종아리
-    return leg;                                                 // [NEW] 결과
+  const { group, materials, light, material, box, pivot } = createBuilder(); // 상자 만들기 도구
+  const skin = material(0xc4573a);                              // 붉은 살갗
+  const pants = material(0xd8a832);                             // 노란 바지
+  const stripe = material(0x3a2a1a);                            // 바지 줄무늬·머리카락
+  const legs = [-0.14, 0.14].map((x) => {                       // 다리 둘
+    const leg = pivot(group, x, 0.7, 0);                        // 엉덩이 관절
+    box(leg, [0.25, 0.4, 0.27], pants, 0, -0.18, 0);            // 바지
+    box(leg, [0.26, 0.06, 0.28], stripe, 0, -0.2, 0);           // 줄무늬
+    box(leg, [0.2, 0.34, 0.22], skin, 0, -0.53, 0);             // 종아리
+    return leg;                                                 // 결과
   });
-  box(group, [0.56, 0.68, 0.34], skin, 0, 1.04, 0);             // [NEW] 몸통
-  box(group, [0.58, 0.12, 0.36], pants, 0, 0.74, 0);            // [NEW] 허리춤
-  const head = pivot(group, 0, 1.4, 0);                         // [NEW] 목 관절
-  box(head, [0.5, 0.48, 0.48], skin, 0, 0.24, 0);               // [NEW] 머리
-  box(head, [0.54, 0.16, 0.52], stripe, 0, 0.48, -0.02);        // [NEW] 더벅머리
-  box(head, [0.12, 0.24, 0.12], 0xf2e6c4, 0, 0.64, 0.12);       // [NEW] 이마의 뿔
-  const eye = material(0xfff2a0, true);                         // [NEW] 빛나는 눈
-  [-0.12, 0.12].forEach((x) => { box(head, [0.1, 0.08, 0.02], eye, x, 0.28, 0.25); box(head, [0.06, 0.1, 0.04], 0xf2e6c4, x * 0.9, 0.06, 0.25); }); // [NEW] 눈과 아래 엄니
-  const arms = [-0.39, 0.39].map((x) => { const arm = pivot(group, x, 1.34, 0); box(arm, [0.21, 0.68, 0.22], skin, 0, -0.32, 0); return arm; }); // [NEW] 팔 둘
-  const club = pivot(arms[1], 0, -0.62, 0.1);                   // [NEW] 오른손의 방망이
-  club.rotation.x = Math.PI / 2;                                // [NEW] 앞으로 듦
-  box(club, [0.1, 0.4, 0.1], 0x7a5230, 0, 0.1, 0);              // [NEW] 손잡이
-  box(club, [0.2, 0.46, 0.2], 0x94683e, 0, 0.5, 0);             // [NEW] 굵은 끝
-  [[0.12, 0.42, 0], [-0.12, 0.58, 0], [0, 0.5, 0.12], [0, 0.6, -0.12]].forEach(([x, y, z]) => box(club, [0.06, 0.06, 0.06], 0xd8d2c0, x, y, z)); // [NEW] 혹
-  return { group, materials, light, legs, arms, head };         // [NEW] 결과
+  box(group, [0.56, 0.68, 0.34], skin, 0, 1.04, 0);             // 몸통
+  box(group, [0.58, 0.12, 0.36], pants, 0, 0.74, 0);            // 허리춤
+  const head = pivot(group, 0, 1.4, 0);                         // 목 관절
+  box(head, [0.5, 0.48, 0.48], skin, 0, 0.24, 0);               // 머리
+  box(head, [0.54, 0.16, 0.52], stripe, 0, 0.48, -0.02);        // 더벅머리
+  box(head, [0.12, 0.24, 0.12], 0xf2e6c4, 0, 0.64, 0.12);       // 이마의 뿔
+  const eye = material(0xfff2a0, true);                         // 빛나는 눈
+  [-0.12, 0.12].forEach((x) => { box(head, [0.1, 0.08, 0.02], eye, x, 0.28, 0.25); box(head, [0.06, 0.1, 0.04], 0xf2e6c4, x * 0.9, 0.06, 0.25); }); // 눈과 아래 엄니
+  const arms = [-0.39, 0.39].map((x) => { const arm = pivot(group, x, 1.34, 0); box(arm, [0.21, 0.68, 0.22], skin, 0, -0.32, 0); return arm; }); // 팔 둘
+  const club = pivot(arms[1], 0, -0.62, 0.1);                   // 오른손의 방망이
+  club.rotation.x = Math.PI / 2;                                // 앞으로 듦
+  box(club, [0.1, 0.4, 0.1], 0x7a5230, 0, 0.1, 0);              // 손잡이
+  box(club, [0.2, 0.46, 0.2], 0x94683e, 0, 0.5, 0);             // 굵은 끝
+  [[0.12, 0.42, 0], [-0.12, 0.58, 0], [0, 0.5, 0.12], [0, 0.6, -0.12]].forEach(([x, y, z]) => box(club, [0.06, 0.06, 0.06], 0xd8d2c0, x, y, z)); // 혹
+  return { group, materials, light, legs, arms, head };         // 결과
 }
 
-/** [NEW] 불씨 정령: 빛나는 불씨 둘레를 부러진 쇠고리 조각이 돎 */
+/** 불씨 정령: 빛나는 불씨 둘레를 부러진 쇠고리 조각이 돎 */
 function buildEmber() {
-  const { group, materials, light, material, box, pivot } = createBuilder(); // [NEW] 상자 만들기 도구
-  const glow = material(0xffc23a, true);                        // [NEW] 빛나는 노랑
-  const core = material(0xff7a1a, true);                        // [NEW] 주황 불씨
-  const iron = material(0x4a3430);                              // [NEW] 그을린 쇠
-  const head = pivot(group, 0, 1.15, 0);                        // [NEW] 불씨 (머리)
-  box(head, [0.5, 0.5, 0.5], core, 0, 0, 0);                    // [NEW] 겉
-  box(head, [0.34, 0.2, 0.34], glow, 0, 0.32, 0);               // [NEW] 위로 타는 불꽃
-  box(head, [0.16, 0.16, 0.16], glow, 0.05, 0.48, 0);           // [NEW] 불꽃 끝
-  [-0.12, 0.12].forEach((x) => box(head, [0.1, 0.12, 0.03], iron, x, 0.04, 0.25)); // [NEW] 검은 눈
-  const rings = [[0.95, 0.42, 1], [0.5, 0.3, -1]].map(([y, radius, spin]) => { // [NEW] 위아래 두 고리
-    const ring = pivot(group, 0, y, 0);                         // [NEW] 고리 축
-    for (let i = 0; i < 4; i++) {                               // [NEW] 네 조각
-      const angle = (i / 4) * Math.PI * 2;                      // [NEW] 각도
-      const piece = box(ring, [0.14, 0.34, 0.1], i % 2 ? glow : iron, Math.sin(angle) * radius, 0, Math.cos(angle) * radius); // [NEW] 조각
-      piece.rotation.y = angle;                                 // [NEW] 바깥을 보게
+  const { group, materials, light, material, box, pivot } = createBuilder(); // 상자 만들기 도구
+  const glow = material(0xffc23a, true);                        // 빛나는 노랑
+  const core = material(0xff7a1a, true);                        // 주황 불씨
+  const iron = material(0x4a3430);                              // 그을린 쇠
+  const head = pivot(group, 0, 1.15, 0);                        // 불씨 (머리)
+  box(head, [0.5, 0.5, 0.5], core, 0, 0, 0);                    // 겉
+  box(head, [0.34, 0.2, 0.34], glow, 0, 0.32, 0);               // 위로 타는 불꽃
+  box(head, [0.16, 0.16, 0.16], glow, 0.05, 0.48, 0);           // 불꽃 끝
+  [-0.12, 0.12].forEach((x) => box(head, [0.1, 0.12, 0.03], iron, x, 0.04, 0.25)); // 검은 눈
+  const rings = [[0.95, 0.42, 1], [0.5, 0.3, -1]].map(([y, radius, spin]) => { // 위아래 두 고리
+    const ring = pivot(group, 0, y, 0);                         // 고리 축
+    for (let i = 0; i < 4; i++) {                               // 네 조각
+      const angle = (i / 4) * Math.PI * 2;                      // 각도
+      const piece = box(ring, [0.14, 0.34, 0.1], i % 2 ? glow : iron, Math.sin(angle) * radius, 0, Math.cos(angle) * radius); // 조각
+      piece.rotation.y = angle;                                 // 바깥을 보게
     }
-    return { ring, spin };                                      // [NEW] 돌 방향
+    return { ring, spin };                                      // 돌 방향
   });
-  return { group, materials, light, legs: [], arms: [], head, rings }; // [NEW] 결과
+  return { group, materials, light, legs: [], arms: [], head, rings }; // 결과
 }
 
-/** [NEW] 용암 방울: 검은 껍질 사이로 주황빛이 새는 말랑한 덩어리 */
+/** 용암 방울: 검은 껍질 사이로 주황빛이 새는 말랑한 덩어리 */
 function buildLavablob() {
-  const { group, materials, light, material, box, pivot } = createBuilder(); // [NEW] 상자 만들기 도구
-  const crust = material(0x3a1a14);                             // [NEW] 식은 껍질
-  const glow = material(0xff7a1a, true);                        // [NEW] 안쪽 빛
-  const body = pivot(group, 0, 0, 0);                           // [NEW] 눌렸다 펴지는 몸
-  [0.12, 0.41, 0.7].forEach((y) => box(body, [0.88, 0.22, 0.88], crust, 0, y, 0)); // [NEW] 껍질 세 겹
-  box(body, [0.76, 0.78, 0.76], glow, 0, 0.42, 0);              // [NEW] 틈으로 보이는 빛
-  [-0.2, 0.2].forEach((x) => box(body, [0.16, 0.12, 0.04], 0xffe48a, x, 0.56, 0.44)); // [NEW] 눈
-  return { group, materials, light, legs: [], arms: [], head: null, body }; // [NEW] 결과
+  const { group, materials, light, material, box, pivot } = createBuilder(); // 상자 만들기 도구
+  const crust = material(0x3a1a14);                             // 식은 껍질
+  const glow = material(0xff7a1a, true);                        // 안쪽 빛
+  const body = pivot(group, 0, 0, 0);                           // 눌렸다 펴지는 몸
+  [0.12, 0.41, 0.7].forEach((y) => box(body, [0.88, 0.22, 0.88], crust, 0, y, 0)); // 껍질 세 겹
+  box(body, [0.76, 0.78, 0.76], glow, 0, 0.42, 0);              // 틈으로 보이는 빛
+  [-0.2, 0.2].forEach((x) => box(body, [0.16, 0.12, 0.04], 0xffe48a, x, 0.56, 0.44)); // 눈
+  return { group, materials, light, legs: [], arms: [], head: null, body }; // 결과
 }
 
-/** [NEW] 그림자 방랑자: 키 큰 두건 망토, 푸른빛 외눈, 바닥에 끌리는 옷자락 */
+/** 그림자 방랑자: 키 큰 두건 망토, 푸른빛 외눈, 바닥에 끌리는 옷자락 */
 function buildWanderer() {
-  const { group, materials, light, material, box, pivot } = createBuilder(); // [NEW] 상자 만들기 도구
-  const cloak = material(0x2a2440);                             // [NEW] 망토
-  const dark = material(0x171226);                              // [NEW] 안쪽 그늘
-  const legs = [-0.12, 0.12].map((x) => { const leg = pivot(group, x, 1.15, 0); box(leg, [0.18, 1.15, 0.18], dark, 0, -0.57, 0); return leg; }); // [NEW] 긴 다리
-  box(group, [0.5, 0.95, 0.32], cloak, 0, 1.6, 0);              // [NEW] 몸통
-  box(group, [0.6, 0.5, 0.4], cloak, 0, 1.02, 0);               // [NEW] 퍼진 옷자락
-  box(group, [0.08, 0.5, 0.02], 0x6a5a9a, 0, 1.6, 0.17);        // [NEW] 가슴의 보랏빛 줄
-  const head = pivot(group, 0, 2.08, 0);                        // [NEW] 목 관절
-  box(head, [0.5, 0.56, 0.5], cloak, 0, 0.3, -0.02);            // [NEW] 두건
-  box(head, [0.38, 0.38, 0.04], dark, 0, 0.26, 0.24);           // [NEW] 얼굴 그늘
-  box(head, [0.3, 0.2, 0.3], cloak, 0, 0.62, -0.1);             // [NEW] 뾰족한 두건 끝
-  box(head, [0.16, 0.1, 0.03], material(0x5af0d0, true), 0, 0.3, 0.265); // [NEW] 외눈
-  const arms = [-0.34, 0.34].map((x) => { const arm = pivot(group, x, 2, 0); box(arm, [0.17, 1.1, 0.18], cloak, 0, -0.52, 0); box(arm, [0.12, 0.16, 0.12], dark, 0, -1.12, 0); return arm; }); // [NEW] 긴 팔
-  return { group, materials, light, legs, arms, head };         // [NEW] 결과
+  const { group, materials, light, material, box, pivot } = createBuilder(); // 상자 만들기 도구
+  const cloak = material(0x2a2440);                             // 망토
+  const dark = material(0x171226);                              // 안쪽 그늘
+  const legs = [-0.12, 0.12].map((x) => { const leg = pivot(group, x, 1.15, 0); box(leg, [0.18, 1.15, 0.18], dark, 0, -0.57, 0); return leg; }); // 긴 다리
+  box(group, [0.5, 0.95, 0.32], cloak, 0, 1.6, 0);              // 몸통
+  box(group, [0.6, 0.5, 0.4], cloak, 0, 1.02, 0);               // 퍼진 옷자락
+  box(group, [0.08, 0.5, 0.02], 0x6a5a9a, 0, 1.6, 0.17);        // 가슴의 보랏빛 줄
+  const head = pivot(group, 0, 2.08, 0);                        // 목 관절
+  box(head, [0.5, 0.56, 0.5], cloak, 0, 0.3, -0.02);            // 두건
+  box(head, [0.38, 0.38, 0.04], dark, 0, 0.26, 0.24);           // 얼굴 그늘
+  box(head, [0.3, 0.2, 0.3], cloak, 0, 0.62, -0.1);             // 뾰족한 두건 끝
+  box(head, [0.16, 0.1, 0.03], material(0x5af0d0, true), 0, 0.3, 0.265); // 외눈
+  const arms = [-0.34, 0.34].map((x) => { const arm = pivot(group, x, 2, 0); box(arm, [0.17, 1.1, 0.18], cloak, 0, -0.52, 0); box(arm, [0.12, 0.16, 0.12], dark, 0, -1.12, 0); return arm; }); // 긴 팔
+  return { group, materials, light, legs, arms, head };         // 결과
 }
 /** 네 발 동물 몸통·다리 공통 (돼지·양) */
 function buildQuadruped(builder, bodySize, bodyColor, legColor, legHeight) {
@@ -332,9 +338,9 @@ function buildChicken() {
  * 몹 하나를 만들어 (x, y, z)에 세운다.
  * @param {string} kind - 'zombie' | 'skeleton' | 'spider' | 'pig' | 'chicken' | 'sheep' | 'cow'
  */
-export function spawnMob(kind, x, y, z) {
+export function spawnMob(kind, x, y, z, options = {}) {
   const type = MOB_TYPES[kind];                                           // 종류 성질
-  const look = type.build();                                              // 모습
+  const look = type.build(options);                                              // [NEW] 모습
   look.group.position.set(x, y, z);                                       // 위치
   look.group.rotation.y = Math.random() * Math.PI * 2;                    // 아무 쪽을 보고
   scene.add(look.group);                                                  // 무대에 넣습니다.
@@ -370,9 +376,9 @@ export function removeHostileMobs() {
   [...mobs].filter((mob) => mob.type.hostile).forEach(removeMob);         // 복사본으로 돌며 지움
 }
 
-/** [NEW] 몬스터와 동물을 모두 없앤다. (다른 세계로 갈 때) */
+/** 몬스터와 동물을 모두 없앤다. (다른 세계로 갈 때) */
 export function removeAllMobs() {
-  [...mobs].forEach(removeMob);                                 // [NEW] 복사본으로 돌며 지움
+  [...mobs].forEach(removeMob);                                 // 복사본으로 돌며 지움
 }
 /** 비율표에서 하나를 무작위로 고른다. */
 function pickWeighted(table) {
@@ -422,7 +428,7 @@ function findCaveSpot(needDark = true) {
     const top = Math.floor(state.position.y) + CONFIG.CAVE_SPAWN_HEIGHT; // 찾기 시작할 높이
     for (let y = top; y > top - CONFIG.CAVE_SPAWN_HEIGHT * 2 && y > 1; y--) { // 위에서 아래로 내려오며
       const isFloor = isOpaque(getBlock(x, y - 1, z)) && getBlock(x, y, z) === BLOCK_ID.air && getBlock(x, y + 1, z) === BLOCK_ID.air; // 바닥 위 두 칸이 빈 곳
-      if (isFloor && (!needDark || isDarkCave(x, y, z))) return { x: x + 0.5, y, z: z + 0.5 }; // [NEW] 어두우면 여기 (지옥은 밝아도 됨)
+      if (isFloor && (!needDark || isDarkCave(x, y, z))) return { x: x + 0.5, y, z: z + 0.5 }; // 어두우면 여기 (지옥은 밝아도 됨)
     }
   }
   return null;                                                  // 못 찾음
@@ -430,22 +436,22 @@ function findCaveSpot(needDark = true) {
 
 /** 정한 수보다 적으면 몬스터나 동물을 하나 내보낸다. (MOB_SPAWN_SECONDS마다) */
 function trySpawn() {
-  if (state.dimension !== 'over') {                             // [NEW] 다른 세계는 그 세계 몬스터만
-    const count = mobs.filter((mob) => mob.type.attack !== 'boss').length; // [NEW] 보스는 빼고 셈
-    const isHell = state.dimension === 'hell';                  // [NEW] 지옥인지
-    if (count >= (isHell ? CONFIG.HELL_MOB_CAP : CONFIG.VOID_MOB_CAP)) return; // [NEW] 꽉 참
-    const spot = isHell ? findCaveSpot(false) : findSpawnSpot(false); // [NEW] 지옥은 동굴 바닥, 공허는 섬 위
-    if (spot) spawnMob(isHell ? pickWeighted(HELL_SPAWN_TABLE) : 'wanderer', spot.x, spot.y, spot.z); // [NEW] 내보냄
-    return;                                                     // [NEW] 끝
+  if (state.dimension !== 'over') {                             // 다른 세계는 그 세계 몬스터만
+    const count = mobs.filter((mob) => mob.type.attack !== 'boss' && !mob.type.isBossPart).length; // [NEW] 보스는 빼고 셈
+    const isHell = state.dimension === 'hell';                  // 지옥인지
+    if (count >= (isHell ? CONFIG.HELL_MOB_CAP : CONFIG.VOID_MOB_CAP)) return; // 꽉 참
+    const spot = isHell ? findCaveSpot(false) : findSpawnSpot(false); // 지옥은 동굴 바닥, 공허는 섬 위
+    if (spot) spawnMob(isHell ? pickWeighted(HELL_SPAWN_TABLE) : 'wanderer', spot.x, spot.y, spot.z); // 내보냄
+    return;                                                     // 끝
   }
   const night = isNight();                                                // 밤인지
   const caveCount = mobs.filter((mob) => mob.isCave).length;                  // 동굴에서 생긴 몬스터 수
-  const hostileCount = mobs.filter((mob) => mob.type.hostile && !mob.isCave).length; // 땅 위 몬스터 수
+  const hostileCount = mobs.filter((mob) => mob.type.hostile && !mob.isCave && !mob.isSpawned && !mob.type.isBossPart).length; // [NEW] 땅 위 몬스터 수
   if (caveCount < CONFIG.CAVE_HOSTILE_CAP) {                                   // 동굴 자리가 남으면 (낮에도)
     const cave = findCaveSpot();                                               // 어두운 자리를 찾아
     if (cave) spawnMob(pickWeighted(NIGHT_SPAWN_TABLE), cave.x, cave.y, cave.z).isCave = true; // 몬스터를 만들고 표시
   }
-  const animalCount = mobs.filter((mob) => !mob.type.hostile).length;                         // 지금 동물 수
+  const animalCount = mobs.filter((mob) => !mob.type.hostile && !mob.isKept && mob.kind !== 'villager').length;                         // [NEW] 지금 동물 수
   if (hostileCount < (night ? CONFIG.HOSTILE_CAP_NIGHT : CONFIG.HOSTILE_CAP_DAY)) { // 몬스터가 모자라면
     const kind = night ? pickWeighted(NIGHT_SPAWN_TABLE) : 'spider';      // 밤엔 섞어서, 낮엔 거미만
     const spot = findSpawnSpot(false);                                    // 자리
@@ -475,7 +481,7 @@ export function spawnStartingAnimals() {
  */
 export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.position, byPlayer = true) { // byPlayer: 플레이어가 때렸는지 (폭발이면 경험치 없음)
   if (mob.dyingTime >= 0) return;                                         // 이미 쓰러지는 중이면 무시
-  mob.health -= damage;                                                   // 체력을 줄이고
+  mob.health -= from && mob.type.attack === 'boss' ? scaleBossDamage(mob, damage) : damage; // [NEW] 보스는 때에 따라 통하는 정도가 다름
   if (from && byPlayer) mob.lastHitByPlayer = true;                                   // 플레이어(또는 플레이어 화살)가 때렸으면 경험치를 줌
   mob.hurtTime = 0.3;                                                     // 0.3초 동안 빨갛게
   if (from) {                                                             // 때린 곳이 있으면
@@ -485,7 +491,7 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.p
     if (mob.isOnGround) mob.velocityY = 4;                                // 살짝 튀어 오름
     if (!mob.type.hostile) mob.fleeUntil = clock.elapsedTime + 5;         // 동물은 5초 동안 도망
     if (mob.type.neutralByDay) mob.isAngry = true;                        // 거미는 맞으면 화가 남
-    if (mob.type.neutral && byPlayer) angerGroup(mob);          // [NEW] 도깨비·방랑자는 맞으면 화를 냄
+    if (mob.type.neutral && byPlayer) angerGroup(mob);          // 도깨비·방랑자는 맞으면 화를 냄
   }
   const volume = soundVolumeFor(mob);                                     // 거리에 맞는 소리 크기
   if (mob.health > 0) { playEffect(mob.type.sounds.hurt, volume); return; } // 살아 있으면 아픈 소리
@@ -493,52 +499,52 @@ export function hitMob(mob, damage = CONFIG.PLAYER_ATTACK_DAMAGE, from = state.p
   mob.dyingTime = 0;                                                      // 쓰러지기 시작 (옆으로 넘어짐)
 }
 
-/** [NEW] 얌전하던 몹을 화나게 한다. 도깨비는 가까운 무리가 다 같이 화를 냄 */
+/** 얌전하던 몹을 화나게 한다. 도깨비는 가까운 무리가 다 같이 화를 냄 */
 function angerGroup(mob) {
-  if (state.isCreative) return;                                 // [NEW] 크리에이티브에서는 덤비지 않음
-  mobs.filter((other) => other === mob || (mob.kind === 'goblin' && other.kind === 'goblin' && other.position.distanceTo(mob.position) < 16)) // [NEW] 무리
-    .forEach((other) => { other.isAngry = true; other.calmIn = 30; }); // [NEW] 30초 동안 화남
+  if (state.isCreative) return;                                 // 크리에이티브에서는 덤비지 않음
+  mobs.filter((other) => other === mob || (mob.kind === 'goblin' && other.kind === 'goblin' && other.position.distanceTo(mob.position) < 16)) // 무리
+    .forEach((other) => { other.isAngry = true; other.calmIn = 30; }); // 30초 동안 화남
 }
 
-// [NEW] 도깨비가 금을 받고 주는 물건: [이름, 최소, 최대, 비율]
+// 도깨비가 금을 받고 주는 물건: [이름, 최소, 최대, 비율]
 const BARTER_TABLE = [['obsidian', 1, 2, 0.16], ['voidPearl', 1, 2, 0.16], ['quartz', 4, 9, 0.2], ['glowDust', 3, 6, 0.16], ['arrow', 6, 12, 0.14], ['string', 2, 5, 0.1], ['alloyScrap', 1, 1, 0.04], ['flameRod', 1, 1, 0.04]];
 
-/** [NEW] 도깨비에게 금괴를 준다. 받았으면 true (잠깐 살펴본 뒤 물건을 던져 줌) */
+/** 도깨비에게 금괴를 준다. 받았으면 true (잠깐 살펴본 뒤 물건을 던져 줌) */
 export function offerGold(mob) {
-  if (mob.kind !== 'goblin' || mob.isAngry || mob.barterTime > 0) return false; // [NEW] 화났거나 이미 살펴보는 중
-  mob.barterTime = 1.8;                                         // [NEW] 금을 살펴보는 시간
-  playEffect('goblinGrunt', 1);                                 // [NEW] 흐음
-  return true;                                                  // [NEW] 받음
+  if (mob.kind !== 'goblin' || mob.isAngry || mob.barterTime > 0) return false; // 화났거나 이미 살펴보는 중
+  mob.barterTime = 1.8;                                         // 금을 살펴보는 시간
+  playEffect('goblinGrunt', 1);                                 // 흐음
+  return true;                                                  // 받음
 }
 
-/** [NEW] 금을 살펴보던 도깨비가 다 봤으면 물건을 던져 준다 */
+/** 금을 살펴보던 도깨비가 다 봤으면 물건을 던져 준다 */
 function updateBarter(mob, dt) {
-  if (!mob.barterTime) return;                                  // [NEW] 거래 중이 아님
-  mob.barterTime = Math.max(0, mob.barterTime - dt);            // [NEW] 시간이 감
-  if (mob.barterTime > 0) return;                               // [NEW] 아직
-  const key = pickWeighted(BARTER_TABLE.map(([name, , , weight]) => [name, weight])); // [NEW] 줄 물건
-  const [, min, max] = BARTER_TABLE.find(([name]) => name === key); // [NEW] 개수 범위
-  const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z).normalize(); // [NEW] 내 쪽
-  spawnDrop(getIdByKey(key), min + Math.floor(Math.random() * (max - min + 1)), mob.position.x + toPlayer.x, mob.position.y + 1, mob.position.z + toPlayer.z); // [NEW] 던져 줌
-  playEffect('pickup', 0.8);                                    // [NEW] 톡
+  if (!mob.barterTime) return;                                  // 거래 중이 아님
+  mob.barterTime = Math.max(0, mob.barterTime - dt);            // 시간이 감
+  if (mob.barterTime > 0) return;                               // 아직
+  const key = pickWeighted(BARTER_TABLE.map(([name, , , weight]) => [name, weight])); // 줄 물건
+  const [, min, max] = BARTER_TABLE.find(([name]) => name === key); // 개수 범위
+  const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z).normalize(); // 내 쪽
+  spawnDrop(getIdByKey(key), min + Math.floor(Math.random() * (max - min + 1)), mob.position.x + toPlayer.x, mob.position.y + 1, mob.position.z + toPlayer.z); // 던져 줌
+  playEffect('pickup', 0.8);                                    // 톡
 }
 
-/** [NEW] 플레이어가 그림자 방랑자의 얼굴을 똑바로 보고 있으면 화를 낸다 */
+/** 플레이어가 그림자 방랑자의 얼굴을 똑바로 보고 있으면 화를 낸다 */
 function checkStare(mob, distance) {
-  if (mob.isAngry || state.isCreative || distance > 26) return; // [NEW] 이미 화났거나 멀면 끝
-  const toHead = tempVector.set(mob.position.x - state.position.x, mob.position.y + 2.35 - state.position.y - CONFIG.EYE_HEIGHT, mob.position.z - state.position.z).normalize(); // [NEW] 얼굴 방향
-  const lookX = -Math.sin(state.yaw) * Math.cos(state.pitch); const lookZ = -Math.cos(state.yaw) * Math.cos(state.pitch); // [NEW] 보는 방향
-  if (toHead.x * lookX + toHead.y * Math.sin(state.pitch) + toHead.z * lookZ < 0.992) return; // [NEW] 안 보고 있음
-  if (!canSeePlayer(mob)) return;                               // [NEW] 벽에 가림
-  angerGroup(mob);                                              // [NEW] 화냄
-  playEffect('wandererAngry', 1);                               // [NEW] 비명
+  if (mob.isAngry || state.isCreative || distance > 26) return; // 이미 화났거나 멀면 끝
+  const toHead = tempVector.set(mob.position.x - state.position.x, mob.position.y + 2.35 - state.position.y - CONFIG.EYE_HEIGHT, mob.position.z - state.position.z).normalize(); // 얼굴 방향
+  const lookX = -Math.sin(state.yaw) * Math.cos(state.pitch); const lookZ = -Math.cos(state.yaw) * Math.cos(state.pitch); // 보는 방향
+  if (toHead.x * lookX + toHead.y * Math.sin(state.pitch) + toHead.z * lookZ < 0.992) return; // 안 보고 있음
+  if (!canSeePlayer(mob)) return;                               // 벽에 가림
+  angerGroup(mob);                                              // 화냄
+  playEffect('wandererAngry', 1);                               // 비명
 }
 /** 쓰러진 몹이 물건을 떨어뜨리고 사라진다. */
 function finishDeath(mob) {
   const { x, y, z } = mob.position;                                       // 쓰러진 곳
   spawnColorParticles(x - 0.5, y + 0.3, z - 0.5, mob.type.color, 16);     // 조각이 흩어지고
   spawnColorParticles(x - 0.5, y + 0.3, z - 0.5, 0xdddddd, 8);            // 흰 연기
-  mob.type.drops.forEach(([key, min, max, chance]) => {                   // 떨어뜨릴 물건마다
+  (mob.growLeft > 0 ? [] : mob.type.drops).forEach(([key, min, max, chance]) => {                   // [NEW] 떨어뜨릴 물건마다
     if (Math.random() > chance) return;                                   // 확률에 안 걸리면 없음
     const count = min + Math.floor(Math.random() * (max - min + 1));      // 개수 (min~max)
     const id = getIdByKey(key);                                           // 이름 → 번호
@@ -597,8 +603,8 @@ function shootAtPlayer(mob) {
 /** 지금 플레이어를 공격하는 몹인지. 거미는 밤이거나, 맞았거나, 어두운 동굴에 있을 때만 */
 function isMobAggressive(mob) {
   if (!mob.type.hostile) return false;                          // 동물은 아님
-  if (state.isCreative) return false;                           // [NEW] 크리에이티브에서는 아무도 덤비지 않음
-  if (mob.type.neutral) return mob.isAngry;                     // [NEW] 얌전한 종류는 화났을 때만
+  if (state.isCreative) return false;                           // 크리에이티브에서는 아무도 덤비지 않음
+  if (mob.type.neutral) return mob.isAngry;                     // 얌전한 종류는 화났을 때만
   return !mob.type.neutralByDay || isNight() || mob.isAngry || isDarkCave(mob.position.x, mob.position.y + 0.3, mob.position.z); //
 }
 
@@ -630,9 +636,9 @@ function decideMove(mob, toPlayer, distance, dt) {
   const night = isNight();                                                // 밤인지
   const isAggressive = isMobAggressive(mob) && Math.abs(state.position.y - mob.position.y) < CONFIG.MOB_FOLLOW_HEIGHT; // 위아래로 너무 멀면 안 쫓아감
   const flatDir = toPlayer.clone().normalize();                           // 플레이어 쪽 방향 (수평)
-  if (mob.barterTime > 0) return { dir: new THREE.Vector3(), speed: 0, face: flatDir }; // [NEW] 금을 살펴보는 도깨비는 가만히
+  if (mob.barterTime > 0) return { dir: new THREE.Vector3(), speed: 0, face: flatDir }; // 금을 살펴보는 도깨비는 가만히
   if (isAggressive && distance < CONFIG.MOB_FOLLOW_DISTANCE && !state.isGameOver) { // 가까우면 쫓아옵니다.
-    if (type.attack === 'ranged' || type.attack === 'fireball') {         // [NEW] 해골 궁수·불씨 정령
+    if (type.attack === 'ranged' || type.attack === 'fireball') {         // 해골 궁수·불씨 정령
       mob.strafeTimer -= dt;                                              // 옆걸음 방향 바꾸기
       if (mob.strafeTimer <= 0) { mob.strafeSign *= -1; mob.strafeTimer = 2 + Math.random() * 2; } // 무작위로 정합니다.
       if (distance > 12) return { dir: flatDir, speed: type.speed, face: flatDir }; // 멀면 다가오고
@@ -646,6 +652,14 @@ function decideMove(mob, toPlayer, distance, dt) {
   if (!type.hostile && clock.elapsedTime < mob.fleeUntil) {               // 맞은 동물은 도망
     const away = flatDir.clone().negate();                                // 반대쪽으로
     return { dir: away, speed: type.fleeSpeed, face: away };              // 결과를 돌려줍니다.
+  }
+  if (mob.kind === 'villager') {                                  // [NEW] 주민
+    if (isTrading(mob) || distance < 2.2) return { dir: new THREE.Vector3(), speed: 0, face: flatDir }; // [NEW] 가까이 오면 서서 바라봄
+    const wayHome = getWayHome(mob);                              // [NEW] 집에서 멀면
+    if (wayHome) return { dir: wayHome, speed: type.speed, face: wayHome }; // [NEW] 돌아감
+  } else if (!type.hostile) {                                     // [NEW] 동물
+    const goal = getAnimalGoal(mob, getSelectedItemId(), distance); // [NEW] 짝이나 먹이 쪽
+    if (goal) return { dir: goal, speed: type.speed * 1.4, face: goal.lengthSq() > 0 ? goal : flatDir }; // [NEW] 따라감
   }
   mob.wanderTimer -= dt;                                                  // 어슬렁거리기
   if (mob.wanderTimer <= 0) {                                             // 때가 되면 새로 정함
@@ -703,16 +717,21 @@ function animateMob(mob, isMoving, distance, dt, moved) {
   mob.walkTime += isMoving ? dt : 0;                                      // 걷는 동안만 시간이 흐름
   const swing = Math.sin(mob.walkPhase) * 0.6 * mob.walkAmount;          // 흔드는 각도 걸음 세기를 곱해 부드럽게
   animateHead(mob, distance, dt);                                         // 머리 (플레이어 바라보기·풀 뜯기)
-  if (mob.rings) {                                              // [NEW] 불씨 정령: 고리가 서로 반대로 돎
-    mob.rings.forEach(({ ring, spin }) => { ring.rotation.y += spin * dt * 2.4; }); // [NEW] 고리
-    mob.head.position.y = 1.15 + Math.sin(mob.idleTime * 2.2) * 0.07; // [NEW] 둥실
-    return;                                                     // [NEW] 끝
+  if (mob.rings) {                                              // 불씨 정령: 고리가 서로 반대로 돎
+    mob.rings.forEach(({ ring, spin }) => { ring.rotation.y += spin * dt * 2.4; }); // 고리
+    mob.head.position.y = 1.15 + Math.sin(mob.idleTime * 2.2) * 0.07; // 둥실
+    return;                                                     // 끝
   }
-  if (mob.type.hops) {                                          // [NEW] 용암 방울: 뛸 때 길어지고 닿으면 납작
-    const stretch = mob.isOnGround ? (mob.hopTimer < 0.25 ? 0.72 : 1) : 1 + Math.min(0.25, Math.abs(mob.velocityY) * 0.04); // [NEW] 세로 길이
-    mob.squash = smoothTo(mob.squash ?? 1, stretch, 14, dt);    // [NEW] 말랑하게
-    mob.body.scale.set(1 / Math.sqrt(mob.squash), mob.squash, 1 / Math.sqrt(mob.squash)); // [NEW] 부피는 그대로
-    return;                                                     // [NEW] 끝
+  if (mob.kind === 'mantaling') {                                 // [NEW] 꼬마 가오리: 날갯짓
+    mob.arms.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * (Math.sin(mob.idleTime * 9) * 0.45 + 0.1); }); // [NEW] 양쪽이 같이
+    mob.head.position.y = 0.5 + Math.sin(mob.idleTime * 2.6) * 0.06; // [NEW] 둥실
+    return;                                                       // [NEW] 다리는 없음
+  }
+  if (mob.type.hops) {                                          // 용암 방울: 뛸 때 길어지고 닿으면 납작
+    const stretch = mob.isOnGround ? (mob.hopTimer < 0.25 ? 0.72 : 1) : 1 + Math.min(0.25, Math.abs(mob.velocityY) * 0.04); // 세로 길이
+    mob.squash = smoothTo(mob.squash ?? 1, stretch, 14, dt);    // 말랑하게
+    mob.body.scale.set(1 / Math.sqrt(mob.squash), mob.squash, 1 / Math.sqrt(mob.squash)); // 부피는 그대로
+    return;                                                     // 끝
   }
   if (mob.kind === 'spider') {                                            // 거미: 다리가 번갈아 앞뒤로
     mob.legs.forEach((leg, i) => { leg.rotation.y = leg.userData.baseY + (i % 2 ? swing : -swing) * 0.4; }); // 하나씩 돌며
@@ -730,21 +749,25 @@ function animateMob(mob, isMoving, distance, dt, moved) {
     mob.arms[1].rotation.x = -Math.PI / 2.3 - swing * 0.15 - breathe;     // 오른팔도 반대로
     mob.arms[0].rotation.z = Math.sin(mob.idleTime * 1.3) * 0.05;         // 팔이 좌우로도 살짝 흐느적
     mob.arms[1].rotation.z = -Math.sin(mob.idleTime * 1.3 + 1) * 0.05;    // 오른팔은 조금 늦게
-  } else if (mob.kind === 'goblin') {                           // [NEW] 도깨비: 화나면 방망이를 치켜들고, 금을 받으면 들여다봄
-    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 7, dt); // [NEW] 드는 정도
-    mob.peek = smoothTo(mob.peek ?? 0, mob.barterTime > 0 ? 1 : 0, 8, dt); // [NEW] 들여다보는 정도
-    mob.arms[1].rotation.x = swing * 0.7 * (1 - mob.raise) - mob.raise * (1.9 + Math.sin(mob.idleTime * 9) * 0.35); // [NEW] 방망이 팔
-    mob.arms[0].rotation.x = -swing * 0.7 * (1 - mob.peek) - mob.peek * 1.7 + breathe; // [NEW] 금을 든 팔
-  } else if (mob.kind === 'wanderer') {                         // [NEW] 방랑자: 화나면 두 팔을 뻗음
-    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 6, dt); // [NEW] 뻗는 정도
-    mob.arms[0].rotation.x = -mob.raise * 1.3 - swing * 0.4 + breathe; // [NEW] 왼팔
-    mob.arms[1].rotation.x = -mob.raise * 1.3 + swing * 0.4 - breathe; // [NEW] 오른팔
-    mob.head.position.x = mob.raise * Math.sin(mob.idleTime * 40) * 0.015; // [NEW] 부들부들
+  } else if (mob.kind === 'goblin') {                           // 도깨비: 화나면 방망이를 치켜들고, 금을 받으면 들여다봄
+    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 7, dt); // 드는 정도
+    mob.peek = smoothTo(mob.peek ?? 0, mob.barterTime > 0 ? 1 : 0, 8, dt); // 들여다보는 정도
+    mob.arms[1].rotation.x = swing * 0.7 * (1 - mob.raise) - mob.raise * (1.9 + Math.sin(mob.idleTime * 9) * 0.35); // 방망이 팔
+    mob.arms[0].rotation.x = -swing * 0.7 * (1 - mob.peek) - mob.peek * 1.7 + breathe; // 금을 든 팔
+  } else if (mob.kind === 'wanderer') {                         // 방랑자: 화나면 두 팔을 뻗음
+    mob.raise = smoothTo(mob.raise ?? 0, mob.isAngry ? 1 : 0, 6, dt); // 뻗는 정도
+    mob.arms[0].rotation.x = -mob.raise * 1.3 - swing * 0.4 + breathe; // 왼팔
+    mob.arms[1].rotation.x = -mob.raise * 1.3 + swing * 0.4 - breathe; // 오른팔
+    mob.head.position.x = mob.raise * Math.sin(mob.idleTime * 40) * 0.015; // 부들부들
   } else if (mob.kind === 'skeleton') {                                   // 해골: 가까우면 활을 겨눔
     const aiming = distance < 16 && mob.type.hostile;                     // 가까우면 활을 겨눕니다.
     mob.aimAmount = smoothTo(mob.aimAmount ?? 0, aiming ? 1 : 0, 6, dt);  // 활을 천천히 들어 올리고 내림
     mob.arms[0].rotation.x = -Math.PI / 2 * mob.aimAmount + (-swing * 0.5 + breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 활 든 팔 부드럽게 들고, 머리 각도를 따라 위아래 조준
     mob.arms[1].rotation.x = -Math.PI / 2.2 * mob.aimAmount + (swing * 0.5 - breathe) * (1 - mob.aimAmount) + mob.headPitch * mob.aimAmount; // 시위 당기는 팔 같이
+  } else if (mob.kind === 'villager') {                           // [NEW] 주민: 거래할 때 두 손을 모음
+    mob.offer = smoothTo(mob.offer ?? 0, isTrading(mob) ? 1 : 0, 6, dt); // [NEW] 손을 내민 정도
+    mob.arms[0].rotation.x = (-swing * 0.7 + breathe) * (1 - mob.offer) - mob.offer * 1.1; // [NEW] 왼팔
+    mob.arms[1].rotation.x = (swing * 0.7 - breathe) * (1 - mob.offer) - mob.offer * 1.1; // [NEW] 오른팔
   } else if (mob.kind === 'chicken') {                                    // 닭: 떨어지거나 도망칠 때 날개를 파닥
     const flapping = !mob.isOnGround || clock.elapsedTime < mob.fleeUntil; // 공중이거나 도망치는 중인지
     mob.flapAmount = smoothTo(mob.flapAmount ?? 0, flapping ? 1 : 0, 10, dt); // 날개를 펴는 정도 (부드럽게)
@@ -756,7 +779,8 @@ function animateMob(mob, isMoving, distance, dt, moved) {
 
 /** 몹 하나를 한 프레임 움직인다. */
 function updateMob(mob, dt) {
-  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob.position, mob.height, mob.light, dt); return; } // [NEW] 보스는 boss.js가 움직임
+  if (mob.type.attack === 'orb') { updateOrb(mob, dt); return; }  // [NEW] 보호 구슬은 boss.js가 움직임
+  if (mob.type.attack === 'boss') { updateBoss(mob, dt); updateBodyLight(mob.position, mob.height, mob.light, dt); return; } // 보스는 boss.js가 움직임
   const type = mob.type;                                                  // 종류
   if (mob.dyingTime >= 0) {                                               // 쓰러지는 중이면
     mob.dyingTime += dt;                                                  // 쓰러진 뒤 지난 시간
@@ -768,16 +792,20 @@ function updateMob(mob, dt) {
   }
   const toPlayer = new THREE.Vector3(state.position.x - mob.position.x, 0, state.position.z - mob.position.z); // 플레이어 쪽 수평
   const distance = toPlayer.length();                                     // 수평 거리
-  if (distance > CONFIG.MOB_DESPAWN_DISTANCE || mob.position.y < CONFIG.FALL_LIMIT_Y) { removeMob(mob); return; } // 너무 멀거나 떨어지면 사라짐
+  const isFar = distance > CONFIG.MOB_DESPAWN_DISTANCE;           // [NEW] 너무 멀리 있는지
+  mob.group.visible = !isFar;                                     // [NEW] 멀면 안 그림
+  if (isFar && mob.isKept) return;                                // [NEW] 기르는 동물은 멀어도 사라지지 않고 제자리에 멈춰 있음
+  if (isFar || mob.position.y < CONFIG.FALL_LIMIT_Y) { removeMob(mob); return; } // [NEW] 멀거나 떨어지면 없앰
   if (isBodyBlocked(mob.position, mob.width, mob.height)) mob.position.y = Math.floor(mob.position.y) + 1; // 몸 안에 블록이 생기면 위로 빼 줌
-  if (mob.calmIn > 0 && !state.isGameOver) { mob.calmIn -= dt; if (mob.calmIn <= 0) mob.isAngry = false; } // [NEW] 시간이 지나면 화가 풀림
-  updateBarter(mob, dt);                                        // [NEW] 도깨비 거래
-  if (type.teleports) updateTeleport(mob, distance, dt);        // [NEW] 방랑자의 순간 이동
-  if (type.flies) hoverAbove(mob, dt);                          // [NEW] 떠 있는 높이
-  if (type.hops) updateHop(mob, dt);                            // [NEW] 통통 뛰기
+  if (mob.calmIn > 0 && !state.isGameOver) { mob.calmIn -= dt; if (mob.calmIn <= 0) mob.isAngry = false; } // 시간이 지나면 화가 풀림
+  updateBarter(mob, dt);                                        // 도깨비 거래
+  if (!type.hostile && mob.kind !== 'villager') updateAnimal(mob, dt); // [NEW] 짝 찾기와 자라기
+  if (type.teleports) updateTeleport(mob, distance, dt);        // 방랑자의 순간 이동
+  if (type.flies) hoverAbove(mob, dt);                          // 떠 있는 높이
+  if (type.hops) updateHop(mob, dt);                            // 통통 뛰기
   const plan = decideMove(mob, toPlayer, distance, dt);                   // 어디로 갈지
   const knocked = mob.knockback.lengthSq() >= 1;                          // 밀려나는 중인지
-  const speed = plan.speed * (mob.isInWater ? 0.6 : 1) * (type.hops && mob.isOnGround ? 0 : 1); // [NEW] 물속은 느리게, 튀는 종류는 공중에서만 나아감
+  const speed = plan.speed * (mob.isInWater ? 0.6 : 1) * (type.hops && mob.isOnGround ? 0 : 1); // 물속은 느리게, 튀는 종류는 공중에서만 나아감
   if (type.attack === 'explode' && updateFuse(mob, distance, dt)) return;       // 폭탄 버섯이 터졌으면 끝
   const move = knocked || mob.fuse > 0 ? new THREE.Vector3() : plan.dir.clone().multiplyScalar(speed * dt); // 밀려나거나 부푸는 동안에는 걷지 않음
   move.addScaledVector(mob.knockback, dt);                                // 밀림도 더함
@@ -786,8 +814,8 @@ function updateMob(mob, dt) {
   moveBodyWithPhysics(mob, move, dt);                                     // 중력·충돌
   const moved = Math.hypot(mob.position.x - before.x, mob.position.z - before.z); // 실제 움직인 거리
   const isBlocked = move.lengthSq() > 0 && moved < move.length() * 0.5;   // 벽에 막혔는지
-  if (type.flies) { if (isBlocked) mob.velocityY = 2.2; }                 // [NEW] 떠다니는 종류는 막히면 위로
-  else if (isBlocked && type.climbs) mob.velocityY = 3;                   // [NEW] 거미는 벽을 타고 오름
+  if (type.flies) { if (isBlocked) mob.velocityY = 2.2; }                 // 떠다니는 종류는 막히면 위로
+  else if (isBlocked && type.climbs) mob.velocityY = 3;                   // 거미는 벽을 타고 오름
   else if (isBlocked && mob.isOnGround) mob.velocityY = CONFIG.JUMP_POWER; // 아니면 뛰어 넘음 (1칸 턱)
   if (mob.isInWater) mob.velocityY = Math.max(mob.velocityY, isBlocked ? CONFIG.JUMP_POWER * 0.9 : 1.5); // 물에서는 떠서 헤엄
   if (type.slowFall) mob.velocityY = Math.max(mob.velocityY, -2.5);       // 닭은 날개로 천천히 내려옴
@@ -817,15 +845,15 @@ function updateMob(mob, dt) {
       mob.shootTimer = CONFIG.SKELETON_SHOOT_SECONDS * (0.8 + Math.random() * 0.4); // 다음 간격
     }
   }
-  if (type.attack === 'fireball' && isAggressive && distance < 20 && !state.isGameOver) { // [NEW] 불씨 정령
-    mob.shootTimer -= dt;                                       // [NEW] 쏘기 간격
-    if (mob.shootTimer <= 0 && canSeePlayer(mob)) {             // [NEW] 보이면
-      mob.burst = ((mob.burst ?? 0) + 1) % 3;                   // [NEW] 세 발씩
-      mob.shootTimer = mob.burst === 0 ? 3.4 : 0.38;            // [NEW] 세 발 뒤에 쉼
-      const from = new THREE.Vector3(mob.position.x, mob.position.y + 1.15, mob.position.z); // [NEW] 불씨 가운데
-      const aim = new THREE.Vector3(state.position.x + (Math.random() - 0.5), state.position.y + 1, state.position.z + (Math.random() - 0.5)).sub(from).normalize(); // [NEW] 살짝 빗나가게
-      shootBall(from.addScaledVector(aim, 0.6), aim, { color: 0xff8a1e, size: 0.32, speed: 13, damage: type.damage, burns: true, reason: '불씨 정령의 불덩이에 맞았어요' }); // [NEW] 불덩이
-      playEffect('ballShoot', soundVolumeFor(mob));             // [NEW] 화륵
+  if (type.attack === 'fireball' && isAggressive && distance < 20 && !state.isGameOver) { // 불씨 정령
+    mob.shootTimer -= dt;                                       // 쏘기 간격
+    if (mob.shootTimer <= 0 && canSeePlayer(mob)) {             // 보이면
+      mob.burst = ((mob.burst ?? 0) + 1) % 3;                   // 세 발씩
+      mob.shootTimer = mob.burst === 0 ? 3.4 : 0.38;            // 세 발 뒤에 쉼
+      const from = new THREE.Vector3(mob.position.x, mob.position.y + mob.height * 0.72, mob.position.z); // [NEW] 불씨 가운데
+      const aim = new THREE.Vector3(state.position.x + (Math.random() - 0.5), state.position.y + 1, state.position.z + (Math.random() - 0.5)).sub(from).normalize(); // 살짝 빗나가게
+      shootBall(from.addScaledVector(aim, 0.6), aim, { color: 0xff8a1e, size: 0.32, speed: 13, damage: type.damage, burns: !type.ball, reason: '불씨 정령의 불덩이에 맞았어요', ...type.ball }); // [NEW] 불덩이
+      playEffect('ballShoot', soundVolumeFor(mob));             // 화륵
     }
   }
   updateBurning(mob, dt);                                                 // 햇빛에 타는지
@@ -843,53 +871,64 @@ function updateMob(mob, dt) {
   animateMob(mob, moved > dt * 0.2, distance, dt, moved);                 // 다리·팔 움직임 걸은 거리도 넘김
 }
 
-/** [NEW] 떠다니는 몹의 높이: 쫓을 때는 플레이어보다 조금 위, 아니면 바닥에서 2칸쯤 */
+/** [NEW] 보호 구슬: 깨지면 빛 조각으로 흩어진다 (자리는 boss.js의 moveOrbs가 정함) */
+function updateOrb(mob, dt) {
+  if (mob.dyingTime >= 0) {                                       // [NEW] 깨짐
+    spawnColorParticles(mob.position.x - 0.5, mob.position.y, mob.position.z - 0.5, 0x5af0d0, 18); // [NEW] 물빛 조각
+    removeMob(mob);                                               // [NEW] 사라짐
+    return;                                                       // [NEW] 끝
+  }
+  mob.hurtTime = Math.max(0, mob.hurtTime - dt);                  // [NEW] 맞은 티
+  mob.group.scale.setScalar(1 + mob.hurtTime * 0.8);              // [NEW] 맞으면 잠깐 커짐
+}
+
+/** 떠다니는 몹의 높이: 쫓을 때는 플레이어보다 조금 위, 아니면 바닥에서 2칸쯤 */
 function hoverAbove(mob, dt) {
-  mob.isFlying = true;                                          // [NEW] 중력을 받지 않음
-  const x = Math.floor(mob.position.x); const z = Math.floor(mob.position.z); // [NEW] 칸
-  let floor = Math.floor(mob.position.y);                       // [NEW] 바닥 찾기
-  while (floor > mob.position.y - 8 && getBlock(x, floor - 1, z) === BLOCK_ID.air && floor > 1) floor -= 1; // [NEW] 아래로 내려가며 (용암 위도 바닥으로 봄)
-  const isChasing = isMobAggressive(mob) && mob.position.distanceTo(state.position) < CONFIG.MOB_FOLLOW_DISTANCE; // [NEW] 쫓는 중인지
-  const target = Math.max(floor + 1.2, isChasing ? state.position.y + 2 : floor + 2) + Math.sin(mob.idleTime * 1.3) * 0.4; // [NEW] 가려는 높이
-  const wanted = Math.max(-2.2, Math.min(2.2, (target - mob.position.y) * 1.6)); // [NEW] 바라는 속도
-  mob.velocityY = smoothTo(mob.velocityY, wanted, 4, dt);       // [NEW] 부드럽게
+  mob.isFlying = true;                                          // 중력을 받지 않음
+  const x = Math.floor(mob.position.x); const z = Math.floor(mob.position.z); // 칸
+  let floor = Math.floor(mob.position.y);                       // 바닥 찾기
+  while (floor > mob.position.y - 8 && getBlock(x, floor - 1, z) === BLOCK_ID.air && floor > 1) floor -= 1; // 아래로 내려가며 (용암 위도 바닥으로 봄)
+  const isChasing = isMobAggressive(mob) && mob.position.distanceTo(state.position) < CONFIG.MOB_FOLLOW_DISTANCE; // 쫓는 중인지
+  const target = Math.max(floor + 1.2, isChasing ? state.position.y + 2 : floor + 2) + Math.sin(mob.idleTime * 1.3) * 0.4; // 가려는 높이
+  const wanted = Math.max(-2.2, Math.min(2.2, (target - mob.position.y) * 1.6)); // 바라는 속도
+  mob.velocityY = smoothTo(mob.velocityY, wanted, 4, dt);       // 부드럽게
 }
 
-/** [NEW] 튀는 몹: 바닥에서 잠깐 움츠렸다 뛴다 */
+/** 튀는 몹: 바닥에서 잠깐 움츠렸다 뛴다 */
 function updateHop(mob, dt) {
-  if (!mob.isOnGround) return;                                  // [NEW] 공중이면 끝
-  if (mob.wasInAir) { mob.wasInAir = false; playEffect('blobSquish', soundVolumeFor(mob) * 0.5); } // [NEW] 내려앉는 소리
-  mob.hopTimer = (mob.hopTimer ?? 1) - dt;                      // [NEW] 다음 뛰기까지
-  if (mob.hopTimer > 0) return;                                 // [NEW] 아직
-  mob.hopTimer = isMobAggressive(mob) ? 0.45 : 1.4 + Math.random(); // [NEW] 쫓을 때는 빨리 뜀
-  mob.velocityY = CONFIG.JUMP_POWER * 1.05;                     // [NEW] 뜀
-  mob.wasInAir = true;                                          // [NEW] 공중 표시
+  if (!mob.isOnGround) return;                                  // 공중이면 끝
+  if (mob.wasInAir) { mob.wasInAir = false; playEffect('blobSquish', soundVolumeFor(mob) * 0.5); } // 내려앉는 소리
+  mob.hopTimer = (mob.hopTimer ?? 1) - dt;                      // 다음 뛰기까지
+  if (mob.hopTimer > 0) return;                                 // 아직
+  mob.hopTimer = isMobAggressive(mob) ? 0.45 : 1.4 + Math.random(); // 쫓을 때는 빨리 뜀
+  mob.velocityY = CONFIG.JUMP_POWER * 1.05;                     // 뜀
+  mob.wasInAir = true;                                          // 공중 표시
 }
 
-/** [NEW] 그림자 방랑자: 눈을 마주치면 화내고, 맞거나 젖거나 가끔 심심하면 순간 이동한다 */
+/** 그림자 방랑자: 눈을 마주치면 화내고, 맞거나 젖거나 가끔 심심하면 순간 이동한다 */
 function updateTeleport(mob, distance, dt) {
-  checkStare(mob, distance);                                    // [NEW] 눈 마주침
-  mob.warpIn = (mob.warpIn ?? 8) - dt;                          // [NEW] 다음 이동까지
-  mob.sinceWarp = (mob.sinceWarp ?? 9) + dt;                    // [NEW] 마지막 이동 뒤 지난 시간
-  const wasHit = mob.hurtTime > 0.2 && mob.sinceWarp > 2.5;     // [NEW] 방금 맞았는지 (연달아 달아나지는 않음)
-  if (mob.isInWater && mob.hurtTime <= 0) hitMob(mob, 2, null); // [NEW] 물을 싫어함
-  if (!(mob.warpIn <= 0 || wasHit || mob.isInWater)) return;    // [NEW] 이동할 때가 아님
-  mob.warpIn = 7 + Math.random() * 8;                           // [NEW] 다음 시각
-  mob.sinceWarp = 0;                                            // [NEW] 처음부터 다시 셈
-  if (mob.isAngry && !mob.isInWater && !wasHit && distance < 10) return; // [NEW] 쫓는 중이고 가까우면 그냥 걸어감
-  if (teleportRandomly(mob, mob.isAngry ? 6 : 12)) playEffect('teleport', soundVolumeFor(mob)); // [NEW] 슉
+  checkStare(mob, distance);                                    // 눈 마주침
+  mob.warpIn = (mob.warpIn ?? 8) - dt;                          // 다음 이동까지
+  mob.sinceWarp = (mob.sinceWarp ?? 9) + dt;                    // 마지막 이동 뒤 지난 시간
+  const wasHit = mob.hurtTime > 0.2 && mob.sinceWarp > 2.5;     // 방금 맞았는지 (연달아 달아나지는 않음)
+  if (mob.isInWater && mob.hurtTime <= 0) hitMob(mob, 2, null); // 물을 싫어함
+  if (!(mob.warpIn <= 0 || wasHit || mob.isInWater)) return;    // 이동할 때가 아님
+  mob.warpIn = 7 + Math.random() * 8;                           // 다음 시각
+  mob.sinceWarp = 0;                                            // 처음부터 다시 셈
+  if (mob.isAngry && !mob.isInWater && !wasHit && distance < 10) return; // 쫓는 중이고 가까우면 그냥 걸어감
+  if (teleportRandomly(mob, mob.isAngry ? 6 : 12)) playEffect('teleport', soundVolumeFor(mob)); // 슉
 }
 /** 좀비·해골이 낮에 하늘 아래 있으면 1초마다 탄다. (비가 오면 안 탐) */
 function updateBurning(mob, dt) {
   mob.burnTimer -= dt;                                                    // 1초마다 확인
   if (mob.burnTimer > 0) return;                                          // 조건이 맞지 않으면 끝냅니다.
   mob.burnTimer = 1;                                                      // 1초마다 탐
-  const inLava = !mob.type.fireproof && isPointInLava(mob.position, 0.3);  // [NEW] 용암에 빠졌는지 (지옥 몬스터는 괜찮음)
-  mob.isBurning = inLava || (mob.type.burns && !isNight() && !isRaining() && !mob.isInWater && isUnderOpenSky(mob)); // [NEW] 탈 조건
+  const inLava = !mob.type.fireproof && isPointInLava(mob.position, 0.3);  // 용암에 빠졌는지 (지옥 몬스터는 괜찮음)
+  mob.isBurning = inLava || (mob.type.burns && !isNight() && !isRaining() && !mob.isInWater && isUnderOpenSky(mob)); // 탈 조건
   if (!mob.isBurning) return;                                             // 조건이 맞지 않으면 끝냅니다.
   spawnColorParticles(mob.position.x - 0.5, mob.position.y + mob.height * 0.6, mob.position.z - 0.5, 0xff8a1e, 4); // 불꽃 조각
   playEffect('fizz', soundVolumeFor(mob) * 0.6);                          // 치익
-  hitMob(mob, inLava ? 8 : CONFIG.SUN_BURN_DAMAGE, null);                 // [NEW] 체력이 줄어듦 (밀리지 않음)
+  hitMob(mob, inLava ? 8 : CONFIG.SUN_BURN_DAMAGE, null);                 // 체력이 줄어듦 (밀리지 않음)
 }
 
 /**

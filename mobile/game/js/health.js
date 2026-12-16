@@ -15,6 +15,9 @@ import { removeHostileMobs } from './mobs.js'; // 몬스터·동물(mobs.js)에�
 import { handleStartClick, setPlaying } from './input.js'; // 입력(input.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { applyArmor, dropEverythingOnDeath, clearInventoryAfterDeath } from './survival.js'; // 갑옷·죽음(survival.js)에서 가져옵니다.
+import { blockAttack } from './shield.js'; // [NEW] 방패로 막기
+import { clearEffects } from './effects.js'; // [NEW] 물약 효과
+import { clearHazards } from './bossMoves.js'; // [NEW] 보스의 바닥 공격
 
 /**
  * 체력바 길이·숫자·경고 표시를 지금 체력에 맞춘다.
@@ -34,7 +37,8 @@ export function updateHealthBar() {
  * @param {string} reason - 게임 오버 화면에 보일 이유
  */
 export function damagePlayer(amount, from, reason) {
-  if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // [NEW] 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
+  if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
+  if (blockAttack(amount, from)) { state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; return; } // [NEW] 방패로 막음
   hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
@@ -46,7 +50,7 @@ export function damagePlayer(amount, from, reason) {
  * @param {string} reason - 게임 오버 화면에 보여 줄 이유
  */
 export function hurtPlayer(amount, from, reason) {
-  if (state.isGameOver || state.isCreative || amount <= 0) return; // [NEW] 게임 오버·크리에이티브이거나 다칠 것이 없으면 끝
+  if (state.isGameOver || state.isCreative || amount <= 0) return; // 게임 오버·크리에이티브이거나 다칠 것이 없으면 끝
   state.health = Math.max(0, state.health - amount);                           // 체력을 줄입니다. (0 아래로는 안 내려감)
   state.lastHurtAt = clock.elapsedTime;                                        // 다친 시각 (회복은 이때부터 조금 뒤에)
   state.regenAmount = 0;                                                       // 모으던 회복량을 버립니다.
@@ -73,8 +77,8 @@ export function hurtPlayer(amount, from, reason) {
  */
 export function updateHealth(dt) {
   if (!state.isPlaying) return;                                                // 멈췄으면 끝
-  if (state.isCreative) return;                                  // [NEW] 크리에이티브는 배고프지 않고 늘 건강함
-  updateHunger(dt);                                              // [NEW] 배고픔
+  if (state.isCreative) return;                                  // 크리에이티브는 배고프지 않고 늘 건강함
+  updateHunger(dt);                                              // 배고픔
   if (state.health >= CONFIG.MAX_HEALTH) return;                               // 가득이면 끝
   if (state.hunger < CONFIG.REGEN_MIN_HUNGER) return;                          // 배가 고프면 체력이 차지 않습니다.
   if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // 다친 지 얼마 안 됐으면 기다립니다.
@@ -169,8 +173,11 @@ export function restartGame() {
   updateHealthBar();                                                           // 체력바를 맞춥니다.
   updateHungerBar();                                                           // 배고픔 막대도
   gameOverScreen.classList.add('is-hidden');                                   // 게임 오버 화면을 숨깁니다.
-  placePlayerAtSpawn();                                         // [NEW] 시작 위치로 돌아가고
-  state.burnTime = 0;                                           // [NEW] 몸에 붙은 불도 끔
+  placePlayerAtSpawn();                                         // 시작 위치로 돌아가고
+  state.burnTime = 0;                                           // 몸에 붙은 불도 끔
+  clearEffects();                                                // [NEW] 물약 효과도 사라짐
+  clearHazards();                                                // [NEW] 보스의 바닥 공격도
+  state.pushX = 0; state.pushZ = 0;                              // [NEW] 밀리던 힘도
   removeHostileMobs();                                                         // 주변 몬스터를 모두 치웁니다. (다시 시작하자마자 맞지 않게)
   handleStartClick();                                                          // 시작 화면을 누른 것처럼 게임을 이어 갑니다. (클릭이라 마우스 잠금도 됨)
 }

@@ -18,10 +18,10 @@ const DAY_CHORDS = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]];   // 낮 �
 const NIGHT_CHORDS = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]];  // 밤 화음 진행 (어둡고 잔잔하게)
 const DAY_ROOTS = [261.63, 293.66, 349.23];               // 낮 으뜸음 후보 (도·레·파)
 const NIGHT_ROOTS = [220, 196, 246.94];                   // 밤 으뜸음 후보 (라·솔·시)
-// [NEW] 다른 세계의 곡 재료 (직접 정함). 지옥은 낮고 불안하게, 공허는 느리고 비어 있게
+// 다른 세계의 곡 재료 (직접 정함). 지옥은 낮고 불안하게, 공허는 느리고 비어 있게
 const WORLD_MUSIC = {
-  hell: { scale: [0, 1, 4, 5, 7, 8, 12, 13, 16, 17], chords: [[0, 3, 7], [1, 5, 8], [0, 4, 7], [-2, 1, 5]], roots: [130.81, 146.83], tempo: 50 }, // [NEW] 지옥
-  void: { scale: [0, 2, 6, 7, 11, 12, 14, 18, 19, 23], chords: [[0, 7, 11], [2, 6, 9], [-3, 4, 7], [0, 6, 11]], roots: [174.61, 196], tempo: 46 }, // [NEW] 공허의 섬
+  hell: { scale: [0, 1, 4, 5, 7, 8, 12, 13, 16, 17], chords: [[0, 3, 7], [1, 5, 8], [0, 4, 7], [-2, 1, 5]], roots: [130.81, 146.83], tempo: 50 }, // 지옥
+  void: { scale: [0, 2, 6, 7, 11, 12, 14, 18, 19, 23], chords: [[0, 7, 11], [2, 6, 9], [-3, 4, 7], [0, 6, 11]], roots: [174.61, 196], tempo: 46 }, // 공허의 섬
 };
 
 let bus = null;            // 음악 소리가 모이는 곳 (메아리로도 보냄)
@@ -90,12 +90,12 @@ function toFrequency(root, semitone) {
  */
 function playPiece(ctx) {
   const night = isNight();                                // 밤인지
-  const other = WORLD_MUSIC[state.dimension];                   // [NEW] 다른 세계면 그 세계 재료
-  const scale = other ? other.scale : night ? NIGHT_SCALE : DAY_SCALE; // [NEW] 음계
-  const chords = other ? other.chords : night ? NIGHT_CHORDS : DAY_CHORDS; // [NEW] 화음
-  const roots = other ? other.roots : night ? NIGHT_ROOTS : DAY_ROOTS; // [NEW] 으뜸음
+  const other = WORLD_MUSIC[state.dimension];                   // 다른 세계면 그 세계 재료
+  const scale = other ? other.scale : night ? NIGHT_SCALE : DAY_SCALE; // 음계
+  const chords = other ? other.chords : night ? NIGHT_CHORDS : DAY_CHORDS; // 화음
+  const roots = other ? other.roots : night ? NIGHT_ROOTS : DAY_ROOTS; // 으뜸음
   const root = roots[Math.floor(Math.random() * roots.length)]; // 이번 곡 으뜸음
-  const beat = 60 / (other ? other.tempo : night ? 62 : 74);    // [NEW] 한 박 길이
+  const beat = 60 / (other ? other.tempo : night ? 62 : 74);    // 한 박 길이
   const start = ctx.currentTime + 0.1;                    // 시작 시각
   let step = 2 + Math.floor(Math.random() * 3);           // 멜로디 시작 음 (음계 안 번호)
   let time = start;                                       // 지금 위치(시각)
@@ -126,22 +126,22 @@ function playAmbient(audio) {
   const out = ctx.createGain();                           // 이번 소리 크기
   out.gain.value = 0.05;                                  // 아주 작게
   out.connect(audio.master);                              // 전체 소리로 (M 키로 꺼짐)
-  if (state.dimension !== 'over') {                             // [NEW] 다른 세계: 낮게 울리는 바람 소리
-    const oscillator = ctx.createOscillator();                  // [NEW] 소리 만들기
-    oscillator.type = state.dimension === 'hell' ? 'sawtooth' : 'sine'; // [NEW] 지옥은 거칠게, 공허는 맑게
-    const base = state.dimension === 'hell' ? 48 + Math.random() * 14 : 300 + Math.random() * 220; // [NEW] 높이
-    oscillator.frequency.setValueAtTime(base, now);             // [NEW] 시작 높이
-    oscillator.frequency.linearRampToValueAtTime(base * 0.8, now + 2.6); // [NEW] 천천히 내려감
-    const soften = ctx.createBiquadFilter();                    // [NEW] 부드럽게
-    soften.type = 'lowpass'; soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // [NEW] 높은 소리를 깎음
-    const gain = ctx.createGain();                              // [NEW] 크기
-    gain.gain.setValueAtTime(0, now);                           // [NEW] 조용히 시작해서
-    gain.gain.linearRampToValueAtTime(1.6, now + 1.1);          // [NEW] 커졌다가
-    gain.gain.linearRampToValueAtTime(0, now + 2.6);            // [NEW] 사라짐
-    oscillator.connect(soften).connect(gain).connect(out);      // [NEW] 이어 붙임
-    oscillator.start(now);                                      // [NEW] 시작
-    oscillator.stop(now + 2.7);                                 // [NEW] 끝
-  } else if (!isNight()) {                                      // [NEW] 낮: 새소리
+  if (state.dimension !== 'over') {                             // 다른 세계: 낮게 울리는 바람 소리
+    const oscillator = ctx.createOscillator();                  // 소리 만들기
+    oscillator.type = state.dimension === 'hell' ? 'sawtooth' : 'sine'; // 지옥은 거칠게, 공허는 맑게
+    const base = state.dimension === 'hell' ? 48 + Math.random() * 14 : 300 + Math.random() * 220; // 높이
+    oscillator.frequency.setValueAtTime(base, now);             // 시작 높이
+    oscillator.frequency.linearRampToValueAtTime(base * 0.8, now + 2.6); // 천천히 내려감
+    const soften = ctx.createBiquadFilter();                    // 부드럽게
+    soften.type = 'lowpass'; soften.frequency.value = state.dimension === 'hell' ? 180 : 900; // 높은 소리를 깎음
+    const gain = ctx.createGain();                              // 크기
+    gain.gain.setValueAtTime(0, now);                           // 조용히 시작해서
+    gain.gain.linearRampToValueAtTime(1.6, now + 1.1);          // 커졌다가
+    gain.gain.linearRampToValueAtTime(0, now + 2.6);            // 사라짐
+    oscillator.connect(soften).connect(gain).connect(out);      // 이어 붙임
+    oscillator.start(now);                                      // 시작
+    oscillator.stop(now + 2.7);                                 // 끝
+  } else if (!isNight()) {                                      // 낮: 새소리
     const count = 2 + Math.floor(Math.random() * 3);      // 2~4번
     const base = 2200 + Math.random() * 900;              // 새마다 높이가 다름
     for (let i = 0; i < count; i++) {                     // 하나씩 돌며
@@ -191,7 +191,7 @@ export function updateMusic(dt) {
   ambientTimer -= dt;                                     // 주변 소리
   if (ambientTimer <= 0) {                                // 이 경우에만
     ambientTimer = isNight() ? 3 + Math.random() * 5 : 6 + Math.random() * 10; // 밤 벌레는 자주, 낮 새는 가끔
-    const outdoors = (state.position.y > CONFIG.SEA_LEVEL - 2 || state.dimension !== 'over') && !state.isHeadInWater; // [NEW] 땅 위인지 (다른 세계는 어디서나)
+    const outdoors = (state.position.y > CONFIG.SEA_LEVEL - 2 || state.dimension !== 'over') && !state.isHeadInWater; // 땅 위인지 (다른 세계는 어디서나)
     if (outdoors && state.rainLevel < 0.3) playAmbient(audio); // 비 올 때는 조용
   }
 }

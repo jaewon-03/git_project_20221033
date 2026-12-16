@@ -79,7 +79,7 @@ export function clearWeather() {
 
 /** 비가 오고 있는지 (좀비가 햇빛에 타지 않음) */
 export function isRaining() {
-  return state.rainLevel > 0.3 && state.dimension === 'over';    // [NEW] 비가 보일 만큼 오는지 (지상에서만)
+  return state.rainLevel > 0.3 && state.dimension === 'over';    // 비가 보일 만큼 오는지 (지상에서만)
 }
 
 /** 하늘을 어둡게 하는 정도 (0 맑음 ~ 0.6 천둥번개) */
@@ -132,7 +132,7 @@ function respawnDrop(i, eye, startHigh) {
 
 /** 빗줄기·눈송이를 움직이고 그림 자료를 고친다. */
 function updateDrops(dt) {
-  if (state.dimension !== 'over') { rainLines.visible = false; snowPoints.visible = false; dropY.fill(HIDDEN_Y); return; } // [NEW] 다른 세계에는 비가 안 옴
+  if (state.dimension !== 'over') { rainLines.visible = false; snowPoints.visible = false; dropY.fill(HIDDEN_Y); return; } // 다른 세계에는 비가 안 옴
   const eye = camera.position;                             // 카메라 (빗줄기가 따라다님)
   const isVisible = state.rainLevel > 0.01;                // 비가 오는지
   rainLines.visible = isVisible;                           // 그치면 그리지 않음 (PERF)
@@ -201,7 +201,7 @@ function updateLightning(dt) {
   lightningGlow = Math.max(0, lightningGlow - dt * 3);     // 번개 빛은 금방 사라짐
   boltTime -= dt;                                          // 번개 줄기 남은 시간
   if (boltTime <= 0) removeBolt();                         // 시간이 지나면 치움
-  if (state.weather !== 'thunder' || state.rainLevel < 0.6 || state.dimension !== 'over') return; // [NEW] 천둥번개 날씨가 아니면 (다른 세계도) 끝
+  if (state.weather !== 'thunder' || state.rainLevel < 0.6 || state.dimension !== 'over') return; // 천둥번개 날씨가 아니면 (다른 세계도) 끝
   lightningTimer -= dt;                                    // 다음 번개까지
   if (lightningTimer > 0) return;                          // 조건이 맞지 않으면 끝냅니다.
   lightningTimer = randomBetween(6, 18);                   // 다음 번개는 6~18초 뒤
@@ -239,7 +239,7 @@ function updateRainSound(dt) {
     shelterTimer = 0.5;                                    // 타이머를 다시 맞춥니다.
     isSheltered = getRainFloor(state.position.x, state.position.z) > state.position.y + CONFIG.PLAYER_HEIGHT; // 머리 위가 막혔는지
   }
-  const target = state.isPlaying && state.dimension === 'over' ? state.rainLevel * (isSheltered ? 0.07 : 0.2) : 0; // [NEW] 지붕 아래면 작게, 다른 세계면 안 들림
+  const target = state.isPlaying && state.dimension === 'over' ? state.rainLevel * (isSheltered ? 0.07 : 0.2) : 0; // 지붕 아래면 작게, 다른 세계면 안 들림
   rainSound.gain.gain.setTargetAtTime(target, rainSound.gain.context.currentTime, 0.3); // 부드럽게 바꿈
   rainSound.filter.frequency.setTargetAtTime(isSheltered ? 600 : 1600, rainSound.filter.context.currentTime, 0.3); // 지붕 아래면 먹먹하게
 }

@@ -50,22 +50,34 @@ export const bagGrid = document.getElementById('bag-grid');           // 가방 
 export const bagHotbar = document.getElementById('bag-hotbar');       // 가방 화면의 아래 9칸 목록입니다.
 export const recipeList = document.getElementById('recipe-list');     // 제작법 버튼 목록입니다.
 export const stationInfo = document.getElementById('station-info');   // 작업대·화로 안내 글입니다.
-export const modeButton = document.getElementById('mode-button'); // [NEW] 크리에이티브 ↔ 서바이벌 단추
-export const creativeSection = document.getElementById('creative-section'); // [NEW] 크리에이티브 물건 목록 구역
-export const paletteTabs = document.getElementById('palette-tabs'); // [NEW] 목록 탭
-export const paletteGrid = document.getElementById('palette-grid'); // [NEW] 목록 칸들
-export const paletteHelp = document.getElementById('palette-help'); // [NEW] 물건 목록 사용법
-export const warpPanel = document.getElementById('warp-panel'); // [NEW] 이동·보스 단추들
-export const portalOverlay = document.getElementById('portal-overlay'); // [NEW] 문 안에서 물드는 화면
-export const burnOverlay = document.getElementById('burn-overlay'); // [NEW] 몸에 불이 붙은 표시
-export const lavaTint = document.getElementById('lava-tint');   // [NEW] 용암 속 화면
-export const bossBar = document.getElementById('boss-bar');     // [NEW] 보스 체력 막대
-export const bossName = document.getElementById('boss-name');   // [NEW] 보스 이름 글자
-export const bossFill = document.getElementById('boss-fill');   // [NEW] 보스 막대 속
-export const compassChip = document.getElementById('compass-chip'); // [NEW] 나침반 표시
-export const compassNeedle = document.getElementById('compass-needle'); // [NEW] 나침반 바늘
-export const compassText = document.getElementById('compass-text'); // [NEW] 시작 자리까지 거리
+export const modeButton = document.getElementById('mode-button'); // 크리에이티브 ↔ 서바이벌 단추
+export const creativeSection = document.getElementById('creative-section'); // 크리에이티브 물건 목록 구역
+export const paletteTabs = document.getElementById('palette-tabs'); // 목록 탭
+export const paletteGrid = document.getElementById('palette-grid'); // 목록 칸들
+export const paletteHelp = document.getElementById('palette-help'); // 물건 목록 사용법
+export const warpPanel = document.getElementById('warp-panel'); // 이동·보스 단추들
+export const portalOverlay = document.getElementById('portal-overlay'); // 문 안에서 물드는 화면
+export const burnOverlay = document.getElementById('burn-overlay'); // 몸에 불이 붙은 표시
+export const lavaTint = document.getElementById('lava-tint');   // 용암 속 화면
+export const bossBar = document.getElementById('boss-bar');     // 보스 체력 막대
+export const bossName = document.getElementById('boss-name');   // 보스 이름 글자
+export const bossFill = document.getElementById('boss-fill');   // 보스 막대 속
+export const compassChip = document.getElementById('compass-chip'); // 나침반 표시
+export const compassNeedle = document.getElementById('compass-needle'); // 나침반 바늘
+export const compassText = document.getElementById('compass-text'); // 시작 자리까지 거리
 export const cursorItem = document.getElementById('cursor-item');     // 집은 물건이 마우스를 따라다니는 자리입니다.
+export const effectChip = document.getElementById('effect-chip'); // [NEW] 물약 효과와 남은 시간
+export const meteorChip = document.getElementById('meteor-chip'); // [NEW] 유성이 떨어진 쪽
+export const tradeSection = document.getElementById('trade-section'); // [NEW] 주민과 거래하는 부분
+export const tradeTitle = document.getElementById('trade-title'); // [NEW] 누구의 가게인지
+export const tradeInfo = document.getElementById('trade-info'); // [NEW] 가진 에메랄드
+export const tradeList = document.getElementById('trade-list'); // [NEW] 거래 단추들
+export const journalScreen = document.getElementById('journal-screen'); // [NEW] 모험 일지 화면
+export const journalList = document.getElementById('journal-list'); // [NEW] 목표 목록
+export const journalCount = document.getElementById('journal-count'); // [NEW] 몇 개 이뤘는지
+export const journalFill = document.getElementById('journal-fill'); // [NEW] 이룬 만큼 차는 막대
+export const journalClose = document.getElementById('journal-close'); // [NEW] 닫기 단추
+export const journalToast = document.getElementById('journal-toast'); // [NEW] 목표를 이뤘을 때 알림
 let messageTimer = null;                                       // 안내 글을 숨기는 타이머 번호입니다. (새 글이 오면 취소)
 
 /**
@@ -73,9 +85,9 @@ let messageTimer = null;                                       // 안내 글을 
  * @param {string} text - 보여 줄 글 (\n이면 줄을 바꿈)
  * @param {number} [seconds] - 보여 줄 시간(초)
  */
-export function showMessage(text, seconds = CONFIG.MESSAGE_SECONDS) { // [NEW] 긴 안내는 오래 보여 줌
+export function showMessage(text, seconds = CONFIG.MESSAGE_SECONDS) { // 긴 안내는 오래 보여 줌
   gameMessage.textContent = text;                              // 글을 바꾸고
   gameMessage.classList.add('is-showing');                     // 보이게 합니다.
   clearTimeout(messageTimer);                                  // 앞 글의 숨기기 예약은 취소합니다.
-  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), seconds * 1000); // [NEW] 정한 시간 뒤에 숨깁니다.
+  messageTimer = setTimeout(() => gameMessage.classList.remove('is-showing'), seconds * 1000); // 정한 시간 뒤에 숨깁니다.
 }

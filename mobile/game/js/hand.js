@@ -9,8 +9,9 @@ import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 �
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { renderer, skyLight } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
+import { isBoomerangOut } from './weapons.js'; // [NEW] 던진 부메랑은 손에서 안 보이게
 import { getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. 무기도 들 수 있게
-import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial, updateEnchantGlow } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
+import { ITEM_TYPES, ITEM_ID, isItem, buildItemGeometry, toolMaterial, enchantedMaterial, updateEnchantGlow } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다. (3인칭 캐릭터와 같은 팔 색)
 import { useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
 
@@ -39,11 +40,18 @@ blockMesh.rotation.set(0.1, Math.PI / 4 + 0.2, 0);                         // �
 const toolMesh = new THREE.Mesh(new THREE.BufferGeometry(), toolMaterial); // 손에 든 무기·도구 (픽셀 입체)
 toolMesh.scale.setScalar(0.62);                                            // 크기
 holder.add(blockMesh, toolMesh);                                           // 묶음에 넣습니다.
+const guardMesh = new THREE.Mesh(buildItemGeometry(ITEM_ID.shield), toolMaterial); // [NEW] 막을 때 앞에 드는 방패
+guardMesh.scale.setScalar(0.78);                               // [NEW] 크게
+guardMesh.visible = false;                                     // [NEW] 막을 때만
+handScene.add(guardMesh);                                      // [NEW] 손과 따로 움직임
+let guard = 0;                                                 // [NEW] 방패를 든 정도 (0~1)
 // 물건 종류마다 쥐는 자세 (위치·회전). 그림의 손잡이(왼쪽 아래)가 주먹에 오게 맞췄습니다.
 const TOOL_POSES = {
   sword: { position: [0.05, 0.2, -0.12], rotation: [0.15, -1.35, 0.15] },  // 칼날이 앞쪽 위로
   pickaxe: { position: [0.05, 0.2, -0.12], rotation: [0.15, -1.35, 0.15] }, // 곡괭이도 같은 자세
   bow: { position: [-0.08, 0.16, -0.12], rotation: [0, -1.25, 0.55] },     // 활은 세워서 옆으로
+  shield: { position: [-0.02, 0.12, -0.1], rotation: [0.1, -0.5, 0.1] }, // [NEW] 방패: 앞면이 보이게
+  potion: { position: [0.02, 0.18, -0.1], rotation: [0, -0.4, 0.1] }, // [NEW] 물약
 };
 const REST_POSITION = new THREE.Vector3(0.6, -0.48, -0.9);                 // 손이 쉬는 자리 (오른쪽 아래 앞)
 const geometryCache = new Map();                                           // 블록 번호 → 모양 (한 번 만든 것은 다시 씀)
@@ -129,6 +137,11 @@ export function updateHand(dt) {
   holder.position.y += bobY - swing * 0.14 + swingFast * 0.04 - (1 - equipEase) * 0.55 + draw * 0.12 + eat * 0.2 + chew + smooth.swayY - state.landingDip * 0.5; // 휘두를 때 아래로, 바꿔 들 때 화면 밖에서 올라옴 활은 눈높이로 먹을 때 입 쪽으로 관성·착지 반동
   holder.position.z += -swingFast * 0.16 + draw * 0.12;                    // 휘두를 때 앞으로 활을 당기면 몸 쪽으로 빠르게 나갔다 천천히
   holder.rotation.set(-swing * 0.9 - smooth.swayY * 2, swingFast * 0.45 + draw * 0.35 + smooth.swayX * 2, swingFast * 0.3); // 휘두를 때 앞으로 숙임 활을 당기면 안쪽으로 돌림 관성만큼 살짝 기울어짐
+  guard = smoothTo(guard, state.isBlocking ? 1 : 0, 16, dt);    // [NEW] 방패를 올리고 내림
+  guardMesh.visible = guard > 0.03;                             // [NEW] 막을 때만 보임
+  guardMesh.position.set(-0.3 + bobX, -1 + guard * 0.6 + bobY, -0.85); // [NEW] 아래에서 왼쪽 앞으로 올라옴
+  guardMesh.rotation.set(0.05, 0.35, 0.02);                     // [NEW] 살짝 비스듬히
+  toolMesh.visible = itemId !== null && isItem(itemId) && !(itemId === ITEM_ID.waveBoomerang && isBoomerangOut()) && !(itemId === ITEM_ID.shield && guard > 0.03); // [NEW] 던졌거나 앞에 들었으면 손에서 숨김
   handLight.intensity = 0.25 + skyLight.intensity;                         // 밤에는 손도 어둡게
   if (handCamera.aspect !== window.innerWidth / window.innerHeight) {      // 창 비율이 바뀌었으면
     handCamera.aspect = window.innerWidth / window.innerHeight;           // 맞추고

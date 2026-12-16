@@ -7,9 +7,10 @@
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
-import { BLOCK_ID, BLOCK_TYPES, isSolid } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
-import { getTerrainHeight, getBlockInColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // [NEW] 지형 생성(terrain.js)에서 가져옵니다.
-import { getDimensionBlock, fillDimensionColumn, getAltar, forEachAltarBlock } from './dimensions.js'; // [NEW] 다른 세계 지형(dimensions.js)에서 가져옵니다.
+import { BLOCK_ID, BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
+import { getTerrainHeight, getBlockInColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
+import { getDimensionBlock, fillDimensionColumn, getAltar, forEachAltarBlock } from './dimensions.js'; // 다른 세계 지형(dimensions.js)에서 가져옵니다.
+import { stampStructures, isInVillage } from './structures.js'; // [NEW] 마을·지하 유적
 import { buildChunkMesh } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
 import { lightInfoChanged } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
@@ -17,9 +18,9 @@ import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져�
 // 블록 수천 개를 하나씩 물체로 만들면 매우 느리므로, 16×16 기둥 묶음(청크)마다 숫자 배열에 담습니다.
 export const chunks = new Map(); // 청크 키("cx,cz") → 청크 정보 { cx, cz, blocks, mesh, waterMesh }
 // 사람이 바꾼 블록만 따로 기억합니다. 청크를 정리했다가 다시 만들어도 설치·파괴한 블록이 남게 하려고요.
-// [NEW] 세계마다 사람이 바꾼 블록을 따로 기억합니다. 키는 "x,y,z", 값은 블록 번호
+// 세계마다 사람이 바꾼 블록을 따로 기억합니다. 키는 "x,y,z", 값은 블록 번호
 export const worldChanges = { over: new Map(), hell: new Map(), void: new Map() };
-export let changedBlocks = worldChanges.over;                   // [NEW] 지금 있는 세계의 바꾼 블록 (세계를 옮기면 바뀜)
+export let changedBlocks = worldChanges.over;                   // 지금 있는 세계의 바꾼 블록 (세계를 옮기면 바뀜)
 const lightDirtyKeys = new Set(); // 빛이 달라져서 다시 그려야 하는 청크 키 목록 (조금씩 나눠 그림)
 export const growingBlocks = new Set(); // 자라는 블록(묘목·밀) 좌표 키 목록. 심은 것뿐이라 바꾼 블록에서만 생깁니다. (plants.js가 씀)
 const flowerNoise = createNoise2D(CONFIG.WORLD_SEED + 7); // 꽃밭이 모여 피는 곳을 정하는 노이즈
@@ -64,7 +65,7 @@ export function getBlock(x, y, z) {
   const chunk = chunks.get(coords.key);                         // 그 청크를 꺼냅니다.
   if (!chunk) {                                                  // 아직 안 만든(또는 정리한) 청크면
     const changed = changedBlocks.get(toBlockKey(x, y, z));     // 사람이 바꾼 블록이 먼저이고
-    return changed !== undefined ? changed : getDimensionBlock(x, y, z); // [NEW] 없으면 원래 지형으로 답합니다.
+    return changed !== undefined ? changed : getDimensionBlock(x, y, z); // 없으면 원래 지형으로 답합니다.
   }
   return chunk.blocks[getBlockIndex(coords.localX, y, coords.localZ)]; // 저장된 블록 번호입니다.
 }
@@ -79,9 +80,9 @@ export function createChunk(cx, cz) {
   const heights = new Int16Array(size * size);                               // 기둥마다 땅 높이 (풀·꽃 심을 때 다시 씀)
   for (let localZ = 0; localZ < size; localZ++) {                            // 앞뒤로 한 줄씩
     for (let localX = 0; localX < size; localX++) {                          // 좌우로 한 칸씩
-      if (state.dimension !== 'over') {                                      // [NEW] 지옥·공허의 섬은
-        fillDimensionColumn(cx * size + localX, cz * size + localZ, (y, blockId) => { blocks[getBlockIndex(localX, y, localZ)] = blockId; }); // [NEW] 그 세계 지형으로 채우고
-        continue;                                                            // [NEW] 다음 기둥
+      if (state.dimension !== 'over') {                                      // 지옥·공허의 섬은
+        fillDimensionColumn(cx * size + localX, cz * size + localZ, (y, blockId) => { blocks[getBlockIndex(localX, y, localZ)] = blockId; }); // 그 세계 지형으로 채우고
+        continue;                                                            // 다음 기둥
       }
       const worldX = cx * size + localX;                                     // 월드 x 좌표입니다.
       const worldZ = cz * size + localZ;                                     // 월드 z 좌표입니다.
@@ -93,28 +94,29 @@ export function createChunk(cx, cz) {
       }
     }
   }
-  if (state.dimension === 'over') {                                          // [NEW] 나무·풀·제단은 지상 세계에만
-    plantTrees(cx, cz, blocks);                                              // [NEW] 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
-    plantDecorations(cx, cz, blocks, heights);                               // [NEW] 잔디 위에 풀·꽃·버섯을 심습니다.
-    stampAltar(cx, cz, blocks);                                              // [NEW] 별의 제단이 걸치면 놓습니다.
+  if (state.dimension === 'over') {                                          // 나무·풀·제단은 지상 세계에만
+    plantTrees(cx, cz, blocks);                                              // 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
+    plantDecorations(cx, cz, blocks, heights);                               // 잔디 위에 풀·꽃·버섯을 심습니다.
+    stampAltar(cx, cz, blocks);                                              // 별의 제단이 걸치면 놓습니다.
+    stampStructures(cx, cz, (x, y, z, blockId) => { blocks[getBlockIndex(x - cx * size, y, z - cz * size)] = blockId; }); // [NEW] 마을과 지하 유적을 얹음
   }
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
-  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null, lavaMesh: null, isMeshed: false }; // [NEW] 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
+  const chunk = { cx, cz, blocks, mesh: null, waterMesh: null, lavaMesh: null, isMeshed: false }; // 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
   chunks.set(`${cx},${cz}`, chunk);                                          // 목록에 넣습니다.
   return chunk;                                                              // 만든 청크를 돌려줍니다.
 }
 
-/** [NEW] 이 청크에 별의 제단이 걸치면 그 부분을 놓는다 */
+/** 이 청크에 별의 제단이 걸치면 그 부분을 놓는다 */
 function stampAltar(cx, cz, blocks) {
-  const size = CONFIG.CHUNK_SIZE;                                  // [NEW] 청크 크기
-  const altar = getAltar();                                        // [NEW] 제단 자리
-  const isNear = Math.abs(altar.x - (cx + 0.5) * size) < size / 2 + 7 && Math.abs(altar.z - (cz + 0.5) * size) < size / 2 + 7; // [NEW] 걸칠 수 있는 청크인지
-  if (!isNear) return;                                             // [NEW] 멀면 끝 (대부분)
-  forEachAltarBlock((x, y, z, blockId) => {                        // [NEW] 제단 블록마다
-    const localX = x - cx * size;                                  // [NEW] 청크 안 칸 x
-    const localZ = z - cz * size;                                  // [NEW] 청크 안 칸 z
-    if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y < 1 || y >= CONFIG.WORLD_HEIGHT) return; // [NEW] 이 청크 밖
-    blocks[getBlockIndex(localX, y, localZ)] = blockId;            // [NEW] 놓음
+  const size = CONFIG.CHUNK_SIZE;                                  // 청크 크기
+  const altar = getAltar();                                        // 제단 자리
+  const isNear = Math.abs(altar.x - (cx + 0.5) * size) < size / 2 + 7 && Math.abs(altar.z - (cz + 0.5) * size) < size / 2 + 7; // 걸칠 수 있는 청크인지
+  if (!isNear) return;                                             // 멀면 끝 (대부분)
+  forEachAltarBlock((x, y, z, blockId) => {                        // 제단 블록마다
+    const localX = x - cx * size;                                  // 청크 안 칸 x
+    const localZ = z - cz * size;                                  // 청크 안 칸 z
+    if (localX < 0 || localX >= size || localZ < 0 || localZ >= size || y < 1 || y >= CONFIG.WORLD_HEIGHT) return; // 이 청크 밖
+    blocks[getBlockIndex(localX, y, localZ)] = blockId;            // 놓음
   });
 }
 
@@ -123,10 +125,10 @@ function stampAltar(cx, cz, blocks) {
  * @param {string} name - 'over' | 'hell' | 'void'
  */
 export function switchWorld(name) {
-  [...chunks.values()].forEach(removeChunk);                       // [NEW] 화면의 청크를 모두 정리
-  growingBlocks.clear();                                           // [NEW] 자라는 식물 목록도 비움 (청크를 만들 때 다시 채워짐)
-  state.dimension = name;                                          // [NEW] 세계를 바꾸고
-  changedBlocks = worldChanges[name];                              // [NEW] 그 세계에서 바꾼 블록을 씀
+  [...chunks.values()].forEach(removeChunk);                       // 화면의 청크를 모두 정리
+  growingBlocks.clear();                                           // 자라는 식물 목록도 비움 (청크를 만들 때 다시 채워짐)
+  state.dimension = name;                                          // 세계를 바꾸고
+  changedBlocks = worldChanges[name];                              // 그 세계에서 바꾼 블록을 씀
 }
 
 /**
@@ -144,6 +146,7 @@ function plantTrees(cx, cz, blocks) {
     for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { //
       const tree = getTreeInCell(cellX, cellZ);                    // 그 칸의 나무입니다.
       if (!tree) continue;                                         // 없으면 다음 칸으로
+      if (isInVillage(tree.x, tree.z)) continue;               // [NEW] 마을 안에는 나무가 없음
       forEachTreeBlock(tree, (x, y, z, blockId) => {               // 나무 블록마다
         const localX = x - cx * size;                              // 이 청크 안 x
         const localZ = z - cz * size;                              // 이 청크 안 z
@@ -204,7 +207,7 @@ export function applyChangedBlocks(cx, cz, blocks) {
  * @param {object} chunk - 정리할 청크
  */
 export function removeChunk(chunk) {
-  [chunk.mesh, chunk.waterMesh, chunk.lavaMesh].forEach((mesh) => { // [NEW] 땅·물·용암 그림 모두
+  [chunk.mesh, chunk.waterMesh, chunk.lavaMesh].forEach((mesh) => { // 땅·물·용암 그림 모두
     if (!mesh) return;                                          // 없으면 건너뛰고
     scene.remove(mesh);                                         // 무대에서 빼고
     mesh.geometry.dispose();                                    // 그래픽 카드 메모리를 풉니다. (재질은 모든 청크가 같이 쓰므로 그대로 둠)
@@ -354,29 +357,29 @@ export function setBlocks(list) {
   return changed;                                               // 결과
 }
 
-// [NEW] 세계마다 고여 있는 액체: [블록, 그 액체가 차오르는 가장 높은 y]
+// 세계마다 고여 있는 액체: [블록, 그 액체가 차오르는 가장 높은 y]
 const WORLD_FLUIDS = {
-  over: [['water', CONFIG.SEA_LEVEL], ['lava', CONFIG.CAVE_LAVA_Y]], // [NEW] 지상: 바다·호수, 깊은 동굴 용암
-  hell: [['lava', CONFIG.HELL_LAVA_Y]],                         // [NEW] 지옥: 용암 바다
-  void: [],                                                     // [NEW] 공허의 섬: 없음
+  over: [['water', CONFIG.SEA_LEVEL], ['lava', CONFIG.CAVE_LAVA_Y]], // 지상: 바다·호수, 깊은 동굴 용암
+  hell: [['lava', CONFIG.HELL_LAVA_Y]],                         // 지옥: 용암 바다
+  void: [],                                                     // 공허의 섬: 없음
 };
-const FLUID_SIDES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]; // [NEW] 액체가 들어올 수 있는 방향 (옆 4칸과 위)
+const FLUID_SIDES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]; // 액체가 들어올 수 있는 방향 (옆 4칸과 위)
 
 /**
  * 빈칸 옆에 물(지옥은 용암)이 있으면 흘러들어 채운다. (바다 높이 아래만, 옆·아래로 번짐, 최대 칸 수 제한)
  * @returns {number} 채운 칸 수
  */
 export function fillWaterAround(x, y, z) {
-  if (getBlock(x, y, z) !== BLOCK_ID.air) return 0;             // [NEW] 빈칸이 아니면 끝
-  for (const [key, level] of WORLD_FLUIDS[state.dimension]) {   // [NEW] 이 세계의 액체마다
-    const fluidId = BLOCK_ID[key];                              // [NEW] 액체 번호
-    const isTouching = FLUID_SIDES.some(([dx, dy, dz]) => getBlock(x + dx, y + dy, z + dz) === fluidId); // [NEW] 옆이나 위에 그 액체가 있는지
-    if (y <= level && isTouching) return spreadFluid(x, y, z, fluidId); // [NEW] 번지게 함
+  if (getBlock(x, y, z) !== BLOCK_ID.air) return 0;             // 빈칸이 아니면 끝
+  for (const [key, level] of WORLD_FLUIDS[state.dimension]) {   // 이 세계의 액체마다
+    const fluidId = BLOCK_ID[key];                              // 액체 번호
+    const isTouching = FLUID_SIDES.some(([dx, dy, dz]) => getBlock(x + dx, y + dy, z + dz) === fluidId); // 옆이나 위에 그 액체가 있는지
+    if (y <= level && isTouching) return spreadFluid(x, y, z, fluidId); // 번지게 함
   }
-  return 0;                                                     // [NEW] 흘러들 것이 없음
+  return 0;                                                     // 흘러들 것이 없음
 }
 
-/** [NEW] (x, y, z)부터 옆·아래 빈칸으로 액체를 채운다. 채운 칸 수를 돌려준다 */
+/** (x, y, z)부터 옆·아래 빈칸으로 액체를 채운다. 채운 칸 수를 돌려준다 */
 function spreadFluid(x, y, z, fluidId) {
   const touchedKeys = new Set();                                // 다시 그릴 청크입니다.
   const queue = [[x, y, z]];                                    // 채울 칸 목록 (너비 우선 탐색)
@@ -384,8 +387,8 @@ function spreadFluid(x, y, z, fluidId) {
   let filled = 0;                                               // 채운 칸 수입니다.
   while (queue.length > 0 && filled < CONFIG.WATER_SPREAD_LIMIT) { // 정한 칸 수까지만
     const [cx, cy, cz] = queue.shift();                         // 앞에서 하나 꺼내서
-    if (!writeBlock(cx, cy, cz, fluidId, touchedKeys)) continue; // [NEW] 액체로 채웁니다.
-    hardenLava(cx, cy, cz, touchedKeys);                        // [NEW] 물과 용암이 만나면 굳습니다.
+    if (!writeBlock(cx, cy, cz, fluidId, touchedKeys)) continue; // 액체로 채웁니다.
+    hardenLava(cx, cy, cz, touchedKeys);                        // 물과 용암이 만나면 굳습니다.
     filled += 1;                                                // 센 뒤
     for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) { // 옆과 아래로 번집니다.
       const nx = cx + dx; const ny = cy + dy; const nz = cz + dz; // 이웃 칸입니다.
@@ -399,25 +402,25 @@ function spreadFluid(x, y, z, fluidId) {
   return filled;                                                // 채운 칸 수를 알려 줍니다.
 }
 
-/** [NEW] 이 칸의 물·용암이 서로 닿으면 용암 쪽을 흑요석으로 굳힌다. 굳은 칸이 있으면 true */
+/** 이 칸의 물·용암이 서로 닿으면 용암 쪽을 흑요석으로 굳힌다. 굳은 칸이 있으면 true */
 function hardenLava(x, y, z, touchedKeys) {
-  const here = getBlock(x, y, z);                               // [NEW] 이 칸
-  let hardened = false;                                         // [NEW] 굳었는지
-  [...FLUID_SIDES, [0, -1, 0]].forEach(([dx, dy, dz]) => {      // [NEW] 여섯 방향
-    const other = getBlock(x + dx, y + dy, z + dz);             // [NEW] 이웃 칸
-    if (here === BLOCK_ID.water && other === BLOCK_ID.lava) { writeBlock(x + dx, y + dy, z + dz, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // [NEW] 물이 용암에 닿음
-    if (here === BLOCK_ID.lava && other === BLOCK_ID.water) { writeBlock(x, y, z, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // [NEW] 용암이 물에 닿음
+  const here = getBlock(x, y, z);                               // 이 칸
+  let hardened = false;                                         // 굳었는지
+  [...FLUID_SIDES, [0, -1, 0]].forEach(([dx, dy, dz]) => {      // 여섯 방향
+    const other = getBlock(x + dx, y + dy, z + dz);             // 이웃 칸
+    if (here === BLOCK_ID.water && other === BLOCK_ID.lava) { writeBlock(x + dx, y + dy, z + dz, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // 물이 용암에 닿음
+    if (here === BLOCK_ID.lava && other === BLOCK_ID.water) { writeBlock(x, y, z, BLOCK_ID.obsidian, touchedKeys); hardened = true; } // 용암이 물에 닿음
   });
-  return hardened;                                              // [NEW] 결과
+  return hardened;                                              // 결과
 }
 
-/** [NEW] 양동이로 물·용암 한 칸을 붓는다. 용암과 물이 만나 굳었으면 'hardened', 그냥 부었으면 'poured', 못 부으면 null */
+/** 양동이로 물·용암 한 칸을 붓는다. 용암과 물이 만나 굳었으면 'hardened', 그냥 부었으면 'poured', 못 부으면 null */
 export function pourFluid(x, y, z, fluidId) {
-  const touchedKeys = new Set();                                // [NEW] 다시 그릴 청크
-  if (!writeBlock(x, y, z, fluidId, touchedKeys)) return null;  // [NEW] 못 놓는 자리
-  const hardened = hardenLava(x, y, z, touchedKeys);            // [NEW] 굳는지
-  rebuildTouchedChunks(touchedKeys);                            // [NEW] 다시 그림
-  return hardened ? 'hardened' : 'poured';                      // [NEW] 결과
+  const touchedKeys = new Set();                                // 다시 그릴 청크
+  if (!writeBlock(x, y, z, fluidId, touchedKeys)) return null;  // 못 놓는 자리
+  const hardened = hardenLava(x, y, z, touchedKeys);            // 굳는지
+  rebuildTouchedChunks(touchedKeys);                            // 다시 그림
+  return hardened ? 'hardened' : 'poured';                      // 결과
 }
 
 /**

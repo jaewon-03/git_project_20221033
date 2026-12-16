@@ -1,5 +1,5 @@
 /**
- * creative.js  [NEW] 새 파일
+ * creative.js
  * 역할: 크리에이티브 모드를 켜고 끄고, E 화면에 모든 블록·물건을 골라 담는 목록을 그린다.
  *       물건 무한, 바로 부수기, 날기, 다치지 않기는 각 파일이 state.isCreative를 보고 정한다.
  * 사용처: input.js(G 키·모드 버튼), crafting.js(가방 화면), storage.js(저장한 모드 되돌리기), main.js
@@ -18,8 +18,8 @@ import { showMessage, modeButton, paletteTabs, paletteGrid, paletteHelp, warpPan
 // 손에 들 수 없는 블록 (물·용암은 양동이로, 문·사다리·밀은 물건으로 놓음)
 const HIDDEN_BLOCKS = new Set(['air', 'water', 'lava', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hellPortalX', 'hellPortalZ', 'starPortal']);
 // 자연에서 나는 블록 (나머지 블록은 '건축' 탭)
-const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']);
-const TOOL_KINDS = new Set(['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'bow', 'armor', 'lighter', 'bucket', 'compass', 'ammo', 'pearl', 'eye']); // 도구 탭에 넣을 종류
+const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'mossBrick', 'spawner', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']); // [NEW] '자연·광석' 탭에 넣을 블록
+const TOOL_KINDS = new Set(['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'bow', 'armor', 'lighter', 'bucket', 'compass', 'ammo', 'pearl', 'eye', 'rod', 'shield', 'staff', 'boomerang', 'potion']); // [NEW] 도구 탭에 넣을 종류
 
 /** 블록·물건이 들어갈 탭 이름. 목록에 없으면 null */
 function getTab(id) {

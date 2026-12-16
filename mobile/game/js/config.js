@@ -64,20 +64,20 @@ export const CONFIG = {
   TREE_CHANCE: 0.6,         // 한 격자 칸에 나무가 날 확률 (숲 무늬에 따라 더 줄어든다)
   TREE_MIN_TRUNK: 4,        // 나무 기둥 최소 높이(블록)
   TREE_MAX_TRUNK: 6,        // 나무 기둥 최대 높이(블록)
-  ORE_CELL: 4,              // [NEW] 광맥을 놓는 격자 크기(블록). 이 칸마다 광석 종류별로 광맥이 하나 생길 수 있다
-  ORE_VEINS: [              // [NEW] 광석 종류: [블록, 가장 낮은 y, 가장 높은 y, 격자 한 칸에 광맥이 날 확률, 광맥 크기(반지름)]. 앞에 있는 것이 먼저
-    ['diamondOre', 1, 6, 0.055, 0.95], // [NEW] 다이아몬드: 아주 깊은 곳에 작게
-    ['goldOre', 1, 11, 0.075, 1.05],    // [NEW] 금: 깊은 곳
-    ['redOre', 1, 8, 0.15, 1.15],     // [NEW] 붉은 수정: 깊은 곳에 빛나는 무리
-    ['lapisOre', 1, 12, 0.07, 1.05],  // [NEW] 청금석: 드묾
-    ['ironOre', 1, 24, 0.17, 1.15],   // [NEW] 철: 흔함
-    ['copperOre', 4, 24, 0.17, 1.35], // [NEW] 구리: 얕은 곳에 큰 무리
-    ['coalOre', 2, 24, 0.24, 1.4],    // [NEW] 석탄: 가장 흔함
+  ORE_CELL: 4,              // 광맥을 놓는 격자 크기(블록). 이 칸마다 광석 종류별로 광맥이 하나 생길 수 있다
+  ORE_VEINS: [              // 광석 종류: [블록, 가장 낮은 y, 가장 높은 y, 격자 한 칸에 광맥이 날 확률, 광맥 크기(반지름)]. 앞에 있는 것이 먼저
+    ['diamondOre', 1, 6, 0.055, 0.95], // 다이아몬드: 아주 깊은 곳에 작게
+    ['goldOre', 1, 11, 0.075, 1.05],    // 금: 깊은 곳
+    ['redOre', 1, 8, 0.15, 1.15],     // 붉은 수정: 깊은 곳에 빛나는 무리
+    ['lapisOre', 1, 12, 0.07, 1.05],  // 청금석: 드묾
+    ['ironOre', 1, 24, 0.17, 1.15],   // 철: 흔함
+    ['copperOre', 4, 24, 0.17, 1.35], // 구리: 얕은 곳에 큰 무리
+    ['coalOre', 2, 24, 0.24, 1.4],    // 석탄: 가장 흔함
   ],
-  EMERALD_CHANCE: 0.006,    // [NEW] 눈 덮인 높은 산속 돌 한 칸이 에메랄드 광석일 확률 (산에서만 나옴)
+  EMERALD_CHANCE: 0.006,    // 눈 덮인 높은 산속 돌 한 칸이 에메랄드 광석일 확률 (산에서만 나옴)
   CAVE_SCALE: 0.075,        // 동굴 무늬 크기 (작을수록 굴이 길고 완만함)
   CAVE_WIDTH: 0.11,         // 동굴 굵기 (클수록 굴이 넓고 많음)
-  CAVE_LAVA_Y: 2,           // [NEW] 지상 세계 동굴에서 이 높이 아래 빈 곳은 용암이 고인다
+  CAVE_LAVA_Y: 2,           // 지상 세계 동굴에서 이 높이 아래 빈 곳은 용암이 고인다
   WATER_SPREAD_LIMIT: 32,   // 물가 블록을 부수면 물이 흘러드는 최대 칸 수
   WORLD_SEED: 20221033,     // 지형을 정하는 씨앗 숫자. 같은 숫자면 항상 같은 지형이 나온다
 
@@ -88,7 +88,7 @@ export const CONFIG = {
   RESET_CONFIRM_SECONDS: 2, // R을 한 번 누르고 이 시간 안에 한 번 더 눌러야 초기화한다 (실수 방지)
 
   // ----- 인벤토리 -----
-  // [NEW] (크리에이티브 모드는 게임 안에서 G 키로 바꾼다. 지금 값은 state.isCreative)
+  // (크리에이티브 모드는 게임 안에서 G 키로 바꾼다. 지금 값은 state.isCreative)
   HOTBAR_SIZE: 9,           // 아래 칸 수 (숫자키 1~9)
   STACK_SIZE: 64,           // 한 칸에 담을 수 있는 최대 개수
   START_ITEMS: [['grass', 16], ['wood', 16], ['stone', 32], ['brick', 32], ['planks', 32], ['glass', 16]], // 처음 가진 블록 (1~4번은 잔디·나무·돌·벽돌)
@@ -245,51 +245,109 @@ export const CONFIG = {
   CAVE_HOSTILE_CAP: 6,      // 동굴에 같이 있을 수 있는 몬스터 수
   SPAWN_MAX_LIGHT: 7,       // 횃불빛이 이보다 밝은 곳에는 몬스터가 생기지 않음 (횃불로 지킬 수 있음)
   MOB_FOLLOW_HEIGHT: 9,     // 위아래로 이보다 멀면 플레이어를 쫓지 않음 (땅 위에서 동굴 몬스터가 몰려드는 것 방지)
-  // [NEW] ----- 5단계: 크리에이티브 모드 -----
-  FLY_SPEED: 11,            // [NEW] 나는 속도(블록/초)
-  FLY_SPRINT: 2,            // [NEW] 달리기(W 두 번)로 날 때 속도 배수
-  FLY_VERTICAL_SPEED: 8,    // [NEW] 날 때 위(Space)·아래(Shift)로 움직이는 속도(블록/초)
-  CREATIVE_BREAK_SECONDS: 0.22, // [NEW] 크리에이티브에서 좌클릭을 누르고 있을 때 블록을 부수는 간격(초)
+  // ----- 5단계: 크리에이티브 모드 -----
+  FLY_SPEED: 11,            // 나는 속도(블록/초)
+  FLY_SPRINT: 2,            // 달리기(W 두 번)로 날 때 속도 배수
+  FLY_VERTICAL_SPEED: 8,    // 날 때 위(Space)·아래(Shift)로 움직이는 속도(블록/초)
+  CREATIVE_BREAK_SECONDS: 0.22, // 크리에이티브에서 좌클릭을 누르고 있을 때 블록을 부수는 간격(초)
 
-  // [NEW] ----- 5단계: 다른 세계 (지옥·공허의 섬) -----
-  PLAYER_STORAGE_KEY: 'voxelWorld:player:v1', // [NEW] 내 위치·세계·체력·모드를 저장할 이름
-  AUTO_SAVE_SECONDS: 10,    // [NEW] 위치를 이 시간(초)마다 저장한다
-  HELL_SCALE: 8,            // [NEW] 지옥 1칸 = 지상 8칸 (지옥으로 다니면 멀리 빨리 갈 수 있음)
-  PORTAL_LAVA_GAP: 4,       // [NEW] 새 지옥문을 세울 때 용암과 떨어질 칸 수
-  PORTAL_BUILD_REACH: 20,   // [NEW] 새 문을 세울 자리를 찾는 거리
-  HELL_LAVA_Y: 7,           // [NEW] 지옥 용암 바다 높이
-  HELL_ROOF_Y: 47,          // [NEW] 지옥 천장(기반암) 높이
-  HELL_DENSITY: 0.1,        // [NEW] 클수록 지옥이 더 넓게 비어 있음
-  HELL_QUARTZ: [0.16, 1.25], // [NEW] 석영 광맥 확률·크기
-  HELL_GOLD: [0.1, 1.05],   // [NEW] 지옥 금 광맥 확률·크기
-  ANCIENT_CHANCE: 0.0009,   // [NEW] 깊은 지옥암 한 칸이 고대 광석일 확률
-  ANCIENT_MAX_Y: 14,        // [NEW] 고대 광석이 나오는 가장 높은 높이
-  VOID_ISLAND_RADIUS: 46,   // [NEW] 공허의 섬 가운데 섬 반지름
-  VOID_SURFACE_Y: 18,       // [NEW] 가운데 섬 땅 높이
-  VOID_OUTER_START: 80,     // [NEW] 이 거리부터 작은 바깥 섬들이 나옴
-  VOID_PILLARS: 8,          // [NEW] 흑요석 기둥 수
-  VOID_PILLAR_RADIUS: 27,   // [NEW] 기둥이 둘러선 원의 반지름
-  VOID_ARRIVE_X: 40,        // [NEW] 공허의 섬에 도착하는 자리 x (z는 0)
-  ALTAR_MIN_DISTANCE: 60,   // [NEW] 별의 제단까지 가장 가까운 거리(블록)
-  ALTAR_FILLED: 5,          // [NEW] 별의 제단 틀 12개 가운데 처음부터 눈이 박힌 수
-  PORTAL_SECONDS: 2.5,      // [NEW] 지옥문 안에 이 시간(초) 서 있으면 이동한다
-  PORTAL_MAX_SIZE: 12,      // [NEW] 지옥문 안쪽 가장 큰 가로·세로
-  PORTAL_SEARCH: 24,        // [NEW] 도착한 곳에서 이미 있는 지옥문을 찾는 거리 (지옥 기준, 지상은 4배)
-  LAVA_DAMAGE: 16,          // [NEW] 용암에 닿으면 0.5초마다 줄어드는 체력
-  BURN_DAMAGE: 5,           // [NEW] 몸에 불이 붙으면 1초마다 줄어드는 체력
-  BURN_SECONDS: 6,          // [NEW] 용암에서 나온 뒤 불이 붙어 있는 시간(초)
-  HOT_STONE_DAMAGE: 5,      // [NEW] 뜨거운 돌 위에 서 있으면 0.5초마다 줄어드는 체력
-  MIRE_SLOW: 0.45,          // [NEW] 수렁 모래 위에서 걷는 속도 배수
-  PEARL_SPEED: 22,          // [NEW] 공허 구슬을 던지는 속도(블록/초)
-  PEARL_DAMAGE: 10,         // [NEW] 공허 구슬로 이동하면 줄어드는 체력
-  GLIDE_FALL: 1.8,          // [NEW] 활공 날개로 내려오는 속도(블록/초)
-  GLIDE_SPEED: 13,          // [NEW] 활공할 때 앞으로 가는 속도(블록/초)
-  HELL_MOB_CAP: 10,         // [NEW] 지옥에 같이 있을 수 있는 몬스터 수
-  VOID_MOB_CAP: 7,          // [NEW] 공허의 섬에 같이 있을 수 있는 그림자 방랑자 수
-  BOSS_HEALTH: 260,         // [NEW] 공허 용(보스) 체력
-  MANTA_HEALTH: 180,        // [NEW] 공허 가오리(바깥 섬 보스) 체력
-  BOSS_NOTICE_SECONDS: 7,   // [NEW] 크리에이티브에서 보스를 만났을 때 안내를 보여 주는 시간(초)
-  BOSS_LEAVE_DISTANCE: 90,  // [NEW] 이보다 멀어지면 떠돌이 보스가 사라짐
-  BOSS_HEAL: 6,             // [NEW] 회복 수정 하나가 1초에 채워 주는 보스 체력
-  BOSS_XP: 400,             // [NEW] 보스를 쓰러뜨리면 나오는 경험치
+  // ----- 5단계: 다른 세계 (지옥·공허의 섬) -----
+  PLAYER_STORAGE_KEY: 'voxelWorld:player:v1', // 내 위치·세계·체력·모드를 저장할 이름
+  AUTO_SAVE_SECONDS: 10,    // 위치를 이 시간(초)마다 저장한다
+  HELL_SCALE: 8,            // 지옥 1칸 = 지상 8칸 (지옥으로 다니면 멀리 빨리 갈 수 있음)
+  PORTAL_LAVA_GAP: 4,       // 새 지옥문을 세울 때 용암과 떨어질 칸 수
+  PORTAL_BUILD_REACH: 20,   // 새 문을 세울 자리를 찾는 거리
+  HELL_LAVA_Y: 7,           // 지옥 용암 바다 높이
+  HELL_ROOF_Y: 47,          // 지옥 천장(기반암) 높이
+  HELL_DENSITY: 0.1,        // 클수록 지옥이 더 넓게 비어 있음
+  HELL_QUARTZ: [0.16, 1.25], // 석영 광맥 확률·크기
+  HELL_GOLD: [0.1, 1.05],   // 지옥 금 광맥 확률·크기
+  ANCIENT_CHANCE: 0.0009,   // 깊은 지옥암 한 칸이 고대 광석일 확률
+  ANCIENT_MAX_Y: 14,        // 고대 광석이 나오는 가장 높은 높이
+  VOID_ISLAND_RADIUS: 46,   // 공허의 섬 가운데 섬 반지름
+  VOID_SURFACE_Y: 18,       // 가운데 섬 땅 높이
+  VOID_OUTER_START: 80,     // 이 거리부터 작은 바깥 섬들이 나옴
+  VOID_PILLARS: 8,          // 흑요석 기둥 수
+  VOID_PILLAR_RADIUS: 27,   // 기둥이 둘러선 원의 반지름
+  VOID_ARRIVE_X: 40,        // 공허의 섬에 도착하는 자리 x (z는 0)
+  ALTAR_MIN_DISTANCE: 60,   // 별의 제단까지 가장 가까운 거리(블록)
+  ALTAR_FILLED: 5,          // 별의 제단 틀 12개 가운데 처음부터 눈이 박힌 수
+  PORTAL_SECONDS: 2.5,      // 지옥문 안에 이 시간(초) 서 있으면 이동한다
+  PORTAL_MAX_SIZE: 12,      // 지옥문 안쪽 가장 큰 가로·세로
+  PORTAL_SEARCH: 24,        // 도착한 곳에서 이미 있는 지옥문을 찾는 거리 (지옥 기준, 지상은 4배)
+  LAVA_DAMAGE: 16,          // 용암에 닿으면 0.5초마다 줄어드는 체력
+  BURN_DAMAGE: 5,           // 몸에 불이 붙으면 1초마다 줄어드는 체력
+  BURN_SECONDS: 6,          // 용암에서 나온 뒤 불이 붙어 있는 시간(초)
+  HOT_STONE_DAMAGE: 5,      // 뜨거운 돌 위에 서 있으면 0.5초마다 줄어드는 체력
+  MIRE_SLOW: 0.45,          // 수렁 모래 위에서 걷는 속도 배수
+  PEARL_SPEED: 22,          // 공허 구슬을 던지는 속도(블록/초)
+  PEARL_DAMAGE: 10,         // 공허 구슬로 이동하면 줄어드는 체력
+  GLIDE_FALL: 1.8,          // 활공 날개로 내려오는 속도(블록/초)
+  GLIDE_SPEED: 13,          // 활공할 때 앞으로 가는 속도(블록/초)
+  HELL_MOB_CAP: 10,         // 지옥에 같이 있을 수 있는 몬스터 수
+  VOID_MOB_CAP: 7,          // 공허의 섬에 같이 있을 수 있는 그림자 방랑자 수
+  BOSS_HEALTH: 380,         // [NEW] 공허 용(보스) 체력
+  MANTA_HEALTH: 280,        // [NEW] 공허 가오리(바깥 섬 보스) 체력
+  BOSS_NOTICE_SECONDS: 7,   // 크리에이티브에서 보스를 만났을 때 안내를 보여 주는 시간(초)
+  BOSS_LEAVE_DISTANCE: 90,  // 이보다 멀어지면 떠돌이 보스가 사라짐
+  BOSS_HEAL: 6,             // 회복 수정 하나가 1초에 채워 주는 보스 체력
+  BOSS_XP: 400,             // 보스를 쓰러뜨리면 나오는 경험치
+
+  // [NEW] ----- 6단계: 보스 공략 (boss.js, bossMoves.js) -----
+  DRAGON_AIR_DAMAGE: 0.6,        // [NEW] 용이 날고 있을 때 받는 피해 배율 (잘 안 통함)
+  DRAGON_REST_DAMAGE: 1.5,       // [NEW] 용이 땅에 앉았을 때 받는 피해 배율 (이때가 기회)
+  DRAGON_BREATH_REACH: 13,       // [NEW] 별빛 숨결이 닿는 거리(블록)
+  DRAGON_BREATH_DAMAGE: 8,       // [NEW] 숨결에 맞을 때 피해
+  DRAGON_GUST_REACH: 10,         // [NEW] 날개 돌풍이 닿는 거리
+  POOL_SECONDS: 7,               // [NEW] 숨결이 남긴 별불 웅덩이가 남아 있는 시간
+  POOL_DAMAGE: 6,                // [NEW] 별불 웅덩이를 밟으면 다치는 양 (0.5초마다)
+  MANTA_ORBS: 3,                 // [NEW] 가오리를 지키는 보호 구슬 수
+  MANTA_GUARD_DAMAGE: 0.1,       // [NEW] 구슬이 남아 있을 때 받는 피해 배율 (거의 안 통함)
+  MANTA_OPEN_DAMAGE: 0.7,        // [NEW] 구슬이 없을 때 배율
+  MANTA_STUN_DAMAGE: 1.5,        // [NEW] 지쳐서 땅에 떨어졌을 때 배율
+  MANTA_STUN_SECONDS: 5.5,       // [NEW] 지쳐 있는 시간
+  MANTA_DASHES: 3,               // [NEW] 이어서 돌진하는 횟수
+  MANTA_DASH_SPEED: 27,          // [NEW] 돌진 속도
+  STAR_RAIN_DAMAGE: 12,          // [NEW] 별비에 맞을 때 피해
+  STAR_RAIN_DELAY: 1.2,          // [NEW] 바닥 표시가 뜬 뒤 별이 떨어질 때까지(초)
+
+  // [NEW] ----- 6단계: 마을·지하 유적 (structures.js, villagers.js) -----
+  VILLAGE_CELL: 150,             // [NEW] 이 칸마다 마을이 하나쯤 있음
+  VILLAGE_CHANCE: 0.7,           // [NEW] 마을이 있을 확률 (시작한 칸은 꼭 있음)
+  VILLAGE_RADIUS: 18,            // [NEW] 마을 반지름 (나무를 심지 않는 범위)
+  DUNGEON_CELL: 44,              // [NEW] 이 칸마다 지하 유적이 하나쯤 있음
+  DUNGEON_CHANCE: 0.55,          // [NEW] 지하 유적이 있을 확률
+  SPAWNER_DISTANCE: 14,          // [NEW] 이 안에 들어오면 소환석이 움직임
+  SPAWNER_SECONDS: 5,            // [NEW] 소환 간격(초)
+  SPAWNER_CAP: 4,                // [NEW] 유적 안에 한꺼번에 있는 몬스터 수
+
+  // [NEW] ----- 6단계: 낚시·번식·물약·방패 -----
+  FISH_WAIT_MIN: 4,              // [NEW] 물고기가 물 때까지 가장 짧은 시간(초)
+  FISH_WAIT_MAX: 13,             // [NEW] 가장 긴 시간
+  FISH_BITE_SECONDS: 1.3,        // [NEW] 물었을 때 당길 수 있는 시간
+  FISH_LINE_LENGTH: 22,          // [NEW] 줄이 끊어지는 거리
+  LOVE_SECONDS: 25,              // [NEW] 먹이를 먹은 뒤 짝을 찾는 시간
+  BREED_REST_SECONDS: 120,       // [NEW] 새끼를 낳은 뒤 쉬는 시간
+  BABY_GROW_SECONDS: 180,        // [NEW] 새끼가 어른이 되는 시간
+  FARM_ANIMAL_LIMIT: 24,         // [NEW] 기르는 동물 수 한도
+  ANIMALS_STORAGE_KEY: 'voxelWorld:animals:v1', // [NEW] 기르는 동물 저장 이름
+  SPEED_POTION: 1.4,             // [NEW] 빠름 물약의 속도 배율
+  STRENGTH_POTION: 8,            // [NEW] 힘 물약이 더해 주는 공격력
+  HEAL_POTION: 50,               // [NEW] 회복 물약이 채워 주는 체력
+  SHIELD_SLOW: 0.45,             // [NEW] 막고 있을 때 걷는 속도 배율
+  SHIELD_ANGLE: 0.2,             // [NEW] 앞을 얼마나 넓게 막는지 (방향의 닮은 정도, 작을수록 넓음)
+
+  // [NEW] ----- 6단계: 보상 무기·유성·모험 일지 -----
+  STAFF_DAMAGE: 18,              // [NEW] 별 지팡이 피해
+  STAFF_SPLASH: 2.6,             // [NEW] 별 지팡이가 퍼지는 범위
+  STAFF_COOLDOWN: 0.75,          // [NEW] 별 지팡이 다시 쏠 때까지(초)
+  BOOMERANG_DAMAGE: 13,          // [NEW] 부메랑 피해 (갈 때 한 번, 올 때 한 번)
+  BOOMERANG_REACH: 15,           // [NEW] 부메랑이 날아가는 거리
+  STAR_SWORD_DAMAGE: 8,          // [NEW] 별빛 검이 부르는 별의 피해
+  METEOR_CHANCE: 0.7,            // [NEW] 밤마다 유성이 떨어질 확률
+  METEOR_MIN: 22,                // [NEW] 유성이 떨어지는 가장 가까운 거리
+  METEOR_MAX: 44,                // [NEW] 가장 먼 거리
+  METEOR_FALL_SECONDS: 3.4,      // [NEW] 하늘에서 땅까지 걸리는 시간
+  METEOR_BEACON_SECONDS: 240,    // [NEW] 떨어진 자리를 알려 주는 시간
+  JOURNAL_STORAGE_KEY: 'voxelWorld:journal:v1', // [NEW] 모험 일지 저장 이름
 };

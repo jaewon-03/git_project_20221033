@@ -117,24 +117,24 @@ export function hashToUnit(x, y, z, salt) {
  * @param {number} radius - 광맥 반지름(블록)
  */
 export function isInVein(x, y, z, salt, chance, radius) {
-  const cell = CONFIG.ORE_CELL;                               // [NEW] 격자 크기
-  const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell); // [NEW] 들어 있는 격자 칸
-  if (hashToUnit(cx, cy, cz, salt) > chance) return false;    // [NEW] 안 뽑힌 칸 (대부분 여기서 끝나 빠름)
-  const dx = x - (cx * cell + 1 + hashToUnit(cx, cy, cz, salt + 1)); // [NEW] 광맥 가운데까지 거리 x
-  const dy = y - (cy * cell + 1 + hashToUnit(cx, cy, cz, salt + 2)); // [NEW] y
-  const dz = z - (cz * cell + 1 + hashToUnit(cx, cy, cz, salt + 3)); // [NEW] z
-  const rough = hashToUnit(x, y, z, salt + 4) * 0.5 - 0.25;   // [NEW] 가장자리를 울퉁불퉁하게
-  return Math.sqrt(dx * dx + dy * dy + dz * dz) < radius + rough; // [NEW] 반지름 안이면 광맥
+  const cell = CONFIG.ORE_CELL;                               // 격자 크기
+  const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell); // 들어 있는 격자 칸
+  if (hashToUnit(cx, cy, cz, salt) > chance) return false;    // 안 뽑힌 칸 (대부분 여기서 끝나 빠름)
+  const dx = x - (cx * cell + 1 + hashToUnit(cx, cy, cz, salt + 1)); // 광맥 가운데까지 거리 x
+  const dy = y - (cy * cell + 1 + hashToUnit(cx, cy, cz, salt + 2)); // y
+  const dz = z - (cz * cell + 1 + hashToUnit(cx, cy, cz, salt + 3)); // z
+  const rough = hashToUnit(x, y, z, salt + 4) * 0.5 - 0.25;   // 가장자리를 울퉁불퉁하게
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) < radius + rough; // 반지름 안이면 광맥
 }
 
-/** [NEW] 이 자리의 광석 번호 (없으면 null). 종류·높이·확률은 CONFIG.ORE_VEINS */
+/** 이 자리의 광석 번호 (없으면 null). 종류·높이·확률은 CONFIG.ORE_VEINS */
 function findOre(x, y, z, height) {
-  for (let i = 0; i < CONFIG.ORE_VEINS.length; i++) {         // [NEW] 귀한 것부터
-    const [key, minY, maxY, chance, radius] = CONFIG.ORE_VEINS[i]; // [NEW] 종류 하나
-    if (y >= minY && y <= maxY && isInVein(x, y, z, 200 + i * 10, chance, radius)) return BLOCK_ID[key]; // [NEW] 광맥 안
+  for (let i = 0; i < CONFIG.ORE_VEINS.length; i++) {         // 귀한 것부터
+    const [key, minY, maxY, chance, radius] = CONFIG.ORE_VEINS[i]; // 종류 하나
+    if (y >= minY && y <= maxY && isInVein(x, y, z, 200 + i * 10, chance, radius)) return BLOCK_ID[key]; // 광맥 안
   }
-  if (height >= CONFIG.SNOW_HEIGHT && hashToUnit(x, y, z, 290) < CONFIG.EMERALD_CHANCE) return BLOCK_ID.emeraldOre; // [NEW] 높은 산속 에메랄드
-  return null;                                                // [NEW] 그냥 돌
+  if (height >= CONFIG.SNOW_HEIGHT && hashToUnit(x, y, z, 290) < CONFIG.EMERALD_CHANCE) return BLOCK_ID.emeraldOre; // 높은 산속 에메랄드
+  return null;                                                // 그냥 돌
 }
 /**
  * 노이즈 규칙대로 (x, y, z)에 원래 있어야 할 블록 번호를 구한다. (사람이 바꾸기 전 모습, 나무는 빼고)
@@ -154,7 +154,7 @@ export function getGeneratedBlock(x, y, z) {
 export function getBlockInColumn(x, y, z, height) {
   if (y > height) return y <= CONFIG.SEA_LEVEL ? BLOCK_ID.water : BLOCK_ID.air; // 땅보다 위는 공기, 바다 높이 아래면 물입니다.
   if (y === 0) return BLOCK_ID.bedrock;               // 맨 아래는 부술 수 없는 기반암
-  if (isCave(x, y, z, height)) return y <= CONFIG.CAVE_LAVA_Y ? BLOCK_ID.lava : BLOCK_ID.air; // [NEW] 동굴은 비우고, 아주 깊은 곳은 용암이 고입니다.
+  if (isCave(x, y, z, height)) return y <= CONFIG.CAVE_LAVA_Y ? BLOCK_ID.lava : BLOCK_ID.air; // 동굴은 비우고, 아주 깊은 곳은 용암이 고입니다.
   const isShore = height <= CONFIG.SEA_LEVEL;         // 물가이거나 물 밑인지
   if (y === height) {                                 // 맨 위 블록은
     if (height >= CONFIG.SNOW_HEIGHT) return BLOCK_ID.snow; // 높은 산이면 눈
@@ -162,8 +162,8 @@ export function getBlockInColumn(x, y, z, height) {
   }
   if (y > height - 1 - CONFIG.DIRT_DEPTH) return isShore ? BLOCK_ID.sand : BLOCK_ID.dirt; // 그 아래 몇 칸은 흙입니다. 물가는 모래
   if (y < height - 4 && y > 0) {                      // 충분히 깊은 땅속이면 광석이 섞일 수 있습니다.
-    const ore = findOre(x, y, z, height);                    // [NEW] 광맥 안에 있는지
-    if (ore !== null) return ore;                            // [NEW] 광석이면 그 블록
+    const ore = findOre(x, y, z, height);                    // 광맥 안에 있는지
+    if (ore !== null) return ore;                            // 광석이면 그 블록
   }
   return BLOCK_ID.stone;                              // 더 깊은 땅속은 돌입니다.
 }

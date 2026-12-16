@@ -110,7 +110,7 @@ const ACTION_SOUNDS = {
  * @param {number} [volumeScale=1] - 크기 배수 (멀리 있는 소리는 작게)
  */
 export function playBlockSound(material, action, volumeScale = 1) {
-  if (!canPlay() || !MATERIAL_SOUNDS[material] || volumeScale < 0.01) return;           // [NEW] 소리를 못 내거나 모르는 재질이면 넘어갑니다.
+  if (!canPlay() || !MATERIAL_SOUNDS[material] || volumeScale < 0.01) return;           // 소리를 못 내거나 모르는 재질이면 넘어갑니다.
   const sound = MATERIAL_SOUNDS[material];                        // 재질 재료
   const timing = ACTION_SOUNDS[action];                           // 동작 길이·크기
   const isGlassBreak = material === 'glass' && action === 'break'; // 유리 깨짐은 길고 날카롭게
@@ -118,13 +118,34 @@ export function playBlockSound(material, action, volumeScale = 1) {
   if (sound.tone && action !== 'step') playTone({ ...sound.tone, duration: timing.duration * 0.8, volume: timing.volume * 0.35 * volumeScale }); // '퉁' 부분 (발소리는 빼고)
 }
 
+// [NEW] 소리를 만드는 법을 이름마다 적은 표. v는 크기
+const NEW_SOUNDS = { // [NEW] 이번에 더한 소리 (이름: 만드는 방법)
+  villagerHum: (v) => { const base = 170 + Math.random() * 50; playTone({ wave: 'triangle', from: base, to: base * 1.25, duration: 0.16, volume: 0.2 * v }); playTone({ wave: 'triangle', from: base * 1.2, to: base * 0.85, duration: 0.26, volume: 0.2 * v, delay: 0.15 }); }, // [NEW] 주민의 흠~
+  trade: (v) => { playTone({ wave: 'sine', from: 1250, to: 1300, duration: 0.12, volume: 0.16 * v }); playTone({ wave: 'sine', from: 1680, to: 1720, duration: 0.2, volume: 0.16 * v, delay: 0.08 }); }, // [NEW] 짤랑
+  shieldBlock: (v) => { playTone({ wave: 'square', from: 240, to: 130, duration: 0.13, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 1900, q: 2.5, duration: 0.12, volume: 0.4 * v }); }, // [NEW] 텅
+  potion: (v) => [0, 0.09, 0.18].forEach((delay, i) => playTone({ wave: 'sine', from: 420 + i * 190, to: 700 + i * 210, duration: 0.16, volume: 0.14 * v, delay })), // [NEW] 보글보글
+  fishBite: (v) => { playNoise({ type: 'lowpass', frequency: 1100, duration: 0.16, volume: 0.4 * v }); playTone({ wave: 'sine', from: 700, to: 320, duration: 0.14, volume: 0.22 * v }); }, // [NEW] 퐁
+  starShoot: (v) => { playTone({ wave: 'triangle', from: 900, to: 1800, duration: 0.18, volume: 0.16 * v }); playNoise({ type: 'highpass', frequency: 3500, duration: 0.12, volume: 0.12 * v }); }, // [NEW] 슝
+  starHit: (v) => { playTone({ wave: 'sine', from: 1500, to: 500, duration: 0.25, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 2400, q: 1, duration: 0.18, volume: 0.28 * v }); }, // [NEW] 팡
+  starCharge: (v) => [0, 0.12, 0.24, 0.36].forEach((delay, i) => playTone({ wave: 'sine', from: 900 + i * 160, to: 980 + i * 160, duration: 0.14, volume: 0.1 * v, delay })), // [NEW] 별비 예고
+  boomerang: (v) => [0, 0.11, 0.22].forEach((delay) => playNoise({ type: 'bandpass', frequency: 800, q: 1.4, duration: 0.09, volume: 0.26 * v, delay })), // [NEW] 휙휙휙
+  meteorFall: (v) => { playTone({ wave: 'sawtooth', from: 900, to: 110, duration: 3.2, volume: 0.1 * v }); playNoise({ type: 'bandpass', frequency: 600, q: 0.8, duration: 3.2, volume: 0.22 * v }); }, // [NEW] 슈우우웅
+  goal: (v) => [523, 659, 784, 1047].forEach((note, i) => playTone({ wave: 'triangle', from: note, to: note, duration: 0.24, volume: 0.16 * v, delay: i * 0.1 })), // [NEW] 도미솔도 (목표 달성)
+  gust: (v) => { playNoise({ type: 'lowpass', frequency: 520, duration: 0.8, volume: 0.6 * v }); playTone({ wave: 'sine', from: 160, to: 60, duration: 0.6, volume: 0.24 * v }); }, // [NEW] 날개 돌풍
+  breath: (v) => playNoise({ type: 'bandpass', frequency: 1000, q: 0.5, duration: 0.5, volume: 0.32 * v }), // [NEW] 숨결
+  bossInhale: (v) => playTone({ wave: 'sawtooth', from: 70, to: 210, duration: 0.9, volume: 0.16 * v }), // [NEW] 숨 들이쉬기
+  mantaCharge: (v) => playTone({ wave: 'triangle', from: 110, to: 420, duration: 0.9, volume: 0.22 * v }), // [NEW] 돌진 준비
+  mantaDash: (v) => { playTone({ wave: 'sawtooth', from: 420, to: 90, duration: 0.5, volume: 0.18 * v }); playNoise({ type: 'bandpass', frequency: 900, q: 0.7, duration: 0.5, volume: 0.42 * v }); }, // [NEW] 쌔앵
+};
+
 /**
  * 그 밖의 효과음을 낸다.
  * @param {string} name - 'xp' 'levelUp' 'chestOpen' 'chestClose' 'doorOpen' 'doorClose' 'armorEquip' 'cowMoo' 'till' 'bubble' 도 있음 / 'hurt'(내가 맞음) | 'zombieHurt'(좀비가 맞음) | 'zombieDeath' | 'zombieGroan' | 'splash' | 'pickup' | 'swing' | 'bowShoot' | 'arrowHit' | 'bowDraw'
  * @param {number} [volumeScale=1] - 크기 배수
  */
 export function playEffect(name, volumeScale = 1) {
-  if (!canPlay() || volumeScale < 0.01) return;                  // [NEW] 소리를 낼 수 없거나 너무 멀어 안 들리면 끝
+  if (!canPlay() || volumeScale < 0.01) return;                  // 소리를 낼 수 없거나 너무 멀어 안 들리면 끝
+  if (NEW_SOUNDS[name]) { NEW_SOUNDS[name](volumeScale); return; } // [NEW] 표에 적은 소리
   if (name === 'hurt') {                                          // 내가 맞음: 거친 '윽'
     playTone({ wave: 'sawtooth', from: 330, to: 160, duration: 0.2, volume: 0.32 * volumeScale }); //
     playNoise({ type: 'lowpass', frequency: 700, duration: 0.12, volume: 0.25 * volumeScale });   //
@@ -221,54 +242,54 @@ export function playEffect(name, volumeScale = 1) {
     [0, 0.22].forEach((delay) => playNoise({ type: 'lowpass', frequency: 420, duration: 0.12, volume: 0.16 * volumeScale, delay })); //
   } else if (name === 'enchant') {                              // 마법부여: 올라가는 맑은 소리
     [392, 494, 587, 784, 988].forEach((note, i) => playTone({ wave: 'sine', from: note, to: note * 1.02, duration: 0.35, volume: 0.12 * volumeScale, delay: i * 0.07 })); //
-  } else if (name === 'portalOpen') {                           // [NEW] 문이 열림: 낮은 울림이 올라감
-    [0, 0.18, 0.36].forEach((delay, i) => playTone({ wave: 'sine', from: 110 * (i + 1), to: 220 * (i + 1), duration: 1.1, volume: 0.22 * volumeScale, delay })); // [NEW] 세 겹
-    playNoise({ type: 'bandpass', frequency: 600, q: 3, duration: 1.3, volume: 0.25 * volumeScale }); // [NEW] 바람
-  } else if (name === 'portalHum') {                            // [NEW] 문 안에 들어섬
-    playTone({ wave: 'sine', from: 90, to: 320, duration: 2.4, volume: 0.22 * volumeScale }); // [NEW] 점점 높아짐
-    playTone({ wave: 'triangle', from: 93, to: 331, duration: 2.4, volume: 0.1 * volumeScale }); // [NEW] 살짝 어긋난 소리
-  } else if (name === 'portalTravel') {                         // [NEW] 다른 세계에 도착
-    playTone({ wave: 'sine', from: 700, to: 80, duration: 1.2, volume: 0.28 * volumeScale }); // [NEW] 쑥 내려감
-    playNoise({ type: 'lowpass', frequency: 900, duration: 1, volume: 0.3 * volumeScale }); // [NEW] 휘익
-  } else if (name === 'teleport') {                             // [NEW] 순간 이동
-    playTone({ wave: 'sine', from: 1200, to: 260, duration: 0.2, volume: 0.2 * volumeScale }); // [NEW] 슉
-    playTone({ wave: 'sine', from: 300, to: 900, duration: 0.16, volume: 0.12 * volumeScale, delay: 0.1 }); // [NEW] 톡
-  } else if (name === 'eyePlace') {                             // [NEW] 별의 눈을 끼움
-    playNoise({ type: 'bandpass', frequency: 1700, q: 3, duration: 0.06, volume: 0.3 * volumeScale }); // [NEW] 딸깍
-    [880, 1318].forEach((note, i) => playTone({ wave: 'sine', from: note, to: note, duration: 0.5, volume: 0.12 * volumeScale, delay: 0.05 + i * 0.08 })); // [NEW] 맑은 울림
-  } else if (name === 'lighter') {                              // [NEW] 점화석
-    playNoise({ type: 'highpass', frequency: 3600, duration: 0.05, volume: 0.35 * volumeScale }); // [NEW] 탁
-    playNoise({ type: 'bandpass', frequency: 1100, duration: 0.22, volume: 0.18 * volumeScale, delay: 0.05 }); // [NEW] 화륵
-  } else if (name === 'ballShoot') {                            // [NEW] 불덩이·별똥
-    playNoise({ type: 'bandpass', frequency: 800, q: 1.2, duration: 0.3, volume: 0.35 * volumeScale }); // [NEW] 화륵
-    playTone({ wave: 'sawtooth', from: 260, to: 90, duration: 0.25, volume: 0.1 * volumeScale }); // [NEW] 낮은 소리
-  } else if (name === 'goblinGrunt') {                          // [NEW] 도깨비
-    [0, 0.2].forEach((delay, i) => playTone({ wave: 'sawtooth', from: 130 - i * 25, to: 95 - i * 15, duration: 0.17, volume: 0.15 * volumeScale, delay })); // [NEW] 흐흠
-  } else if (name === 'goblinHurt') {                           // [NEW] 도깨비가 아픔
-    playTone({ wave: 'square', from: 210, to: 110, duration: 0.2, volume: 0.18 * volumeScale }); // [NEW] 억
-  } else if (name === 'emberHum') {                             // [NEW] 불씨 정령
-    playNoise({ type: 'bandpass', frequency: 420, q: 2, duration: 0.9, volume: 0.16 * volumeScale }); // [NEW] 타닥
-    playTone({ wave: 'triangle', from: 180, to: 240, duration: 0.8, volume: 0.06 * volumeScale }); // [NEW] 웅
-  } else if (name === 'emberHurt') {                            // [NEW] 불씨 정령이 아픔
-    playNoise({ type: 'highpass', frequency: 2400, duration: 0.2, volume: 0.22 * volumeScale }); // [NEW] 치직
-    playTone({ wave: 'square', from: 640, to: 300, duration: 0.15, volume: 0.08 * volumeScale }); // [NEW] 삑
-  } else if (name === 'blobSquish') {                           // [NEW] 용암 방울
-    playNoise({ type: 'lowpass', frequency: 520, duration: 0.16, volume: 0.35 * volumeScale }); // [NEW] 철퍽
-    playTone({ wave: 'sine', from: 170, to: 80, duration: 0.14, volume: 0.2 * volumeScale }); // [NEW] 물컹
-  } else if (name === 'wandererHum') {                          // [NEW] 그림자 방랑자
-    playTone({ wave: 'sine', from: 210, to: 170, duration: 1.1, volume: 0.09 * volumeScale }); // [NEW] 낮은 콧노래
-    playTone({ wave: 'sine', from: 316, to: 250, duration: 1.1, volume: 0.05 * volumeScale }); // [NEW] 겹친 소리
-  } else if (name === 'wandererHurt') {                         // [NEW] 방랑자가 아픔
-    playTone({ wave: 'sine', from: 820, to: 380, duration: 0.22, volume: 0.18 * volumeScale }); // [NEW] 휘익
-  } else if (name === 'wandererAngry') {                        // [NEW] 방랑자가 화냄
-    playTone({ wave: 'sawtooth', from: 240, to: 980, duration: 0.7, volume: 0.16 * volumeScale }); // [NEW] 높아지는 비명
-    playNoise({ type: 'bandpass', frequency: 1500, q: 2, duration: 0.7, volume: 0.18 * volumeScale }); // [NEW] 거친 숨
-  } else if (name === 'bossRoar') {                             // [NEW] 공허 용의 울음 (낮게 으르렁)
-    playTone({ wave: 'sine', from: 160, to: 70, duration: 1.8, volume: 0.4 * volumeScale }); // [NEW] 깊은 울림
-    playTone({ wave: 'triangle', from: 330, to: 120, duration: 1.5, volume: 0.16 * volumeScale, delay: 0.1 }); // [NEW] 위쪽 소리
-    playTone({ wave: 'sawtooth', from: 95, to: 42, duration: 1.4, volume: 0.2 * volumeScale }); // [NEW] 으르렁거리는 낮은 소리
-  } else if (name === 'bossHurt') {                             // [NEW] 보스가 아픔
-    playTone({ wave: 'triangle', from: 300, to: 130, duration: 0.35, volume: 0.3 * volumeScale }); // [NEW] 짧은 울음
+  } else if (name === 'portalOpen') {                           // 문이 열림: 낮은 울림이 올라감
+    [0, 0.18, 0.36].forEach((delay, i) => playTone({ wave: 'sine', from: 110 * (i + 1), to: 220 * (i + 1), duration: 1.1, volume: 0.22 * volumeScale, delay })); // 세 겹
+    playNoise({ type: 'bandpass', frequency: 600, q: 3, duration: 1.3, volume: 0.25 * volumeScale }); // 바람
+  } else if (name === 'portalHum') {                            // 문 안에 들어섬
+    playTone({ wave: 'sine', from: 90, to: 320, duration: 2.4, volume: 0.22 * volumeScale }); // 점점 높아짐
+    playTone({ wave: 'triangle', from: 93, to: 331, duration: 2.4, volume: 0.1 * volumeScale }); // 살짝 어긋난 소리
+  } else if (name === 'portalTravel') {                         // 다른 세계에 도착
+    playTone({ wave: 'sine', from: 700, to: 80, duration: 1.2, volume: 0.28 * volumeScale }); // 쑥 내려감
+    playNoise({ type: 'lowpass', frequency: 900, duration: 1, volume: 0.3 * volumeScale }); // 휘익
+  } else if (name === 'teleport') {                             // 순간 이동
+    playTone({ wave: 'sine', from: 1200, to: 260, duration: 0.2, volume: 0.2 * volumeScale }); // 슉
+    playTone({ wave: 'sine', from: 300, to: 900, duration: 0.16, volume: 0.12 * volumeScale, delay: 0.1 }); // 톡
+  } else if (name === 'eyePlace') {                             // 별의 눈을 끼움
+    playNoise({ type: 'bandpass', frequency: 1700, q: 3, duration: 0.06, volume: 0.3 * volumeScale }); // 딸깍
+    [880, 1318].forEach((note, i) => playTone({ wave: 'sine', from: note, to: note, duration: 0.5, volume: 0.12 * volumeScale, delay: 0.05 + i * 0.08 })); // 맑은 울림
+  } else if (name === 'lighter') {                              // 점화석
+    playNoise({ type: 'highpass', frequency: 3600, duration: 0.05, volume: 0.35 * volumeScale }); // 탁
+    playNoise({ type: 'bandpass', frequency: 1100, duration: 0.22, volume: 0.18 * volumeScale, delay: 0.05 }); // 화륵
+  } else if (name === 'ballShoot') {                            // 불덩이·별똥
+    playNoise({ type: 'bandpass', frequency: 800, q: 1.2, duration: 0.3, volume: 0.35 * volumeScale }); // 화륵
+    playTone({ wave: 'sawtooth', from: 260, to: 90, duration: 0.25, volume: 0.1 * volumeScale }); // 낮은 소리
+  } else if (name === 'goblinGrunt') {                          // 도깨비
+    [0, 0.2].forEach((delay, i) => playTone({ wave: 'sawtooth', from: 130 - i * 25, to: 95 - i * 15, duration: 0.17, volume: 0.15 * volumeScale, delay })); // 흐흠
+  } else if (name === 'goblinHurt') {                           // 도깨비가 아픔
+    playTone({ wave: 'square', from: 210, to: 110, duration: 0.2, volume: 0.18 * volumeScale }); // 억
+  } else if (name === 'emberHum') {                             // 불씨 정령
+    playNoise({ type: 'bandpass', frequency: 420, q: 2, duration: 0.9, volume: 0.16 * volumeScale }); // 타닥
+    playTone({ wave: 'triangle', from: 180, to: 240, duration: 0.8, volume: 0.06 * volumeScale }); // 웅
+  } else if (name === 'emberHurt') {                            // 불씨 정령이 아픔
+    playNoise({ type: 'highpass', frequency: 2400, duration: 0.2, volume: 0.22 * volumeScale }); // 치직
+    playTone({ wave: 'square', from: 640, to: 300, duration: 0.15, volume: 0.08 * volumeScale }); // 삑
+  } else if (name === 'blobSquish') {                           // 용암 방울
+    playNoise({ type: 'lowpass', frequency: 520, duration: 0.16, volume: 0.35 * volumeScale }); // 철퍽
+    playTone({ wave: 'sine', from: 170, to: 80, duration: 0.14, volume: 0.2 * volumeScale }); // 물컹
+  } else if (name === 'wandererHum') {                          // 그림자 방랑자
+    playTone({ wave: 'sine', from: 210, to: 170, duration: 1.1, volume: 0.09 * volumeScale }); // 낮은 콧노래
+    playTone({ wave: 'sine', from: 316, to: 250, duration: 1.1, volume: 0.05 * volumeScale }); // 겹친 소리
+  } else if (name === 'wandererHurt') {                         // 방랑자가 아픔
+    playTone({ wave: 'sine', from: 820, to: 380, duration: 0.22, volume: 0.18 * volumeScale }); // 휘익
+  } else if (name === 'wandererAngry') {                        // 방랑자가 화냄
+    playTone({ wave: 'sawtooth', from: 240, to: 980, duration: 0.7, volume: 0.16 * volumeScale }); // 높아지는 비명
+    playNoise({ type: 'bandpass', frequency: 1500, q: 2, duration: 0.7, volume: 0.18 * volumeScale }); // 거친 숨
+  } else if (name === 'bossRoar') {                             // 공허 용의 울음 (낮게 으르렁)
+    playTone({ wave: 'sine', from: 160, to: 70, duration: 1.8, volume: 0.4 * volumeScale }); // 깊은 울림
+    playTone({ wave: 'triangle', from: 330, to: 120, duration: 1.5, volume: 0.16 * volumeScale, delay: 0.1 }); // 위쪽 소리
+    playTone({ wave: 'sawtooth', from: 95, to: 42, duration: 1.4, volume: 0.2 * volumeScale }); // 으르렁거리는 낮은 소리
+  } else if (name === 'bossHurt') {                             // 보스가 아픔
+    playTone({ wave: 'triangle', from: 300, to: 130, duration: 0.35, volume: 0.3 * volumeScale }); // 짧은 울음
   } else if (name === 'bubble') {                                 // 숨 방울이 줄어듦: 뽀글
     playTone({ wave: 'sine', from: 500, to: 900, duration: 0.06, volume: 0.06 * volumeScale }); // 짧게 올라가는 음
   }

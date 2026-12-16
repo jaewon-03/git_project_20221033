@@ -8,10 +8,11 @@
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { enchantOptions, enchantInfo } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
-import { countItem, removeItem } from './inventory.js'; // [NEW] 인벤토리(inventory.js)에서 가져옵니다. (청금석)
-import { ENCHANTMENTS, ITEM_TYPES, ITEM_ID, isTool } from './items.js'; // [NEW] 물건·마법 종류(items.js)에서 가져옵니다.
+import { countItem, removeItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (청금석)
+import { ENCHANTMENTS, ITEM_TYPES, ITEM_ID, isTool } from './items.js'; // 물건·마법 종류(items.js)에서 가져옵니다.
 import { getLevelInfo, spendLevels } from './survival.js'; // 경험치 레벨(survival.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
+import { completeGoal } from './journal.js'; // [NEW] 모험 일지
 
 export const enchantSlots = [null]; // 마법을 걸 물건이 놓이는 칸 하나 (가방 칸과 같은 방식으로 다루려고 배열)
 
@@ -55,8 +56,8 @@ export function renderEnchantOptions() {
   enchantInfo.textContent = `내 레벨 ${level} · ${guide}`;       // 안내 글
   enchantOptions.innerHTML = '';                                 // 모두 지우고
   getEnchantOffers().forEach((offer, index) => {                 // 선택지마다
-    const hasLapis = countItem(ITEM_ID.lapis) >= index + 1;             // [NEW] 청금석이 충분한지 (1·2·3개)
-    const isReady = hasLapis && (state.isCreative || level >= offer.minLevel); // [NEW] 레벨과 청금석이 모두 되는지
+    const hasLapis = countItem(ITEM_ID.lapis) >= index + 1;             // 청금석이 충분한지 (1·2·3개)
+    const isReady = hasLapis && (state.isCreative || level >= offer.minLevel); // 레벨과 청금석이 모두 되는지
     const item = document.createElement('li');                   // 목록 한 줄
     const button = document.createElement('button');             // 누를 버튼
     button.type = 'button';                                      //
@@ -71,7 +72,7 @@ export function renderEnchantOptions() {
     const name = document.createElement('strong');               // 마법 이름들
     name.textContent = Object.entries(offer.enchants).map(([key, power]) => `${ENCHANTMENTS[key].name} ${power}`).join(' + '); // 예: 날카로움 2
     const detail = document.createElement('small');              // 값 설명
-    detail.textContent = `레벨 ${offer.cost} · 청금석 ${index + 1}개${level < offer.minLevel && !state.isCreative ? ` (${offer.minLevel}레벨부터)` : hasLapis ? '' : ' (청금석 부족)'}`; // [NEW] 모자라면 필요한 레벨
+    detail.textContent = `레벨 ${offer.cost} · 청금석 ${index + 1}개${level < offer.minLevel && !state.isCreative ? ` (${offer.minLevel}레벨부터)` : hasLapis ? '' : ' (청금석 부족)'}`; // 모자라면 필요한 레벨
     text.append(name, detail);                                   // 넣기
     button.append(badge, text);                                  //
     item.appendChild(button);                                    //
@@ -86,14 +87,15 @@ export function renderEnchantOptions() {
  */
 export function enchantItem(index) {
   const offer = getEnchantOffers()[index];                       // 고른 선택지
-  if (!offer || countItem(ITEM_ID.lapis) < index + 1) return false; // [NEW] 고를 것이 없거나 청금석이 모자람
-  if (!state.isCreative) {                                       // [NEW] 보통 때는
+  if (!offer || countItem(ITEM_ID.lapis) < index + 1) return false; // 고를 것이 없거나 청금석이 모자람
+  if (!state.isCreative) {                                       // 보통 때는
     if (getLevelInfo().level < offer.minLevel) return false;     // 레벨 확인
     spendLevels(offer.cost);                                     // 레벨을 씀
   }
-  removeItem(ITEM_ID.lapis, index + 1);                          // [NEW] 레벨까지 확인한 다음 청금석을 씀
+  removeItem(ITEM_ID.lapis, index + 1);                          // 레벨까지 확인한 다음 청금석을 씀
   enchantSlots[0].enchants = offer.enchants;                     // 물건에 마법을 붙임
   state.enchantSeed = 1 + Math.floor(Math.random() * 1000000);   // 다음 선택지를 새로 정함
   playEffect('enchant');                                         // 맑은 소리
+  completeGoal('enchant');                                       // [NEW] 모험 일지
   return true;                                                   // 성공
 }
