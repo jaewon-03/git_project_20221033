@@ -1,5 +1,5 @@
 /**
- * journal.js  [NEW] 새 파일
+ * journal.js  새 파일
  * 역할: 모험 일지: 게임에서 해 볼 만한 목표 목록. 이루면 알림과 경험치를 주고 저장한다. (J 키로 봄)
  * 사용처: 목표를 이룬 파일들이 completeGoal(이름)을 부르고, inventory.js가 noticeItem(), input.js가 J 키로 openJournal()을 부른다.
  */

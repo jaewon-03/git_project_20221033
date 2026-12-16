@@ -285,72 +285,72 @@ export const CONFIG = { // 모든 설정값 (값은 여기서만 바꿈)
   GLIDE_SPEED: 13,          // 활공할 때 앞으로 가는 속도(블록/초)
   HELL_MOB_CAP: 10,         // 지옥에 같이 있을 수 있는 몬스터 수
   VOID_MOB_CAP: 7,          // 공허의 섬에 같이 있을 수 있는 그림자 방랑자 수
-  BOSS_HEALTH: 380,         // [NEW] 공허 용(보스) 체력
-  MANTA_HEALTH: 280,        // [NEW] 공허 가오리(바깥 섬 보스) 체력
+  BOSS_HEALTH: 380,         // 공허 용(보스) 체력
+  MANTA_HEALTH: 280,        // 공허 가오리(바깥 섬 보스) 체력
   BOSS_NOTICE_SECONDS: 7,   // 크리에이티브에서 보스를 만났을 때 안내를 보여 주는 시간(초)
   BOSS_LEAVE_DISTANCE: 90,  // 이보다 멀어지면 떠돌이 보스가 사라짐
   BOSS_HEAL: 6,             // 회복 수정 하나가 1초에 채워 주는 보스 체력
   BOSS_XP: 400,             // 보스를 쓰러뜨리면 나오는 경험치
 
-  // [NEW] ----- 6단계: 보스 공략 (boss.js, bossMoves.js) -----
-  DRAGON_AIR_DAMAGE: 0.6,        // [NEW] 용이 날고 있을 때 받는 피해 배율 (잘 안 통함)
-  DRAGON_REST_DAMAGE: 1.5,       // [NEW] 용이 땅에 앉았을 때 받는 피해 배율 (이때가 기회)
-  DRAGON_BREATH_REACH: 13,       // [NEW] 별빛 숨결이 닿는 거리(블록)
-  DRAGON_BREATH_DAMAGE: 8,       // [NEW] 숨결에 맞을 때 피해
-  DRAGON_GUST_REACH: 10,         // [NEW] 날개 돌풍이 닿는 거리
-  POOL_SECONDS: 7,               // [NEW] 숨결이 남긴 별불 웅덩이가 남아 있는 시간
-  POOL_DAMAGE: 6,                // [NEW] 별불 웅덩이를 밟으면 다치는 양 (0.5초마다)
-  MANTA_ORBS: 3,                 // [NEW] 가오리를 지키는 보호 구슬 수
-  MANTA_GUARD_DAMAGE: 0.1,       // [NEW] 구슬이 남아 있을 때 받는 피해 배율 (거의 안 통함)
-  MANTA_OPEN_DAMAGE: 0.7,        // [NEW] 구슬이 없을 때 배율
-  MANTA_STUN_DAMAGE: 1.5,        // [NEW] 지쳐서 땅에 떨어졌을 때 배율
-  MANTA_STUN_SECONDS: 5.5,       // [NEW] 지쳐 있는 시간
-  MANTA_DASH_SPEED: 27,          // [NEW] 돌진 속도
-  STAR_RAIN_DAMAGE: 12,          // [NEW] 별비에 맞을 때 피해
-  STAR_RAIN_DELAY: 1.2,          // [NEW] 바닥 표시가 뜬 뒤 별이 떨어질 때까지(초)
+  // ----- 6단계: 보스 공략 (boss.js, boss-moves.js) -----
+  DRAGON_AIR_DAMAGE: 0.6,        // 용이 날고 있을 때 받는 피해 배율 (잘 안 통함)
+  DRAGON_REST_DAMAGE: 1.5,       // 용이 땅에 앉았을 때 받는 피해 배율 (이때가 기회)
+  DRAGON_BREATH_REACH: 13,       // 별빛 숨결이 닿는 거리(블록)
+  DRAGON_BREATH_DAMAGE: 8,       // 숨결에 맞을 때 피해
+  DRAGON_GUST_REACH: 10,         // 날개 돌풍이 닿는 거리
+  POOL_SECONDS: 7,               // 숨결이 남긴 별불 웅덩이가 남아 있는 시간
+  POOL_DAMAGE: 6,                // 별불 웅덩이를 밟으면 다치는 양 (0.5초마다)
+  MANTA_ORBS: 3,                 // 가오리를 지키는 보호 구슬 수
+  MANTA_GUARD_DAMAGE: 0.1,       // 구슬이 남아 있을 때 받는 피해 배율 (거의 안 통함)
+  MANTA_OPEN_DAMAGE: 0.7,        // 구슬이 없을 때 배율
+  MANTA_STUN_DAMAGE: 1.5,        // 지쳐서 땅에 떨어졌을 때 배율
+  MANTA_STUN_SECONDS: 5.5,       // 지쳐 있는 시간
+  MANTA_DASH_SPEED: 27,          // 돌진 속도
+  STAR_RAIN_DAMAGE: 12,          // 별비에 맞을 때 피해
+  STAR_RAIN_DELAY: 1.2,          // 바닥 표시가 뜬 뒤 별이 떨어질 때까지(초)
 
-  // [NEW] ----- 6단계: 마을·지하 유적 (structures.js, villagers.js) -----
-  VILLAGE_CELL: 150,             // [NEW] 이 칸마다 마을이 하나쯤 있음
-  VILLAGE_CHANCE: 0.7,           // [NEW] 마을이 있을 확률 (시작한 칸은 꼭 있음)
-  VILLAGE_RADIUS: 18,            // [NEW] 마을 반지름 (나무를 심지 않는 범위)
-  DUNGEON_CELL: 44,              // [NEW] 이 칸마다 지하 유적이 하나쯤 있음
-  DUNGEON_CHANCE: 0.55,          // [NEW] 지하 유적이 있을 확률
-  SPAWNER_DISTANCE: 14,          // [NEW] 이 안에 들어오면 소환석이 움직임
-  SPAWNER_SECONDS: 5,            // [NEW] 소환 간격(초)
-  SPAWNER_CAP: 4,                // [NEW] 유적 안에 한꺼번에 있는 몬스터 수
+  // ----- 6단계: 마을·지하 유적 (structures.js, villagers.js) -----
+  VILLAGE_CELL: 150,             // 이 칸마다 마을이 하나쯤 있음
+  VILLAGE_CHANCE: 0.7,           // 마을이 있을 확률 (시작한 칸은 꼭 있음)
+  VILLAGE_RADIUS: 18,            // 마을 반지름 (나무를 심지 않는 범위)
+  DUNGEON_CELL: 44,              // 이 칸마다 지하 유적이 하나쯤 있음
+  DUNGEON_CHANCE: 0.55,          // 지하 유적이 있을 확률
+  SPAWNER_DISTANCE: 14,          // 이 안에 들어오면 소환석이 움직임
+  SPAWNER_SECONDS: 5,            // 소환 간격(초)
+  SPAWNER_CAP: 4,                // 유적 안에 한꺼번에 있는 몬스터 수
 
-  // [NEW] ----- 6단계: 낚시·번식·물약·방패 -----
-  FISH_WAIT_MIN: 4,              // [NEW] 물고기가 물 때까지 가장 짧은 시간(초)
-  FISH_WAIT_MAX: 13,             // [NEW] 가장 긴 시간
-  FISH_BITE_SECONDS: 1.3,        // [NEW] 물었을 때 당길 수 있는 시간
-  FISH_LINE_LENGTH: 22,          // [NEW] 줄이 끊어지는 거리
-  LOVE_SECONDS: 25,              // [NEW] 먹이를 먹은 뒤 짝을 찾는 시간
-  BREED_REST_SECONDS: 120,       // [NEW] 새끼를 낳은 뒤 쉬는 시간
-  BABY_GROW_SECONDS: 180,        // [NEW] 새끼가 어른이 되는 시간
-  FARM_ANIMAL_LIMIT: 24,         // [NEW] 기르는 동물 수 한도
-  ANIMALS_STORAGE_KEY: 'voxelWorld:animals:v1', // [NEW] 기르는 동물 저장 이름
-  SPEED_POTION: 1.4,             // [NEW] 빠름 물약의 속도 배율
-  STRENGTH_POTION: 8,            // [NEW] 힘 물약이 더해 주는 공격력
-  HEAL_POTION: 50,               // [NEW] 회복 물약이 채워 주는 체력
-  SHIELD_SLOW: 0.45,             // [NEW] 막고 있을 때 걷는 속도 배율
-  SHIELD_ANGLE: 0.2,             // [NEW] 앞을 얼마나 넓게 막는지 (방향의 닮은 정도, 작을수록 넓음)
+  // ----- 6단계: 낚시·번식·물약·방패 -----
+  FISH_WAIT_MIN: 4,              // 물고기가 물 때까지 가장 짧은 시간(초)
+  FISH_WAIT_MAX: 13,             // 가장 긴 시간
+  FISH_BITE_SECONDS: 1.3,        // 물었을 때 당길 수 있는 시간
+  FISH_LINE_LENGTH: 22,          // 줄이 끊어지는 거리
+  LOVE_SECONDS: 25,              // 먹이를 먹은 뒤 짝을 찾는 시간
+  BREED_REST_SECONDS: 120,       // 새끼를 낳은 뒤 쉬는 시간
+  BABY_GROW_SECONDS: 180,        // 새끼가 어른이 되는 시간
+  FARM_ANIMAL_LIMIT: 24,         // 기르는 동물 수 한도
+  ANIMALS_STORAGE_KEY: 'voxelWorld:animals:v1', // 기르는 동물 저장 이름
+  SPEED_POTION: 1.4,             // 빠름 물약의 속도 배율
+  STRENGTH_POTION: 8,            // 힘 물약이 더해 주는 공격력
+  HEAL_POTION: 50,               // 회복 물약이 채워 주는 체력
+  SHIELD_SLOW: 0.45,             // 막고 있을 때 걷는 속도 배율
+  SHIELD_ANGLE: 0.2,             // 앞을 얼마나 넓게 막는지 (방향의 닮은 정도, 작을수록 넓음)
 
-  // [NEW] ----- 6단계: 보상 무기·유성·모험 일지 -----
-  STAFF_DAMAGE: 18,              // [NEW] 별 지팡이 피해
-  STAFF_SPLASH: 2.6,             // [NEW] 별 지팡이가 퍼지는 범위
-  STAFF_COOLDOWN: 0.75,          // [NEW] 별 지팡이 다시 쏠 때까지(초)
-  BOOMERANG_DAMAGE: 13,          // [NEW] 부메랑 피해 (갈 때 한 번, 올 때 한 번)
-  BOOMERANG_REACH: 15,           // [NEW] 부메랑이 날아가는 거리
-  STAR_SWORD_DAMAGE: 8,          // [NEW] 별빛 검이 부르는 별의 피해
-  METEOR_CHANCE: 0.7,            // [NEW] 밤마다 유성이 떨어질 확률
-  METEOR_MIN: 22,                // [NEW] 유성이 떨어지는 가장 가까운 거리
-  METEOR_MAX: 44,                // [NEW] 가장 먼 거리
-  METEOR_FALL_SECONDS: 3.4,      // [NEW] 하늘에서 땅까지 걸리는 시간
-  METEOR_BEACON_SECONDS: 240,    // [NEW] 떨어진 자리를 알려 주는 시간
-  DIFFICULTY: {                  // [NEW] 난이도별 배율 (보통이 1)
-    easy: { name: '쉬움', hurt: 0.5, hit: 1.4, mobs: 0.6, rest: 1.5, dashes: 2, hunger: 0.7, regen: 1.6, starveFloor: 50, xp: 1, note: '덜 아프고 몬스터가 적어요 · 보스가 오래 지쳐 있어요' }, // [NEW] 처음 하는 사람
-    normal: { name: '보통', hurt: 1, hit: 1, mobs: 1, rest: 1, dashes: 3, hunger: 1, regen: 1, starveFloor: 10, xp: 1, note: '기본 난이도예요' }, // [NEW] 기본
-    hard: { name: '어려움', hurt: 1.5, hit: 0.75, mobs: 1.5, rest: 0.75, dashes: 4, hunger: 1.3, regen: 0.8, starveFloor: 0, xp: 1.5, note: '더 아프고 몬스터가 많아요 · 대신 몬스터 경험치 1.5배' }, // [NEW] hurt 맞는 피해, hit 때리는 피해, mobs 몬스터 수, rest 보스가 지친 시간, dashes 가오리 돌진 횟수
-  },                             // [NEW] hunger 배고파지는 빠르기, regen 회복, starveFloor 굶어도 남는 체력, xp 몬스터 경험치
-  JOURNAL_STORAGE_KEY: 'voxelWorld:journal:v1', // [NEW] 모험 일지 저장 이름
+  // ----- 6단계: 보상 무기·유성·모험 일지 -----
+  STAFF_DAMAGE: 18,              // 별 지팡이 피해
+  STAFF_SPLASH: 2.6,             // 별 지팡이가 퍼지는 범위
+  STAFF_COOLDOWN: 0.75,          // 별 지팡이 다시 쏠 때까지(초)
+  BOOMERANG_DAMAGE: 13,          // 부메랑 피해 (갈 때 한 번, 올 때 한 번)
+  BOOMERANG_REACH: 15,           // 부메랑이 날아가는 거리
+  STAR_SWORD_DAMAGE: 8,          // 별빛 검이 부르는 별의 피해
+  METEOR_CHANCE: 0.7,            // 밤마다 유성이 떨어질 확률
+  METEOR_MIN: 22,                // 유성이 떨어지는 가장 가까운 거리
+  METEOR_MAX: 44,                // 가장 먼 거리
+  METEOR_FALL_SECONDS: 3.4,      // 하늘에서 땅까지 걸리는 시간
+  METEOR_BEACON_SECONDS: 240,    // 떨어진 자리를 알려 주는 시간
+  DIFFICULTY: {                  // 난이도별 배율 (보통이 1)
+    easy: { name: '쉬움', hurt: 0.5, hit: 1.4, mobs: 0.6, rest: 1.5, dashes: 2, hunger: 0.7, regen: 1.6, starveFloor: 50, xp: 1, note: '덜 아프고 몬스터가 적어요 · 보스가 오래 지쳐 있어요' }, // 처음 하는 사람
+    normal: { name: '보통', hurt: 1, hit: 1, mobs: 1, rest: 1, dashes: 3, hunger: 1, regen: 1, starveFloor: 10, xp: 1, note: '기본 난이도예요' }, // 기본
+    hard: { name: '어려움', hurt: 1.5, hit: 0.75, mobs: 1.5, rest: 0.75, dashes: 4, hunger: 1.3, regen: 0.8, starveFloor: 0, xp: 1.5, note: '더 아프고 몬스터가 많아요 · 대신 몬스터 경험치 1.5배' }, // hurt 맞는 피해, hit 때리는 피해, mobs 몬스터 수, rest 보스가 지친 시간, dashes 가오리 돌진 횟수
+  },                             // hunger 배고파지는 빠르기, regen 회복, starveFloor 굶어도 남는 체력, xp 몬스터 경험치
+  JOURNAL_STORAGE_KEY: 'voxelWorld:journal:v1', // 모험 일지 저장 이름
 };

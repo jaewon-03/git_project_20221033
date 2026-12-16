@@ -10,10 +10,12 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
-import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial, getTierColors } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
+import { ITEM_TYPES, isItem, getTierColors } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { buildItemGeometry, toolMaterial, enchantedMaterial } from './item-models.js'; // 물건 입체 모양(item-models.js)에서 가져옵니다.
 import { getSelectedItemId } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { getSwingAmount } from './hand.js'; // 1인칭 손(hand.js)과 같은 휘두르기 값을 씁니다.
-import { useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './light-shader.js'; // 빛 재질(light-shader.js)에서 가져옵니다.
+import { angleDifference, smoothTo } from './math-utils.js'; // 공통 계산(math-utils.js)에서 가져옵니다.
 
 const colors = CONFIG.AVATAR_COLORS;                                         // 캐릭터 색
 const material = (color) => {                                                // 빛을 받는 단색 재질
@@ -155,16 +157,6 @@ let shownItemId = undefined;                                                 // 
 const blockGeometryCache = new Map();                                        // 블록 번호 → 모양
 const motion = { bodyYaw: 0, headYaw: 0, air: 0, climb: 0, swim: 0, aim: 0, time: 0, lastY: 0 }; // 부드럽게 움직이는 값들 (몸 방향·머리·공중·사다리·수영·활 자세·시간)
 const HEAD_TURN_LIMIT = 0.85;                                                // 몸은 그대로 두고 머리만 돌 수 있는 각도 (약 50도)
-
-/** 두 각도 사이 가장 짧게 도는 차이 (-π~π) */
-function angleDifference(from, to) {
-  return Math.atan2(Math.sin(to - from), Math.cos(to - from));               // 사인·코사인으로 감싸 짧은 쪽
-}
-
-/** 값을 목표 쪽으로 부드럽게 (프레임 수와 관계없이 같은 빠르기) */
-function smoothTo(value, target, speed, dt) {
-  return value + (target - value) * (1 - Math.exp(-speed * dt));             // speed가 클수록 빨리 따라감
-}
 
 /**
  * 캐릭터 위치·방향·동작을 맞춘다. (매 프레임, 3인칭일 때만 보임)

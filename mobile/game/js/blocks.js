@@ -103,12 +103,12 @@ export const BLOCK_TYPES = [
   { key: 'redBlock', name: '붉은 수정 블록', color: 0xc41a18, faces: { top: 'red-block', side: 'red-block', bottom: 'red-block' }, solid: true, opaque: true, light: 7, hardness: 2.5, sound: 'stone', tool: 'pickaxe', needsTool: 1 }, // 83: 붉은 수정 블록 (재료 9개로 만들고 다시 나눌 수 있음)
   { key: 'quartzBlock', name: '석영 블록', color: 0xf0e8e0, faces: { top: 'quartz-block', side: 'quartz-block', bottom: 'quartz-block' }, solid: true, opaque: true, hardness: 2.5, sound: 'stone', tool: 'pickaxe', needsTool: 1 }, // 84: 석영 블록 (재료 4개로 만들고 다시 나눌 수 있음)
   { key: 'alloyBlock', name: '흑강 블록', color: 0x46424a, faces: { top: 'alloy-block', side: 'alloy-block', bottom: 'alloy-block' }, solid: true, opaque: true, hardness: 2.5, sound: 'stone', tool: 'pickaxe', needsTool: 4, blastProof: true }, // 85: 흑강 블록 (재료 9개로 만들고 다시 나눌 수 있음)
-  // [NEW] 6단계 새 블록. spawner: 근처에 사람이 오면 몬스터를 불러내는 블록 (structures.js)
-  { key: 'starOre', name: '별조각 광석', color: 0xffe27a, faces: { top: 'star-ore', side: 'star-ore', bottom: 'star-ore' }, solid: true, opaque: true, light: 9, hardness: 2.2, sound: 'stone', tool: 'pickaxe', needsTool: 2, drop: 'starShard', dropCount: [1, 2], xp: 4 }, // [NEW] 86: 별조각 광석 (밤에 떨어진 유성 구덩이에서만)
-  { key: 'spawner', name: '몬스터 소환석', color: 0x2c3a4e, faces: { top: 'spawner', side: 'spawner', bottom: 'spawner' }, solid: true, opaque: true, hardness: 3, sound: 'stone', tool: 'pickaxe', needsTool: 1, drop: null, xp: 20 }, // [NEW] 87: 몬스터 소환석 (지하 유적 가운데, 부수면 멈춤)
-  { key: 'brewingStand', name: '물약 솥', color: 0x55555f, faces: { top: 'brew-top', side: 'brew-side', bottom: 'furnace-top' }, shape: 'slab', height: 0.75, solid: true, opaque: false, light: 6, hardness: 1.6, sound: 'stone', tool: 'pickaxe', needsTool: 1, station: true }, // [NEW] 88: 물약 솥 (우클릭하면 물약 만들기)
-  { key: 'mossBrick', name: '이끼 벽돌', color: 0x5a6258, faces: { top: 'moss-brick', side: 'moss-brick', bottom: 'moss-brick' }, solid: true, opaque: true, hardness: 1.8, sound: 'stone', tool: 'pickaxe', needsTool: 1 }, // [NEW] 89: 이끼 벽돌 (지하 유적의 벽)
-  { key: 'hayBlock', name: '밀짚 더미', color: 0xd0a640, faces: { top: 'hay-top', side: 'hay-side', bottom: 'hay-top' }, solid: true, opaque: true, hardness: 0.5, sound: 'grass' }, // [NEW] 90: 밀짚 더미 (마을 밭 옆, 밀 9개로 만듦)
+  // 6단계 새 블록. spawner: 근처에 사람이 오면 몬스터를 불러내는 블록 (structures.js)
+  { key: 'starOre', name: '별조각 광석', color: 0xffe27a, faces: { top: 'star-ore', side: 'star-ore', bottom: 'star-ore' }, solid: true, opaque: true, light: 9, hardness: 2.2, sound: 'stone', tool: 'pickaxe', needsTool: 2, drop: 'starShard', dropCount: [1, 2], xp: 4 }, // 86: 별조각 광석 (밤에 떨어진 유성 구덩이에서만)
+  { key: 'spawner', name: '몬스터 소환석', color: 0x2c3a4e, faces: { top: 'spawner', side: 'spawner', bottom: 'spawner' }, solid: true, opaque: true, hardness: 3, sound: 'stone', tool: 'pickaxe', needsTool: 1, drop: null, xp: 20 }, // 87: 몬스터 소환석 (지하 유적 가운데, 부수면 멈춤)
+  { key: 'brewingStand', name: '물약 솥', color: 0x55555f, faces: { top: 'brew-top', side: 'brew-side', bottom: 'furnace-top' }, shape: 'slab', height: 0.75, solid: true, opaque: false, light: 6, hardness: 1.6, sound: 'stone', tool: 'pickaxe', needsTool: 1, station: true }, // 88: 물약 솥 (우클릭하면 물약 만들기)
+  { key: 'mossBrick', name: '이끼 벽돌', color: 0x5a6258, faces: { top: 'moss-brick', side: 'moss-brick', bottom: 'moss-brick' }, solid: true, opaque: true, hardness: 1.8, sound: 'stone', tool: 'pickaxe', needsTool: 1 }, // 89: 이끼 벽돌 (지하 유적의 벽)
+  { key: 'hayBlock', name: '밀짚 더미', color: 0xd0a640, faces: { top: 'hay-top', side: 'hay-side', bottom: 'hay-top' }, solid: true, opaque: true, hardness: 0.5, sound: 'grass' }, // 90: 밀짚 더미 (마을 밭 옆, 밀 9개로 만듦)
 ];
 export const BLOCK_ID = {};                                                   // 이름으로 번호를 찾는 표입니다. 예: BLOCK_ID.grass → 1
 BLOCK_TYPES.forEach((type, id) => { BLOCK_ID[type.key] = id; });     // 표를 채웁니다.
@@ -262,13 +262,13 @@ export const TEXTURE_TILES = [
   { name: 'red-block', fallbackColor: '#c41a18' }, // 5단계 그림
   { name: 'quartz-block', fallbackColor: '#f0e8e0' }, // 5단계 그림
   { name: 'alloy-block', fallbackColor: '#46424a' }, // 5단계 그림
-  { name: 'star-ore', fallbackColor: '#c9a850' },   // [NEW] 별조각 광석
-  { name: 'spawner', fallbackColor: '#2c3a4e' },    // [NEW] 몬스터 소환석
-  { name: 'brew-top', fallbackColor: '#7a4ad0' },   // [NEW] 물약 솥 윗면
-  { name: 'brew-side', fallbackColor: '#4a4a54' },  // [NEW] 물약 솥 옆면
-  { name: 'moss-brick', fallbackColor: '#5a6258' }, // [NEW] 이끼 벽돌
-  { name: 'hay-side', fallbackColor: '#d0a640' },   // [NEW] 밀짚 더미 옆면
-  { name: 'hay-top', fallbackColor: '#dcb450' },    // [NEW] 밀짚 더미 윗면
+  { name: 'star-ore', fallbackColor: '#c9a850' },   // 별조각 광석
+  { name: 'spawner', fallbackColor: '#2c3a4e' },    // 몬스터 소환석
+  { name: 'brew-top', fallbackColor: '#7a4ad0' },   // 물약 솥 윗면
+  { name: 'brew-side', fallbackColor: '#4a4a54' },  // 물약 솥 옆면
+  { name: 'moss-brick', fallbackColor: '#5a6258' }, // 이끼 벽돌
+  { name: 'hay-side', fallbackColor: '#d0a640' },   // 밀짚 더미 옆면
+  { name: 'hay-top', fallbackColor: '#dcb450' },    // 밀짚 더미 윗면
 ];
 export const TILE_INDEX = {};                                                  // 칸 이름 → 몇 번째 칸인지
 TEXTURE_TILES.forEach((tile, index) => { TILE_INDEX[tile.name] = index; }); // 표를 채웁니다.

@@ -1,7 +1,7 @@
 /**
  * projectiles.js
  * 역할: 화살이 아닌 날아가는 것을 움직인다. 불씨 정령의 불덩이, 보스의 별똥, 던진 공허 구슬, 길을 알려 주는 별의 눈.
- * 사용처: main.js(매 프레임), mobs.js·boss.js(쏘기), interaction.js(던지기)
+ * 사용처: main.js(매 프레임), mobs.js·boss-flight.js(쏘기), item-use.js(던지기)
  */
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
@@ -13,7 +13,8 @@ import { getBlock } from './world.js'; // 월드(world.js)에서 가져옵니다
 import { isBodyBlocked } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { damagePlayer, hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js'; // 파편(particles.js)에서 가져옵니다.
-import { buildItemGeometry, toolMaterial, ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { buildItemGeometry, toolMaterial } from './item-models.js'; // 물건 입체 모양(item-models.js)에서 가져옵니다.
+import { ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { getAltar } from './dimensions.js'; // 별의 제단(dimensions.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.

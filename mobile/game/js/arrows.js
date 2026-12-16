@@ -2,7 +2,7 @@
  * arrows.js
  * 역할: 활로 쏜 화살을 날린다. 중력으로 포물선을 그리며 날아가 몬스터·동물에 맞으면 피해를 주고, 블록에 맞으면 박혀 있다가 사라진다.
  *       해골 궁수가 쏜 화살은 플레이어에 맞고, 내가 쏜 박힌 화살은 다시 주울 수 있다.
- * 사용처: interaction.js가 활을 놓을 때 shootArrow()를 부르고, main.js가 매 프레임 updateArrows(dt)를 부른다.
+ * 사용처: item-use.js가 활을 놓을 때 shootArrow()를 부르고, main.js가 매 프레임 updateArrows(dt)를 부른다.
  */
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
@@ -10,14 +10,15 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { scene, clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { findMobAt, hitMob } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { findMobAt } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { hitMob } from './mob-damage.js'; // 몹이 맞는 일(mob-damage.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다. (해골 화살이 플레이어에 맞는지)
 import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (박힌 화살 줍기)
-import { ITEM_ID } from './items.js'; // 물건 번호(items.js)에서 가져옵니다.
+import { ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
-import { shatterCrystal } from './boss.js'; // 회복 수정 깨기(boss.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './light-shader.js'; // 빛 재질(light-shader.js)에서 가져옵니다.
+import { shatterCrystal } from './boss-crystals.js'; // 회복 수정(boss-crystals.js)에서 가져옵니다.
 
 export const arrows = [];          // 지금 세계에 있는 화살 목록
 // PERF: 화살 모양과 재질은 한 번만 만들어 모든 화살이 같이 씁니다. 화살이 사라질 때는 무대에서만 빼고 dispose는 하지 않습니다. (계속 다시 쓰므로)

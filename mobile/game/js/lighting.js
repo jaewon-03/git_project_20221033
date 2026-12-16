@@ -10,7 +10,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { chunks, toChunkCoords, getBlockIndex } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { playerLight } from './lightShader.js'; // 빛 재질 값(lightShader.js)에서 가져옵니다.
+import { playerLight } from './light-shader.js'; // 빛 재질 값(light-shader.js)에서 가져옵니다.
 
 export const MAX_LIGHT = 15;                                                       // 가장 밝은 빛 단계 (하늘 바로 아래)
 const LEVEL_BRIGHTNESS = Array.from({ length: MAX_LIGHT + 1 }, (_, level) => CONFIG.LIGHT_FALLOFF ** (MAX_LIGHT - level)); // 단계 → 밝기(0~1) 표

@@ -1,7 +1,7 @@
 /**
- * fishing.js  [NEW] 새 파일
+ * fishing.js  새 파일
  * 역할: 낚시: 물을 보고 낚싯대를 우클릭하면 찌를 던지고, 찌가 쑥 들어갈 때 다시 우클릭하면 잡는다.
- * 사용처: interaction.js가 낚싯대를 쓸 때 useFishingRod(), main.js가 매 프레임 updateFishing(dt)를 부른다.
+ * 사용처: item-use.js가 낚싯대를 쓸 때 useFishingRod(), main.js가 매 프레임 updateFishing(dt)를 부른다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값
@@ -9,7 +9,7 @@ import { state } from './state.js';                                // 게임 상
 import { scene, camera } from './scene.js';                        // 장면과 카메라
 import { isSolid, isLiquid, isLava } from './blocks.js';           // 블록 성질
 import { getBlock } from './world.js';                             // 블록 읽기
-import { getIdByKey, getItemName, ITEM_ID } from './items.js';     // 물건
+import { getIdByKey, getItemName, ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { getSelectedItemId, wearSelectedTool } from './inventory.js'; // 든 물건
 import { spawnDrop } from './drops.js';                            // 떨어진 물건
 import { spawnXpOrbs } from './survival.js';                       // 경험치

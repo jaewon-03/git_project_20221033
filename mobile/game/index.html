@@ -32,8 +32,8 @@
     <span id="armor-chip" class="status-chip is-hidden" role="meter" aria-label="갑옷" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">🛡️ <b id="armor-text">0</b></span> <!-- 갑옷이 막아 주는 정도 -->
     <span id="air-chip" class="status-chip is-hidden" role="meter" aria-label="숨" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">숨 <span id="air-bubbles" aria-hidden="true"></span></span> <!-- 물속에서 남은 숨 (방울 10개) -->
     <span id="compass-chip" class="status-chip is-hidden">🧭 <span id="compass-needle" aria-hidden="true">▲</span> <span id="compass-text"></span></span> <!-- 나침반: 들고 있을 때만 -->
-    <span id="effect-chip" class="status-chip is-hidden" aria-label="물약 효과"></span> <!-- [NEW] [NEW] 물약 효과와 남은 시간 (js/effects.js) -->
-    <span id="meteor-chip" class="status-chip is-hidden" aria-label="유성이 떨어진 쪽"></span> <!-- [NEW] [NEW] 유성 방향과 거리 (js/meteors.js) -->
+    <span id="effect-chip" class="status-chip is-hidden" aria-label="물약 효과"></span> <!-- 물약 효과와 남은 시간 (js/effects.js) -->
+    <span id="meteor-chip" class="status-chip is-hidden" aria-label="유성이 떨어진 쪽"></span> <!-- 유성 방향과 거리 (js/meteors.js) -->
   </div>
   <!-- 경험치 막대: 아래 9칸 바로 위. 가운데 숫자가 레벨입니다. -->
   <div id="xp-bar" role="meter" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="xp-fill"></div><span id="xp-level">0</span></div>
@@ -46,7 +46,7 @@
   <div id="lava-tint" aria-hidden="true"></div> <!-- 용암에 잠기면 주황으로 덮는 막 -->
   <div id="burn-overlay" aria-hidden="true"></div> <!-- 몸에 불이 붙으면 화면 아래에 이는 불길 -->
   <p id="game-message" role="status"></p> <!-- 저장 불러옴·초기화 같은 안내가 잠깐 뜨는 자리입니다. -->
-  <div id="journal-toast" class="journal-toast" role="status"></div> <!-- [NEW] [NEW] 목표를 이뤘을 때 오른쪽에서 나오는 알림 (js/journal.js) -->
+  <div id="journal-toast" class="journal-toast" role="status"></div> <!-- 목표를 이뤘을 때 오른쪽에서 나오는 알림 (js/journal.js) -->
   <p id="selected-block-name" aria-live="polite"></p> <!-- 블록을 고르면 이름이 잠깐 보입니다. -->
   <ol id="inventory-bar" aria-label="인벤토리 (숫자키 1~9)"></ol> <!-- 인벤토리 9칸. 칸은 js/inventory.js가 만듭니다. (블록 그림·개수가 바뀌므로) -->
   <div id="underwater-tint" aria-hidden="true"></div> <!-- 물속에서 화면을 파랗게 덮는 판입니다. -->
@@ -59,23 +59,23 @@
       <h1 class="game-title">Voxel World</h1> <!-- 게임 이름입니다. -->
       <p id="start-hint" class="start-hint">화면을 클릭하면 시작해요</p> <!-- 시작 방법 안내입니다. 멈췄을 때는 '이어서 해요'로 바뀝니다. -->
       <button type="button" id="mode-button" class="mode-button" aria-pressed="false">⚔️ 서바이벌 모드 · 눌러서 크리에이티브로</button> <!-- 크리에이티브 모드 켜고 끄기 (G 키와 같음) -->
-      <div id="difficulty-box" class="difficulty-box" role="group" aria-label="난이도"> <!-- [NEW] [NEW] 난이도 고르기 -->
-        <button type="button" data-difficulty="easy" aria-pressed="false">🌱 쉬움</button> <!-- [NEW] [NEW] 쉬움 -->
-        <button type="button" data-difficulty="normal" aria-pressed="true">⚔️ 보통</button> <!-- [NEW] [NEW] 보통 -->
-        <button type="button" data-difficulty="hard" aria-pressed="false">🔥 어려움</button> <!-- [NEW] [NEW] 어려움 -->
-      </div> <!-- [NEW] [NEW] 난이도 단추 끝 -->
-      <p id="difficulty-note" class="difficulty-note"></p> <!-- [NEW] [NEW] 고른 난이도 설명 (difficulty.js가 채움) -->
+      <div id="difficulty-box" class="difficulty-box" role="group" aria-label="난이도"> <!-- 난이도 고르기 -->
+        <button type="button" data-difficulty="easy" aria-pressed="false">🌱 쉬움</button> <!-- 쉬움 -->
+        <button type="button" data-difficulty="normal" aria-pressed="true">⚔️ 보통</button> <!-- 보통 -->
+        <button type="button" data-difficulty="hard" aria-pressed="false">🔥 어려움</button> <!-- 어려움 -->
+      </div> <!-- 난이도 단추 끝 -->
+      <p id="difficulty-note" class="difficulty-note"></p> <!-- 고른 난이도 설명 (difficulty.js가 채움) -->
       <ul class="control-list"> <!-- 조작 방법 목록입니다. -->
         <li><kbd>마우스</kbd> 둘러보기</li> <!-- 시야 회전 안내입니다. -->
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 또는 <kbd>W</kbd> 두 번 달리기</li> <!-- 이동 키 안내입니다. 달리기 -->
         <li><kbd>좌클릭</kbd> 꾹 눌러 캐기·때리기 (곡괭이 돌, 도끼 나무, 삽 흙이 빠름)</li> <!-- 블록 캐기·공격 안내입니다. 도끼·삽 -->
         <li><kbd>우클릭</kbd> 블록 놓기 · 활 쏘기 · 꾹 눌러 먹기 · 갑옷 입기 · 괭이로 밭 갈기</li> <!-- 손에 든 물건 쓰기 안내 -->
         <li><kbd>우클릭</kbd> 작업대·화로·상자·마법부여대 열기 · 문 여닫기 · 침대 · 폭약 불붙이기</li> <!-- 놓인 블록 쓰기 안내를 한 줄로 나눔 -->
-        <li><kbd>우클릭</kbd> 주민과 거래 · 동물에게 먹이 · 낚싯대 던지기 · 방패로 막기(누르고 있기)</li> <!-- [NEW] [NEW] 새로 생긴 조작 -->
+        <li><kbd>우클릭</kbd> 주민과 거래 · 동물에게 먹이 · 낚싯대 던지기 · 방패로 막기(누르고 있기)</li> <!-- 새로 생긴 조작 -->
         <li><kbd>Q</kbd> 든 물건 하나 버리기 · 사다리에서 <kbd>W</kbd>·<kbd>Space</kbd> 오르기</li> <!-- 버리기·사다리 -->
         <li><kbd>G</kbd> 크리에이티브 모드 · <kbd>Space</kbd> 두 번 날기 · <kbd>휠 클릭</kbd> 블록 고르기 · <kbd>T</kbd> 다른 세계로 이동·보스 부르기</li> <!-- 크리에이티브 조작 -->
         <li>🔥 흑요석 틀에 <b>점화석</b> → 지옥 · 🌌 <b>별의 눈</b>을 던져 제단 찾기 → 공허의 섬</li> <!-- 다른 세계로 가는 법 -->
-        <li><kbd>J</kbd> 모험 일지 — 다음에 무엇을 할지 알려 줘요</li> <!-- [NEW] [NEW] 목표 목록 -->
+        <li><kbd>J</kbd> 모험 일지 — 다음에 무엇을 할지 알려 줘요</li> <!-- 목표 목록 -->
         <li><kbd>E</kbd> 가방·만들기 (작업대·화로 근처에서 도구·굽기)</li> <!-- 가방·만들기 안내 -->
         <li><kbd>Space</kbd> 점프 · 물속에서 헤엄</li> <!-- 점프 안내입니다. 수영 -->
         <li><kbd>1</kbd>~<kbd>9</kbd> 또는 휠 고르기 (<kbd>7</kbd> 검 · <kbd>8</kbd> 활 · <kbd>9</kbd> 곡괭이)</li> <!-- 인벤토리 안내입니다. 9칸 무기 칸 -->
@@ -108,12 +108,12 @@
         <ul id="enchant-options" class="recipe-list"></ul> <!-- 선택지 세 개 (js/enchanting.js가 만듦) -->
         <p class="panel-help">왼쪽 숫자만큼 레벨과 청금석을 써요 · 레벨은 몬스터를 잡거나 광석을 캐면 올라요 · <kbd>E</kbd> 닫기</p> <!-- 안내 -->
       </section>
-      <section id="trade-section" class="craft-section trade-section is-hidden"> <!-- [NEW] [NEW] 주민을 우클릭하면 만들기 대신 보임 -->
-        <h2 id="trade-title" class="panel-title">가게</h2> <!-- [NEW] [NEW] 누구의 가게인지 -->
-        <p id="trade-info" class="station-info"></p> <!-- [NEW] [NEW] 가진 에메랄드 -->
-        <ul id="trade-list" class="recipe-list"></ul> <!-- [NEW] [NEW] 거래 단추 (js/villagers.js가 만듦) -->
-        <p class="panel-help">왼쪽을 주고 오른쪽을 받아요 · <kbd>Shift</kbd>+클릭 여러 번 · <kbd>E</kbd> 닫기</p> <!-- [NEW] [NEW] 사용법 -->
-      </section> <!-- [NEW] [NEW] 거래 칸 끝 -->
+      <section id="trade-section" class="craft-section trade-section is-hidden"> <!-- 주민을 우클릭하면 만들기 대신 보임 -->
+        <h2 id="trade-title" class="panel-title">가게</h2> <!-- 누구의 가게인지 -->
+        <p id="trade-info" class="station-info"></p> <!-- 가진 에메랄드 -->
+        <ul id="trade-list" class="recipe-list"></ul> <!-- 거래 단추 (js/villagers.js가 만듦) -->
+        <p class="panel-help">왼쪽을 주고 오른쪽을 받아요 · <kbd>Shift</kbd>+클릭 여러 번 · <kbd>E</kbd> 닫기</p> <!-- 사용법 -->
+      </section> <!-- 거래 칸 끝 -->
       <section id="creative-section" class="craft-section creative-section is-hidden"> <!-- 크리에이티브: 모든 블록·물건 고르기 -->
         <h2 class="panel-title">모든 물건</h2> <!-- 제목 -->
         <div id="palette-tabs" class="palette-tabs" role="group" aria-label="물건 종류"></div> <!-- 탭 단추는 creative.js가 넣습니다 -->
@@ -131,19 +131,19 @@
     <div id="cursor-item" class="is-hidden" aria-hidden="true"></div> <!-- 집은 물건이 마우스를 따라다니는 자리 -->
   </div>
 
-  <!-- [NEW] [NEW] 모험 일지: J 키로 엽니다. 목표 목록은 js/journal.js가 만듭니다. -->
-  <div id="journal-screen" class="is-hidden" role="dialog" aria-label="모험 일지"> <!-- [NEW] [NEW] 모험 일지 창 -->
-    <div class="journal-panel"> <!-- [NEW] [NEW] 가운데 판 -->
-      <div class="journal-head"> <!-- [NEW] [NEW] 위쪽: 제목과 닫기 -->
-        <h2 class="panel-title">📖 모험 일지</h2> <!-- [NEW] [NEW] 제목 -->
-        <button type="button" id="journal-close" class="journal-close">닫기 <kbd>J</kbd></button> <!-- [NEW] [NEW] 닫기 단추 -->
-      </div> <!-- [NEW] [NEW] 일지 머리글 끝 -->
-      <p id="journal-count" class="station-info"></p> <!-- [NEW] [NEW] 몇 개 이뤘는지 -->
-      <div class="journal-track" aria-hidden="true"><div id="journal-fill"></div></div> <!-- [NEW] [NEW] 이룬 만큼 차는 막대 -->
-      <div id="journal-list" class="journal-list"></div> <!-- [NEW] [NEW] 목표 목록 -->
-      <p class="panel-help">목표를 이루면 경험치를 받아요 · 크리에이티브 모드에서는 기록되지 않아요</p> <!-- [NEW] [NEW] 안내 -->
-    </div> <!-- [NEW] [NEW] 일지 판 끝 -->
-  </div> <!-- [NEW] [NEW] 모험 일지 창 끝 -->
+  <!-- 모험 일지: J 키로 엽니다. 목표 목록은 js/journal.js가 만듭니다. -->
+  <div id="journal-screen" class="is-hidden" role="dialog" aria-label="모험 일지"> <!-- 모험 일지 창 -->
+    <div class="journal-panel"> <!-- 가운데 판 -->
+      <div class="journal-head"> <!-- 위쪽: 제목과 닫기 -->
+        <h2 class="panel-title">📖 모험 일지</h2> <!-- 제목 -->
+        <button type="button" id="journal-close" class="journal-close">닫기 <kbd>J</kbd></button> <!-- 닫기 단추 -->
+      </div> <!-- 일지 머리글 끝 -->
+      <p id="journal-count" class="station-info"></p> <!-- 몇 개 이뤘는지 -->
+      <div class="journal-track" aria-hidden="true"><div id="journal-fill"></div></div> <!-- 이룬 만큼 차는 막대 -->
+      <div id="journal-list" class="journal-list"></div> <!-- 목표 목록 -->
+      <p class="panel-help">목표를 이루면 경험치를 받아요 · 크리에이티브 모드에서는 기록되지 않아요</p> <!-- 안내 -->
+    </div> <!-- 일지 판 끝 -->
+  </div> <!-- 모험 일지 창 끝 -->
 
   <!-- 게임 오버 화면: 체력이 0이 되면 나옵니다. 누르거나 Enter로 다시 시작합니다. -->
   <div id="game-over-screen" class="overlay is-hidden">

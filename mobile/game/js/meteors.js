@@ -1,5 +1,5 @@
 /**
- * meteors.js  [NEW] 새 파일
+ * meteors.js  새 파일
  * 역할: 밤에 가끔 유성이 떨어진다. 떨어진 자리에는 구덩이와 별조각 광석이 생기고, 빛기둥이 위치를 알려 준다.
  * 사용처: main.js가 매 프레임 updateMeteors(dt)를 부르고, travel.js가 세계를 옮길 때 clearMeteor()를 부른다.
  */
@@ -12,7 +12,8 @@ import { getBlock, setBlocks, findSurfaceY, changedBlocks, chunks, toChunkCoords
 import { getVillagesNear } from './structures.js';                 // 마을을 피하려고
 import { getAltar } from './dimensions.js';                        // 별의 제단도 피함
 import { isNight } from './sky.js';                                // 밤인지
-import { mobs, hitMob } from './mobs.js';                          // 맞는 것들
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { hitMob } from './mob-damage.js'; // 몹이 맞는 일(mob-damage.js)에서 가져옵니다.
 import { damagePlayer } from './health.js';                        // 사람도 맞으면 아픔
 import { spawnColorParticles } from './particles.js';              // 불꽃
 import { completeGoal } from './journal.js';                       // 모험 일지

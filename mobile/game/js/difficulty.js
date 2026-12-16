@@ -1,8 +1,8 @@
 /**
- * difficulty.js  [NEW] 새 파일
+ * difficulty.js  새 파일
  * 역할: 난이도(쉬움·보통·어려움)를 고르고, 다른 파일에 지금 난이도의 배율을 알려 준다.
  * 배율 값은 config.js의 DIFFICULTY에 있다. 게임 중에 바꿔도 바로 적용된다.
- * 사용처: main.js가 setUpDifficulty()로 시작하고, health.js·mobs.js·boss.js·spawners.js가 getRules()로 배율을 묻는다.
+ * 사용처: main.js가 setUpDifficulty()로 시작하고, health.js·mob-damage.js·mob-spawning.js·boss.js·spawners.js가 getRules()로 배율을 묻는다.
  */
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태

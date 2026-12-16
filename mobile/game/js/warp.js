@@ -1,20 +1,22 @@
 /**
  * warp.js
  * 역할: 크리에이티브의 '이동·보스' 탭. 단추를 누르면 다른 세계로 바로 이동하거나 보스를 불러낸다.
- * 사용처: creative.js(탭), interaction.js(보스 소환 알)
+ * 사용처: creative.js(탭), item-use.js(보스 소환 알)
  */
 
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
 import { warpTo, getWorldLabel } from './travel.js'; // 이동(travel.js)에서 가져옵니다.
-import { getBoss, getBossWords, summonBoss, dismissBoss, restoreCrystals } from './boss.js'; // 보스(boss.js)에서 가져옵니다.
+import { getBoss, getBossWords } from './boss-info.js'; // 보스 정보(boss-info.js)에서 가져옵니다.
+import { summonBoss, dismissBoss } from './boss.js'; // 보스(boss.js)에서 가져옵니다.
+import { restoreCrystals } from './boss-crystals.js'; // 회복 수정(boss-crystals.js)에서 가져옵니다.
 import { showMessage, warpPanel } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
 // 단추 목록: [그림, 이름, 설명, 누르면 할 일]
 const PLACES = [
   ['🌳', '지상 세계', '떠났던 자리로 돌아가기', () => warpTo('over')], // 지상
   ['🏠', '시작 자리', '처음 시작한 곳', () => warpTo('home')],  // 시작 자리
-  ['🏘️', '마을', '주민과 에메랄드로 거래하는 곳', () => warpTo('village')], // [NEW] 마을
-  ['🗝️', '지하 유적', '보물 상자와 몬스터 소환석', () => warpTo('dungeon')], // [NEW] 유적
+  ['🏘️', '마을', '주민과 에메랄드로 거래하는 곳', () => warpTo('village')], // 마을
+  ['🗝️', '지하 유적', '보물 상자와 몬스터 소환석', () => warpTo('dungeon')], // 유적
   ['✨', '별의 제단', '공허의 섬으로 가는 문이 있는 곳', () => warpTo('altar')], // 제단
   ['🔥', '지옥', '용암 바다와 도깨비', () => warpTo('hell')],   // 지옥
   ['🌌', '공허의 섬', '공허 용이 지키는 하늘 섬', () => warpTo('void')], // 공허

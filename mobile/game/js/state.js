@@ -84,10 +84,10 @@ export const state = { // 게임의 현재 상태를 한곳에 모음
   isBossDefeated: false,                                        // 공허 용을 이겼는지
   isSafeLanding: false,                                         // 날다가 서바이벌로 바꿨으면 첫 착지는 다치지 않음
   isMantaDefeated: false,                                       // 공허 가오리를 이겼는지
-  effects: {},                                                  // [NEW] 물약 효과와 남은 시간(초) { speed: 60 }
-  isBlocking: false,                                            // [NEW] 방패로 막고 있는지
-  pushX: 0,                                                     // [NEW] 보스에게 밀리는 빠르기 (좌우)
-  pushZ: 0,                                                     // [NEW] 보스에게 밀리는 빠르기 (앞뒤)
-  difficulty: 'normal',                                         // [NEW] 난이도 ('easy' 쉬움, 'normal' 보통, 'hard' 어려움)
-  isJournalOpen: false,                                         // [NEW] 모험 일지를 열었는지 (J 키)
+  effects: {},                                                  // 물약 효과와 남은 시간(초) { speed: 60 }
+  isBlocking: false,                                            // 방패로 막고 있는지
+  pushX: 0,                                                     // 보스에게 밀리는 빠르기 (좌우)
+  pushZ: 0,                                                     // 보스에게 밀리는 빠르기 (앞뒤)
+  difficulty: 'normal',                                         // 난이도 ('easy' 쉬움, 'normal' 보통, 'hard' 어려움)
+  isJournalOpen: false,                                         // 모험 일지를 열었는지 (J 키)
 };

@@ -6,21 +6,21 @@
  */
 
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
-import { renderDifficulty } from './difficulty.js'; // [NEW] 난이도 설명
+import { renderDifficulty } from './difficulty.js'; // 난이도 설명
 import { BLOCK_TYPES, BLOCK_ID } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { ITEM_TYPES, isItem, getItemName } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { createSlotElement, drawSlotIcon, renderHotbar } from './inventory.js'; // 칸 그림(inventory.js)에서 가져옵니다.
 import { savePlayer } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { getBoss, getBossWords } from './boss.js'; // 보스(boss.js)에서 가져옵니다.
+import { getBoss, getBossWords } from './boss-info.js'; // 보스 정보(boss-info.js)에서 가져옵니다.
 import { renderWarpPanel } from './warp.js'; // 이동·보스 탭(warp.js)에서 가져옵니다.
 import { showMessage, modeButton, paletteTabs, paletteGrid, paletteHelp, warpPanel, creativeSection } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
 // 손에 들 수 없는 블록 (물·용암은 양동이로, 문·사다리·밀은 물건으로 놓음)
 const HIDDEN_BLOCKS = new Set(['air', 'water', 'lava', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hellPortalX', 'hellPortalZ', 'starPortal']);
 // 자연에서 나는 블록 (나머지 블록은 '건축' 탭)
-const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'mossBrick', 'spawner', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']); // [NEW] '자연·광석' 탭에 넣을 블록
-const TOOL_KINDS = new Set(['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'bow', 'armor', 'lighter', 'bucket', 'compass', 'ammo', 'pearl', 'eye', 'rod', 'shield', 'staff', 'boomerang', 'potion']); // [NEW] 도구 탭에 넣을 종류
+const NATURE_BLOCKS = new Set(['grass', 'dirt', 'stone', 'wood', 'snow', 'sand', 'leaves', 'tallGrass', 'flowerRed', 'flowerYellow', 'mushroom', 'sapling', 'bedrock', 'hellRock', 'glowRock', 'mireSand', 'basalt', 'obsidian', 'voidStone', 'mossBrick', 'spawner', 'hotStone', 'emberMoss', 'emberShroom', 'voidFlower']); // '자연·광석' 탭에 넣을 블록
+const TOOL_KINDS = new Set(['sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'bow', 'armor', 'lighter', 'bucket', 'compass', 'ammo', 'pearl', 'eye', 'rod', 'shield', 'staff', 'boomerang', 'potion']); // 도구 탭에 넣을 종류
 
 /** 블록·물건이 들어갈 탭 이름. 목록에 없으면 null */
 function getTab(id) {
@@ -104,7 +104,7 @@ export function applyMode() {
   creativeSection.classList.toggle('is-hidden', !state.isCreative); // 물건 목록
   modeButton.textContent = state.isCreative ? '🛠️ 크리에이티브 모드 · 눌러서 서바이벌로' : '⚔️ 서바이벌 모드 · 눌러서 크리에이티브로'; // 단추 글
   modeButton.setAttribute('aria-pressed', String(state.isCreative)); // 켜짐 상태
-  renderDifficulty();                                           // [NEW] 난이도 설명도 모드에 맞게
+  renderDifficulty();                                           // 난이도 설명도 모드에 맞게
 }
 
 /** 크리에이티브 ↔ 서바이벌 */

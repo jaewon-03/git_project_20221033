@@ -9,7 +9,7 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { useEntityLight, playerLight } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
+import { useEntityLight, playerLight } from './light-shader.js'; // 빛 재질(light-shader.js)에서 가져옵니다.
 
 export const particles = [];                                           // 지금 날아다니는 조각 목록입니다.
 // PERF: 조각 모양(상자)은 하나를 만들어 모든 조각이 같이 씁니다. 계속 쓰므로 지우지(dispose) 않습니다.

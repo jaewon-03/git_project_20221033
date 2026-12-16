@@ -1,15 +1,15 @@
 /**
  * chests.js
  * 역할: 상자 블록 안에 넣어 둔 물건(상자마다 27칸)을 기억하고 저장·불러오기 한다.
- * 사용처: crafting.js(상자 화면), interaction.js(상자 부수면 쏟기), storage.js(저장), main.js(처음 불러오기)
+ * 사용처: crafting.js(상자 화면), breaking.js(상자 부수면 쏟기), storage.js(저장), main.js(처음 불러오기)
  * NOTE: 상자 좌표 키("x,y,z") → 27칸 목록. 빈 상자는 저장하지 않는다. 저장 키는 CONFIG.CHEST_STORAGE_KEY
  */
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 현재 상태(state.js)에서 가져옵니다.
-import { getLootKind, rollLoot } from './structures.js';           // [NEW] 마을·유적 상자의 보물
-import { makeStack } from './inventory.js';                        // [NEW] 물건 묶음 만들기
-import { getIdByKey } from './items.js';                           // [NEW] 이름으로 번호 찾기
+import { getLootKind, rollLoot } from './structures.js';           // 마을·유적 상자의 보물
+import { makeStack } from './inventory.js';                        // 물건 묶음 만들기
+import { getIdByKey } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { stackToSave, stackFromSave } from './storage.js'; // 칸을 저장 모양으로 바꾸는 함수(storage.js)에서 가져옵니다.
 
 export const chestContents = new Map(); // 상자 좌표 키 → 27칸 목록 (물건 또는 null)
@@ -18,17 +18,17 @@ function toChestKey(blockKey) {
   return state.dimension === 'over' ? blockKey : `${state.dimension}:${blockKey}`; // 같은 좌표라도 세계마다 다른 상자
 }
 
-/** [NEW] 처음 여는 상자의 27칸을 만든다. 마을·유적 상자면 보물을 흩어 놓는다. */
+/** 처음 여는 상자의 27칸을 만든다. 마을·유적 상자면 보물을 흩어 놓는다. */
 function fillNewChest(blockKey) {
-  const slots = Array(CONFIG.CHEST_SIZE).fill(null);               // [NEW] 빈 칸
-  const kind = getLootKind(blockKey);                              // [NEW] 보물 상자인가
-  if (!kind) return slots;                                         // [NEW] 아니면 빈 상자
-  rollLoot(kind).forEach(([itemKey, count]) => {                   // [NEW] 보물마다
-    let index = Math.floor(Math.random() * slots.length);          // [NEW] 아무 칸이나
-    while (slots[index]) index = (index + 1) % slots.length;       // [NEW] 차 있으면 다음 칸
-    slots[index] = makeStack(getIdByKey(itemKey), count);          // [NEW] 넣기
+  const slots = Array(CONFIG.CHEST_SIZE).fill(null);               // 빈 칸
+  const kind = getLootKind(blockKey);                              // 보물 상자인가
+  if (!kind) return slots;                                         // 아니면 빈 상자
+  rollLoot(kind).forEach(([itemKey, count]) => {                   // 보물마다
+    let index = Math.floor(Math.random() * slots.length);          // 아무 칸이나
+    while (slots[index]) index = (index + 1) % slots.length;       // 차 있으면 다음 칸
+    slots[index] = makeStack(getIdByKey(itemKey), count);          // 넣기
   });
-  return slots;                                                    // [NEW] 완성
+  return slots;                                                    // 완성
 }
 
 /**
@@ -37,7 +37,7 @@ function fillNewChest(blockKey) {
  */
 export function getChestSlots(blockKey) {
   const key = toChestKey(blockKey);                             // 세계를 붙인 키
-  if (!chestContents.has(key)) chestContents.set(key, fillNewChest(blockKey)); // [NEW] 처음 열면 새로 채움 (내가 놓은 상자는 빈 칸)
+  if (!chestContents.has(key)) chestContents.set(key, fillNewChest(blockKey)); // 처음 열면 새로 채움 (내가 놓은 상자는 빈 칸)
   return chestContents.get(key);                                // 그 상자의 칸 목록
 }
 
@@ -47,9 +47,9 @@ export function getChestSlots(blockKey) {
  */
 export function takeAllFromChest(blockKey) {
   const key = toChestKey(blockKey);                             // 세계를 붙인 키
-  const slots = getChestSlots(blockKey);                           // [NEW] 안 열어 본 보물 상자도 채워서
-  if (getLootKind(blockKey)) chestContents.set(key, Array(CONFIG.CHEST_SIZE).fill(null)); // [NEW] 보물 상자는 '비었음'을 기억 (같은 자리에서 또 나오지 않게)
-  else chestContents.delete(key);                                  // [NEW] 내 상자는 지움
+  const slots = getChestSlots(blockKey);                           // 안 열어 본 보물 상자도 채워서
+  if (getLootKind(blockKey)) chestContents.set(key, Array(CONFIG.CHEST_SIZE).fill(null)); // 보물 상자는 '비었음'을 기억 (같은 자리에서 또 나오지 않게)
+  else chestContents.delete(key);                                  // 내 상자는 지움
   return slots.filter(Boolean);                                 // 물건이 든 칸만
 }
 
@@ -57,8 +57,8 @@ export function takeAllFromChest(blockKey) {
 export function saveChests() {
   const data = {};                                              // 저장할 내용
   chestContents.forEach((slots, key) => {                       // 상자마다
-    if (slots.some(Boolean)) data[key] = slots.map(stackToSave);   // [NEW] 물건이 있는 상자만
-    else if (!key.includes(':') && getLootKind(key, 'over')) data[key] = []; // [NEW] 다 꺼낸 보물 상자는 빈 채로 기억
+    if (slots.some(Boolean)) data[key] = slots.map(stackToSave);   // 물건이 있는 상자만
+    else if (!key.includes(':') && getLootKind(key, 'over')) data[key] = []; // 다 꺼낸 보물 상자는 빈 채로 기억
   });
   try {                                                         // 저장이 막혀도 게임은 계속
     if (Object.keys(data).length === 0) localStorage.removeItem(CONFIG.CHEST_STORAGE_KEY); // 빈 상자뿐이면 저장 칸을 비움

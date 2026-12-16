@@ -12,8 +12,8 @@ import { underwaterTint, lavaTint, timeIndicator } from './ui.js'; // 화면 요
 import { getWeatherDarkness, getLightningGlow, getWeatherIcon } from './weather.js'; // 날씨(weather.js)에서 가져옵니다.
 import { getLightLevels } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { getDimension } from './dimensions.js'; // 세계마다 하늘 색(dimensions.js)에서 가져옵니다.
-import { sharedLightUniforms } from './lightShader.js'; // 최소 밝기(lightShader.js)에서 가져옵니다.
-import { hasEffect } from './effects.js'; // [NEW] 밤눈 물약
+import { sharedLightUniforms } from './light-shader.js'; // 최소 밝기(light-shader.js)에서 가져옵니다.
+import { hasEffect } from './effects.js'; // 밤눈 물약
 
 const SKY_DISTANCE = 170;                                   // 해·달·별을 카메라에서 이만큼 떨어진 곳에 둡니다. (안개 영향 없음)
 const dayColor = new THREE.Color(CONFIG.DAY_SKY_COLOR);     // 낮 하늘색
@@ -211,10 +211,10 @@ export function updateSky(dt) {
   cloudMaterial.color.setScalar((0.14 + daylight * 0.86) * (1 - darkness * 0.9)); // 밤에는 구름도 어둡게 비구름은 잿빛
   cloudMaterial.opacity = 0.85 + state.rainLevel * 0.13;     // 비가 오면 구름이 짙게
   if (!world.hasSky) applyOtherWorldSky(world, eye);              // 지옥·공허의 섬이면 하늘과 빛을 그 세계 것으로
-  if (hasEffect('night')) {                                      // [NEW] 밤눈 물약: 어두운 곳도 환하게
-    sharedLightUniforms.uMinLight.value = 0.85;                  // [NEW] 빛이 없어도 밝게
-    skyLight.intensity = Math.max(skyLight.intensity, 0.95);     // [NEW] 하늘빛도
-    caveLight = 1;                                               // [NEW] 동굴 안개도 걷힘
+  if (hasEffect('night')) {                                      // 밤눈 물약: 어두운 곳도 환하게
+    sharedLightUniforms.uMinLight.value = 0.85;                  // 빛이 없어도 밝게
+    skyLight.intensity = Math.max(skyLight.intensity, 0.95);     // 하늘빛도
+    caveLight = 1;                                               // 동굴 안개도 걷힘
   }
   timeIndicator.textContent = !world.hasSky ? `${world.icon} ${world.name}` : `${getWeatherIcon() || (isNight() ? '🌙' : '☀️')} ${formatTimeOfDay(state.timeOfDay)}`; // 오른쪽 위 시계 비·눈·천둥이면 날씨 그림
 }

@@ -10,7 +10,7 @@ import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다
 import { BLOCK_ID, BLOCK_TYPES, isSolid } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getTerrainHeight, getBlockInColumn, getTreeInCell, forEachTreeBlock, hashToUnit, createNoise2D } from './terrain.js'; // 지형 생성(terrain.js)에서 가져옵니다.
 import { getDimensionBlock, fillDimensionColumn, getAltar, forEachAltarBlock } from './dimensions.js'; // 다른 세계 지형(dimensions.js)에서 가져옵니다.
-import { stampStructures, isInVillage } from './structures.js'; // [NEW] 마을·지하 유적
+import { stampStructures, isInVillage } from './structures.js'; // 마을·지하 유적
 import { buildChunkMesh } from './mesher.js'; // 청크 그리기(mesher.js)에서 가져옵니다.
 import { lightInfoChanged } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
@@ -98,7 +98,7 @@ export function createChunk(cx, cz) {
     plantTrees(cx, cz, blocks);                                              // 나무를 심습니다. (옆 청크 나무의 잎이 넘어오는 것도 포함)
     plantDecorations(cx, cz, blocks, heights);                               // 잔디 위에 풀·꽃·버섯을 심습니다.
     stampAltar(cx, cz, blocks);                                              // 별의 제단이 걸치면 놓습니다.
-    stampStructures(cx, cz, (x, y, z, blockId) => { blocks[getBlockIndex(x - cx * size, y, z - cz * size)] = blockId; }); // [NEW] 마을과 지하 유적을 얹음
+    stampStructures(cx, cz, (x, y, z, blockId) => { blocks[getBlockIndex(x - cx * size, y, z - cz * size)] = blockId; }); // 마을과 지하 유적을 얹음
   }
   applyChangedBlocks(cx, cz, blocks);                                        // 사람이 바꿔 둔 블록을 덮어씁니다.
   const chunk = { cx, cz, blocks, mesh: null, waterMesh: null, lavaMesh: null, isMeshed: false }; // 청크 정보를 묶습니다. (isMeshed: 화면에 그렸는지)
@@ -146,7 +146,7 @@ function plantTrees(cx, cz, blocks) {
     for (let cellX = Math.floor(minX / cell); cellX <= Math.floor(maxX / cell); cellX++) { //
       const tree = getTreeInCell(cellX, cellZ);                    // 그 칸의 나무입니다.
       if (!tree) continue;                                         // 없으면 다음 칸으로
-      if (isInVillage(tree.x, tree.z)) continue;               // [NEW] 마을 안에는 나무가 없음
+      if (isInVillage(tree.x, tree.z)) continue;               // 마을 안에는 나무가 없음
       forEachTreeBlock(tree, (x, y, z, blockId) => {               // 나무 블록마다
         const localX = x - cx * size;                              // 이 청크 안 x
         const localZ = z - cz * size;                              // 이 청크 안 z

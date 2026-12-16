@@ -10,9 +10,10 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { inventoryBar, selectedBlockName, showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다. 안내 글
 import { BLOCK_TYPES, BLOCK_ID, atlasCanvas, TILE_INDEX, TILE_SIZE_PX, getBlockShape } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다. 모양
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
-import { ITEM_ID, ITEM_TYPES, isItem, isTool, getItemName, drawItemIcon, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // [NEW] 무기·도구(items.js)에서 가져옵니다. 내구도·이름으로 번호 찾기
+import { ITEM_ID, ITEM_TYPES, isItem, isTool, getItemName, getStackLimit, getMaxDurability, getIdByKey, getStackLabel, getEnchantLevel } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { drawItemIcon } from './item-sprites.js'; // 물건 그림(item-sprites.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다. (도구가 부서지는 소리)
-import { noticeItem } from './journal.js'; // [NEW] 모험 일지
+import { noticeItem } from './journal.js'; // 모험 일지
 
 const ICON_SIZE = 48;          // 칸 그림 그림판 크기(픽셀)
 let slotElements = [];         // 칸 HTML 요소 목록 (createHotbar가 채움)
@@ -269,7 +270,7 @@ function getFillOrder() {
  * @returns {number} 자리가 없어 못 넣은 개수 (0이면 모두 넣음)
  */
 export function addItem(id, count = 1, durability, enchants) {
-  if (!state.isCreative) noticeItem(isItem(id) ? ITEM_TYPES[id].key : BLOCK_TYPES[id].key); // [NEW] 모험 일지: 얻은 물건
+  if (!state.isCreative) noticeItem(isItem(id) ? ITEM_TYPES[id].key : BLOCK_TYPES[id].key); // 모험 일지: 얻은 물건
   const limit = getStackLimit(id, CONFIG.STACK_SIZE);                 // 한 칸에 쌓이는 수 (도구는 1)
   let left = count;                                                   // 아직 못 넣은 개수
   for (const index of getFillOrder()) {                               // 같은 물건이 덜 찬 칸에 먼저

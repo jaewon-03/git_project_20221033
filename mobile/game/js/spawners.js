@@ -1,16 +1,17 @@
 /**
- * spawners.js  [NEW] 새 파일
+ * spawners.js  새 파일
  * 역할: 지하 유적 가운데의 소환석: 가까이 가면 몬스터가 계속 나온다. 횃불을 켜거나 소환석을 부수면 멈춘다.
  * 사용처: main.js가 매 프레임 updateSpawners(dt)를 부른다.
  */
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태
-import { getRules } from './difficulty.js'; // [NEW] 난이도 배율
+import { getRules } from './difficulty.js'; // 난이도 배율
 import { BLOCK_ID, isSolid } from './blocks.js';                   // 블록
 import { getBlock } from './world.js';                             // 블록 읽기
 import { getDungeonsNear } from './structures.js';                 // 유적 자리
 import { getLightLevels } from './lighting.js';                    // 밝기
-import { mobs, spawnMob } from './mobs.js';                        // 몬스터
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { spawnMob } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js';              // 불꽃
 import { completeGoal } from './journal.js';                       // 모험 일지
 import { playEffect } from './audio.js';                           // 소리

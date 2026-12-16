@@ -9,10 +9,10 @@ import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵�
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
 import { enchantOptions, enchantInfo } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { countItem, removeItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다. (청금석)
-import { ENCHANTMENTS, ITEM_TYPES, ITEM_ID, isTool } from './items.js'; // 물건·마법 종류(items.js)에서 가져옵니다.
+import { ENCHANTMENTS, ITEM_TYPES, ITEM_ID, isTool } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { getLevelInfo, spendLevels } from './survival.js'; // 경험치 레벨(survival.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
-import { completeGoal } from './journal.js'; // [NEW] 모험 일지
+import { completeGoal } from './journal.js'; // 모험 일지
 
 export const enchantSlots = [null]; // 마법을 걸 물건이 놓이는 칸 하나 (가방 칸과 같은 방식으로 다루려고 배열)
 
@@ -96,6 +96,6 @@ export function enchantItem(index) {
   enchantSlots[0].enchants = offer.enchants;                     // 물건에 마법을 붙임
   state.enchantSeed = 1 + Math.floor(Math.random() * 1000000);   // 다음 선택지를 새로 정함
   playEffect('enchant');                                         // 맑은 소리
-  completeGoal('enchant');                                       // [NEW] 모험 일지
+  completeGoal('enchant');                                       // 모험 일지
   return true;                                                   // 성공
 }

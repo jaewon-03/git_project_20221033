@@ -118,24 +118,24 @@ export function playBlockSound(material, action, volumeScale = 1) {
   if (sound.tone && action !== 'step') playTone({ ...sound.tone, duration: timing.duration * 0.8, volume: timing.volume * 0.35 * volumeScale }); // '퉁' 부분 (발소리는 빼고)
 }
 
-// [NEW] 소리를 만드는 법을 이름마다 적은 표. v는 크기
-const NEW_SOUNDS = { // [NEW] 이번에 더한 소리 (이름: 만드는 방법)
-  villagerHum: (v) => { const base = 170 + Math.random() * 50; playTone({ wave: 'triangle', from: base, to: base * 1.25, duration: 0.16, volume: 0.2 * v }); playTone({ wave: 'triangle', from: base * 1.2, to: base * 0.85, duration: 0.26, volume: 0.2 * v, delay: 0.15 }); }, // [NEW] 주민의 흠~
-  trade: (v) => { playTone({ wave: 'sine', from: 1250, to: 1300, duration: 0.12, volume: 0.16 * v }); playTone({ wave: 'sine', from: 1680, to: 1720, duration: 0.2, volume: 0.16 * v, delay: 0.08 }); }, // [NEW] 짤랑
-  shieldBlock: (v) => { playTone({ wave: 'square', from: 240, to: 130, duration: 0.13, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 1900, q: 2.5, duration: 0.12, volume: 0.4 * v }); }, // [NEW] 텅
-  potion: (v) => [0, 0.09, 0.18].forEach((delay, i) => playTone({ wave: 'sine', from: 420 + i * 190, to: 700 + i * 210, duration: 0.16, volume: 0.14 * v, delay })), // [NEW] 보글보글
-  fishBite: (v) => { playNoise({ type: 'lowpass', frequency: 1100, duration: 0.16, volume: 0.4 * v }); playTone({ wave: 'sine', from: 700, to: 320, duration: 0.14, volume: 0.22 * v }); }, // [NEW] 퐁
-  starShoot: (v) => { playTone({ wave: 'triangle', from: 900, to: 1800, duration: 0.18, volume: 0.16 * v }); playNoise({ type: 'highpass', frequency: 3500, duration: 0.12, volume: 0.12 * v }); }, // [NEW] 슝
-  starHit: (v) => { playTone({ wave: 'sine', from: 1500, to: 500, duration: 0.25, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 2400, q: 1, duration: 0.18, volume: 0.28 * v }); }, // [NEW] 팡
-  starCharge: (v) => [0, 0.12, 0.24, 0.36].forEach((delay, i) => playTone({ wave: 'sine', from: 900 + i * 160, to: 980 + i * 160, duration: 0.14, volume: 0.1 * v, delay })), // [NEW] 별비 예고
-  boomerang: (v) => [0, 0.11, 0.22].forEach((delay) => playNoise({ type: 'bandpass', frequency: 800, q: 1.4, duration: 0.09, volume: 0.26 * v, delay })), // [NEW] 휙휙휙
-  meteorFall: (v) => { playTone({ wave: 'sawtooth', from: 900, to: 110, duration: 3.2, volume: 0.1 * v }); playNoise({ type: 'bandpass', frequency: 600, q: 0.8, duration: 3.2, volume: 0.22 * v }); }, // [NEW] 슈우우웅
-  goal: (v) => [523, 659, 784, 1047].forEach((note, i) => playTone({ wave: 'triangle', from: note, to: note, duration: 0.24, volume: 0.16 * v, delay: i * 0.1 })), // [NEW] 도미솔도 (목표 달성)
-  gust: (v) => { playNoise({ type: 'lowpass', frequency: 520, duration: 0.8, volume: 0.6 * v }); playTone({ wave: 'sine', from: 160, to: 60, duration: 0.6, volume: 0.24 * v }); }, // [NEW] 날개 돌풍
-  breath: (v) => playNoise({ type: 'bandpass', frequency: 1000, q: 0.5, duration: 0.5, volume: 0.32 * v }), // [NEW] 숨결
-  bossInhale: (v) => playTone({ wave: 'sawtooth', from: 70, to: 210, duration: 0.9, volume: 0.16 * v }), // [NEW] 숨 들이쉬기
-  mantaCharge: (v) => playTone({ wave: 'triangle', from: 110, to: 420, duration: 0.9, volume: 0.22 * v }), // [NEW] 돌진 준비
-  mantaDash: (v) => { playTone({ wave: 'sawtooth', from: 420, to: 90, duration: 0.5, volume: 0.18 * v }); playNoise({ type: 'bandpass', frequency: 900, q: 0.7, duration: 0.5, volume: 0.42 * v }); }, // [NEW] 쌔앵
+// 소리를 만드는 법을 이름마다 적은 표. v는 크기
+const NEW_SOUNDS = { // 이번에 더한 소리 (이름: 만드는 방법)
+  villagerHum: (v) => { const base = 170 + Math.random() * 50; playTone({ wave: 'triangle', from: base, to: base * 1.25, duration: 0.16, volume: 0.2 * v }); playTone({ wave: 'triangle', from: base * 1.2, to: base * 0.85, duration: 0.26, volume: 0.2 * v, delay: 0.15 }); }, // 주민의 흠~
+  trade: (v) => { playTone({ wave: 'sine', from: 1250, to: 1300, duration: 0.12, volume: 0.16 * v }); playTone({ wave: 'sine', from: 1680, to: 1720, duration: 0.2, volume: 0.16 * v, delay: 0.08 }); }, // 짤랑
+  shieldBlock: (v) => { playTone({ wave: 'square', from: 240, to: 130, duration: 0.13, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 1900, q: 2.5, duration: 0.12, volume: 0.4 * v }); }, // 텅
+  potion: (v) => [0, 0.09, 0.18].forEach((delay, i) => playTone({ wave: 'sine', from: 420 + i * 190, to: 700 + i * 210, duration: 0.16, volume: 0.14 * v, delay })), // 보글보글
+  fishBite: (v) => { playNoise({ type: 'lowpass', frequency: 1100, duration: 0.16, volume: 0.4 * v }); playTone({ wave: 'sine', from: 700, to: 320, duration: 0.14, volume: 0.22 * v }); }, // 퐁
+  starShoot: (v) => { playTone({ wave: 'triangle', from: 900, to: 1800, duration: 0.18, volume: 0.16 * v }); playNoise({ type: 'highpass', frequency: 3500, duration: 0.12, volume: 0.12 * v }); }, // 슝
+  starHit: (v) => { playTone({ wave: 'sine', from: 1500, to: 500, duration: 0.25, volume: 0.2 * v }); playNoise({ type: 'bandpass', frequency: 2400, q: 1, duration: 0.18, volume: 0.28 * v }); }, // 팡
+  starCharge: (v) => [0, 0.12, 0.24, 0.36].forEach((delay, i) => playTone({ wave: 'sine', from: 900 + i * 160, to: 980 + i * 160, duration: 0.14, volume: 0.1 * v, delay })), // 별비 예고
+  boomerang: (v) => [0, 0.11, 0.22].forEach((delay) => playNoise({ type: 'bandpass', frequency: 800, q: 1.4, duration: 0.09, volume: 0.26 * v, delay })), // 휙휙휙
+  meteorFall: (v) => { playTone({ wave: 'sawtooth', from: 900, to: 110, duration: 3.2, volume: 0.1 * v }); playNoise({ type: 'bandpass', frequency: 600, q: 0.8, duration: 3.2, volume: 0.22 * v }); }, // 슈우우웅
+  goal: (v) => [523, 659, 784, 1047].forEach((note, i) => playTone({ wave: 'triangle', from: note, to: note, duration: 0.24, volume: 0.16 * v, delay: i * 0.1 })), // 도미솔도 (목표 달성)
+  gust: (v) => { playNoise({ type: 'lowpass', frequency: 520, duration: 0.8, volume: 0.6 * v }); playTone({ wave: 'sine', from: 160, to: 60, duration: 0.6, volume: 0.24 * v }); }, // 날개 돌풍
+  breath: (v) => playNoise({ type: 'bandpass', frequency: 1000, q: 0.5, duration: 0.5, volume: 0.32 * v }), // 숨결
+  bossInhale: (v) => playTone({ wave: 'sawtooth', from: 70, to: 210, duration: 0.9, volume: 0.16 * v }), // 숨 들이쉬기
+  mantaCharge: (v) => playTone({ wave: 'triangle', from: 110, to: 420, duration: 0.9, volume: 0.22 * v }), // 돌진 준비
+  mantaDash: (v) => { playTone({ wave: 'sawtooth', from: 420, to: 90, duration: 0.5, volume: 0.18 * v }); playNoise({ type: 'bandpass', frequency: 900, q: 0.7, duration: 0.5, volume: 0.42 * v }); }, // 쌔앵
 };
 
 /**
@@ -145,7 +145,7 @@ const NEW_SOUNDS = { // [NEW] 이번에 더한 소리 (이름: 만드는 방법)
  */
 export function playEffect(name, volumeScale = 1) {
   if (!canPlay() || volumeScale < 0.01) return;                  // 소리를 낼 수 없거나 너무 멀어 안 들리면 끝
-  if (NEW_SOUNDS[name]) { NEW_SOUNDS[name](volumeScale); return; } // [NEW] 표에 적은 소리
+  if (NEW_SOUNDS[name]) { NEW_SOUNDS[name](volumeScale); return; } // 표에 적은 소리
   if (name === 'hurt') {                                          // 내가 맞음: 거친 '윽'
     playTone({ wave: 'sawtooth', from: 330, to: 160, duration: 0.2, volume: 0.32 * volumeScale }); //
     playNoise({ type: 'lowpass', frequency: 700, duration: 0.12, volume: 0.25 * volumeScale });   //

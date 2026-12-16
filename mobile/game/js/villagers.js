@@ -1,15 +1,17 @@
 /**
- * villagers.js  [NEW] 새 파일
+ * villagers.js  새 파일
  * 역할: 마을 주민: 직업별 모습, 에메랄드 거래 목록과 거래 창, 마을에 주민 세우기를 맡는다.
- * 사용처: interaction.js가 주민을 우클릭할 때 거래 창을 열고, mobs.js·main.js가 주민을 세우고 그린다.
+ * 사용처: item-use.js가 주민을 우클릭할 때 거래 창을 열고, mob-types.js·main.js가 주민을 세우고 그린다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태
-import { mobs, spawnMob, createBuilder } from './mobs.js';         // 움직이는 것들
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { spawnMob } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
+import { createBuilder } from './mob-looks.js'; // 몹 모습(mob-looks.js)에서 가져옵니다.
 import { getVillagesNear, getVillagerSpots } from './structures.js'; // 마을 자리
 import { chunks, findSurfaceY, toChunkCoords } from './world.js';  // 청크와 땅 높이
-import { getIdByKey, getItemName } from './items.js';              // 물건 번호와 이름
+import { getIdByKey, getItemName } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { countItem, removeItem, addItem, drawSlotIcon } from './inventory.js'; // 가방
 import { spawnDrop } from './drops.js';                            // 떨어진 물건
 import { spawnXpOrbs } from './survival.js';                       // 경험치 구슬

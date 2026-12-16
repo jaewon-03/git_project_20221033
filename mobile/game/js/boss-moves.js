@@ -1,5 +1,5 @@
 /**
- * bossMoves.js  [NEW] 새 파일
+ * boss-moves.js  새 파일
  * 역할: 보스가 쓰는 공격들: 별불 웅덩이, 바닥 표시 뒤에 떨어지는 별비, 날개 돌풍, 돌진 예고 줄.
  * 언제 쓰는지는 boss.js가 정하고, 여기서는 보이는 모양과 다치는 것을 맡는다.
  * 사용처: boss.js가 공격할 때 부르고, main.js가 매 프레임 updateHazards(dt)를 부른다. health.js·travel.js는 clearHazards()로 치운다.

@@ -2,7 +2,7 @@
  * survival.js
  * 역할: 마크 야생에 있던 생존 규칙을 모은다.
  *       숨(물속에서 줄고 0이면 다침), 갑옷(피해를 줄이고 닳음), 경험치 구슬·레벨, 죽으면 가진 물건을 그 자리에 떨어뜨리기, Q로 버리기.
- * 사용처: main.js(매 프레임 updateSurvival), health.js(갑옷·죽음), interaction.js(경험치·갑옷 입기), mobs.js(경험치), input.js(Q 키)
+ * 사용처: main.js(매 프레임 updateSurvival), health.js(갑옷·죽음), interaction.js(경험치·갑옷 입기), mob-damage.js(경험치), input.js(Q 키)
  * PERF: 경험치 구슬은 모양·재질을 하나만 만들어 같이 쓰고, 수를 CONFIG.XP_ORB_LIMIT로 제한한다.
  */
 
@@ -20,9 +20,9 @@ import { getLookDirection } from './view.js'; // 시점(view.js)에서 가져옵
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js'; // 파편(particles.js)에서 가져옵니다.
-import { hasEffect } from './effects.js'; // [NEW] 물약 효과
-import { findNearest } from './structures.js'; // [NEW] 유적 지도가 가리키는 곳
-import { chestContents } from './chests.js'; // [NEW] 이미 연 상자
+import { hasEffect } from './effects.js'; // 물약 효과
+import { findNearest } from './structures.js'; // 유적 지도가 가리키는 곳
+import { chestContents } from './chests.js'; // 이미 연 상자
 import { showMessage, armorChip, armorText, airChip, airBubbles, xpBar, xpFill, xpLevel, burnOverlay, compassChip, compassNeedle, compassText } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 
 // ===== 갑옷 =====
@@ -78,7 +78,7 @@ export function equipSelectedArmor() {
  */
 function updateAir(dt) {
   const before = Math.ceil(state.air);                          // 줄기 전 방울 수
-  if (!state.isHeadInWater || hasEffect('breath')) {              // [NEW] 물 밖이거나 물숨 물약
+  if (!state.isHeadInWater || hasEffect('breath')) {              // 물 밖이거나 물숨 물약
     state.air = Math.min(CONFIG.MAX_AIR, state.air + CONFIG.AIR_REFILL_SPEED * dt); // 숨이 다시 차고
     state.airTimer = 0;                                         // 숨 막힘 타이머를 처음으로
     return;                                                     // 끝
@@ -104,7 +104,7 @@ function getHeatDamage(amount) {
 /** 용암·뜨거운 돌·몸에 붙은 불 */
 function updateHeat(dt) {
   heatTimer = Math.max(0, heatTimer - dt);                       // 시간이 감
-  if (hasEffect('fire')) { state.burnTime = 0; return; }          // [NEW] 불막이 물약이면 안 다침
+  if (hasEffect('fire')) { state.burnTime = 0; return; }          // 불막이 물약이면 안 다침
   if (state.isInLava) {                                          // 용암 속
     state.burnTime = CONFIG.BURN_SECONDS;                        // 불이 붙고
     if (heatTimer <= 0) { heatTimer = 0.5; hurtPlayer(getHeatDamage(CONFIG.LAVA_DAMAGE), null, '용암에 빠졌어요'); playEffect('fizz'); } // 0.5초마다 크게 다침
@@ -285,40 +285,40 @@ function updateSurvivalHud() {
   xpBar.setAttribute('aria-valuenow', String(Math.round(progress * 100))); // 화면 읽기 프로그램에도
 }
 
-let compassSpin = 0;                                            // [NEW] 길을 잃은 바늘이 도는 각도
-let mapTarget = null;                                          // [NEW] 지도가 가리키는 유적
-let mapTimer = 0;                                              // [NEW] 다시 찾을 때까지
+let compassSpin = 0;                                            // 길을 잃은 바늘이 도는 각도
+let mapTarget = null;                                          // 지도가 가리키는 유적
+let mapTimer = 0;                                              // 다시 찾을 때까지
 
-/** [NEW] 지도가 가리킬 유적: 상자를 하나도 안 연 가장 가까운 곳 */
+/** 지도가 가리킬 유적: 상자를 하나도 안 연 가장 가까운 곳 */
 function findMapTarget(dt) {
-  mapTimer -= dt;                                               // [NEW] 시간이 감
-  if (mapTimer > 0) return mapTarget;                           // [NEW] 조금 전에 찾은 곳
-  mapTimer = 2;                                                 // [NEW] 2초마다
-  mapTarget = findNearest('dungeon', state.position.x, state.position.z, (room) => !(room.chests || []).some((key) => chestContents.has(key))); // [NEW] 안 가 본 유적
-  return mapTarget;                                             // [NEW] 찾은 곳
+  mapTimer -= dt;                                               // 시간이 감
+  if (mapTimer > 0) return mapTarget;                           // 조금 전에 찾은 곳
+  mapTimer = 2;                                                 // 2초마다
+  mapTarget = findNearest('dungeon', state.position.x, state.position.z, (room) => !(room.chests || []).some((key) => chestContents.has(key))); // 안 가 본 유적
+  return mapTarget;                                             // 찾은 곳
 }
 
-/** [NEW] 나침반·유적 지도를 들고 있으면 방향과 거리를 보여 준다 (매 프레임) */
+/** 나침반·유적 지도를 들고 있으면 방향과 거리를 보여 준다 (매 프레임) */
 function updateCompass(dt) {
-  const heldId = getSelectedItemId();                           // [NEW] 든 물건
-  const isMap = heldId === ITEM_ID.treasureMap;                 // [NEW] 유적 지도인가
-  const isHolding = isMap || heldId === ITEM_ID.compass;        // [NEW] 둘 중 하나를 들었나
-  compassChip.classList.toggle('is-hidden', !isHolding);        // [NEW] 들었을 때만
+  const heldId = getSelectedItemId();                           // 든 물건
+  const isMap = heldId === ITEM_ID.treasureMap;                 // 유적 지도인가
+  const isHolding = isMap || heldId === ITEM_ID.compass;        // 둘 중 하나를 들었나
+  compassChip.classList.toggle('is-hidden', !isHolding);        // 들었을 때만
   if (!isHolding) return;                                       // 끝
-  const room = isMap && state.dimension === 'over' ? findMapTarget(dt) : null; // [NEW] 유적
-  const goal = isMap ? room : state.spawnPoint || { x: 0, z: 0 }; // [NEW] 가리킬 곳
-  const isLost = state.dimension !== 'over' || !goal;           // [NEW] 다른 세계거나 없음
-  const dx = isLost ? 0 : goal.x + 0.5 - state.position.x; const dz = isLost ? 0 : goal.z + 0.5 - state.position.z; // [NEW] 그쪽까지
-  const forward = -dx * Math.sin(state.yaw) - dz * Math.cos(state.yaw); // [NEW] 앞쪽으로 얼마
-  const right = dx * Math.cos(state.yaw) - dz * Math.sin(state.yaw); // [NEW] 오른쪽으로 얼마
-  compassSpin += dt * 5;                                        // [NEW] 길을 잃으면 빙글빙글
-  const angle = isLost ? compassSpin : Math.atan2(right, forward); // [NEW] 바늘 각도
-  compassNeedle.style.transform = `rotate(${angle}rad)`;        // [NEW] 돌리기
-  const distance = Math.round(Math.hypot(dx, dz));              // [NEW] 몇 칸
-  const depth = room ? Math.round(state.position.y - room.y - 1) : 0; // [NEW] 얼마나 아래인지
-  const mapText = distance > 6 || Math.abs(depth) < 2 ? `지하 유적 ${distance}칸` : depth > 0 ? `바로 아래로 ${depth}칸 파요` : `바로 위로 ${-depth}칸`; // [NEW] 다 왔으면 깊이
-  const text = isLost ? '길을 잃은 바늘' : isMap ? mapText : `시작 자리 ${distance}칸`; // [NEW] 글자
-  if (compassText.textContent !== text) compassText.textContent = text; // [NEW] 바뀌었을 때만
+  const room = isMap && state.dimension === 'over' ? findMapTarget(dt) : null; // 유적
+  const goal = isMap ? room : state.spawnPoint || { x: 0, z: 0 }; // 가리킬 곳
+  const isLost = state.dimension !== 'over' || !goal;           // 다른 세계거나 없음
+  const dx = isLost ? 0 : goal.x + 0.5 - state.position.x; const dz = isLost ? 0 : goal.z + 0.5 - state.position.z; // 그쪽까지
+  const forward = -dx * Math.sin(state.yaw) - dz * Math.cos(state.yaw); // 앞쪽으로 얼마
+  const right = dx * Math.cos(state.yaw) - dz * Math.sin(state.yaw); // 오른쪽으로 얼마
+  compassSpin += dt * 5;                                        // 길을 잃으면 빙글빙글
+  const angle = isLost ? compassSpin : Math.atan2(right, forward); // 바늘 각도
+  compassNeedle.style.transform = `rotate(${angle}rad)`;        // 돌리기
+  const distance = Math.round(Math.hypot(dx, dz));              // 몇 칸
+  const depth = room ? Math.round(state.position.y - room.y - 1) : 0; // 얼마나 아래인지
+  const mapText = distance > 6 || Math.abs(depth) < 2 ? `지하 유적 ${distance}칸` : depth > 0 ? `바로 아래로 ${depth}칸 파요` : `바로 위로 ${-depth}칸`; // 다 왔으면 깊이
+  const text = isLost ? '길을 잃은 바늘' : isMap ? mapText : `시작 자리 ${distance}칸`; // 글자
+  if (compassText.textContent !== text) compassText.textContent = text; // 바뀌었을 때만
 }
 
 /**

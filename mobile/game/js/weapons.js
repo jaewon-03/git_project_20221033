@@ -1,5 +1,5 @@
 /**
- * weapons.js  [NEW] 새 파일
+ * weapons.js  새 파일
  * 역할: 특별한 무기: 용의 별 지팡이(별똥), 가오리 부메랑(던지면 돌아옴), 별빛 검(때리면 별이 떨어짐).
  * 사용처: interaction.js가 지팡이·부메랑·별빛 검을 쓸 때 부르고, main.js가 매 프레임 updateWeapons(dt)를 부른다.
  */
@@ -9,10 +9,12 @@ import { state } from './state.js';                                // 게임 상
 import { scene } from './scene.js';                                // 3D 장면
 import { isSolid } from './blocks.js';                             // 단단한 블록인지
 import { getBlock } from './world.js';                             // 블록 읽기
-import { mobs, hitMob } from './mobs.js';                           // 맞힐 상대
-import { shatterCrystal } from './boss.js';                        // 회복 수정 깨기
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { hitMob } from './mob-damage.js'; // 몹이 맞는 일(mob-damage.js)에서 가져옵니다.
+import { shatterCrystal } from './boss-crystals.js'; // 회복 수정(boss-crystals.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js';              // 반짝이
-import { buildItemGeometry, toolMaterial, ITEM_ID } from './items.js'; // 부메랑 모양
+import { buildItemGeometry, toolMaterial } from './item-models.js'; // 물건 입체 모양(item-models.js)에서 가져옵니다.
+import { ITEM_ID } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { wearSelectedTool } from './inventory.js';                 // 내구도
 import { getEyePosition, getLookDirection } from './view.js';      // 눈과 바라보는 방향
 import { swingHand } from './hand.js';                             // 팔 휘두르기

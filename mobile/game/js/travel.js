@@ -2,7 +2,7 @@
  * travel.js
  * 역할: 다른 세계로 가는 문을 다룬다. 흑요석 틀에 불을 붙여 지옥문을 열고, 별의 제단에 눈을 끼워 별의 문을 연다.
  *       문에 들어가면 세계를 바꾸고, 도착한 곳에 문이 없으면 새로 만든다.
- * 사용처: main.js(매 프레임), interaction.js(점화석·별의 눈), player.js(지상으로 돌아오기), boss.js(나가는 문)
+ * 사용처: main.js(매 프레임), item-use.js(점화석·별의 눈), player.js(지상으로 돌아오기), warp.js(이동 메뉴)
  */
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
@@ -12,19 +12,19 @@ import { worldChanges, switchWorld, updateChunks, getBlock, setBlock, setBlocks,
 import { getDimension, getAltar, ALTAR_FRAMES, getVoidColumn } from './dimensions.js'; // 세계 정보(dimensions.js)에서 가져옵니다.
 import { getPortalAt } from './physics.js'; // 문 안에 있는지(physics.js)에서 가져옵니다.
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { removeAllMobs } from './mobs.js'; // 몬스터(mobs.js)에서 가져옵니다.
+import { removeAllMobs } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
 import { clearArrows } from './arrows.js'; // 화살(arrows.js)에서 가져옵니다.
 import { clearOrbs } from './survival.js'; // 경험치 구슬(survival.js)에서 가져옵니다.
 import { clearBlasts } from './explosions.js'; // 폭약(explosions.js)에서 가져옵니다.
 import { clearShots } from './projectiles.js'; // 날아가는 것(projectiles.js)에서 가져옵니다.
 import { spawnBossIfNeeded } from './boss.js'; // 보스(boss.js)에서 가져옵니다.
-import { clearHazards } from './bossMoves.js'; // [NEW] 보스의 바닥 공격
-import { clearWeapons } from './weapons.js'; // [NEW] 날아가는 별·부메랑
-import { stopFishing } from './fishing.js'; // [NEW] 낚시
-import { clearMeteor } from './meteors.js'; // [NEW] 유성
-import { rememberAnimals, returnAnimals } from './animals.js'; // [NEW] 기르는 동물
-import { findNearest } from './structures.js'; // [NEW] 마을·유적
-import { completeGoal } from './journal.js'; // [NEW] 모험 일지
+import { clearHazards } from './boss-moves.js'; // 보스의 바닥 공격
+import { clearWeapons } from './weapons.js'; // 날아가는 별·부메랑
+import { stopFishing } from './fishing.js'; // 낚시
+import { clearMeteor } from './meteors.js'; // 유성
+import { rememberAnimals, returnAnimals } from './animals.js'; // 기르는 동물
+import { findNearest } from './structures.js'; // 마을·유적
+import { completeGoal } from './journal.js'; // 모험 일지
 import { spawnColorParticles } from './particles.js'; // 파편(particles.js)에서 가져옵니다.
 import { savePlayer } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
@@ -38,13 +38,13 @@ let lastOverSpot = null;                                        // 지상을 마
  */
 export function changeWorld(name, x, z) {
   if (state.dimension === 'over' && name !== 'over') lastOverSpot = { x: Math.floor(state.position.x), z: Math.floor(state.position.z) }; // 지상을 떠난 자리를 기억
-  rememberAnimals();                                             // [NEW] 기르는 동물을 적어 두고
+  rememberAnimals();                                             // 기르는 동물을 적어 두고
   removeAllMobs();                                              // 몬스터·동물
   clearArrows();                                                // 화살
   clearShots();                                                 // 불덩이·구슬
   clearOrbs();                                                  // 경험치 구슬
   clearBlasts();                                                // 폭약
-  clearHazards(); clearWeapons(); stopFishing(); clearMeteor();  // [NEW] 보스 공격·무기·낚시·유성도
+  clearHazards(); clearWeapons(); stopFishing(); clearMeteor();  // 보스 공격·무기·낚시·유성도
   switchWorld(name);                                            // 세계 데이터를 바꿈
   state.position.set(x + 0.5, 30, z + 0.5);                     // 잠깐 이 자리로
   state.target = null;                                          // 조준하던 블록은 다른 세계 것이라 지움
@@ -52,8 +52,8 @@ export function changeWorld(name, x, z) {
   state.velocityY = 0;                                          // 속도를 멈추고
   state.isGliding = false;                                      // 활공도 멈춤
   state.portalTime = 0;                                         // 문 시간도 처음으로
-  returnAnimals();                                               // [NEW] 지상이면 기르는 동물을 다시 세움
-  if (name === 'hell' || name === 'void') completeGoal(name);    // [NEW] 처음 간 세계
+  returnAnimals();                                               // 지상이면 기르는 동물을 다시 세움
+  if (name === 'hell' || name === 'void') completeGoal(name);    // 처음 간 세계
 }
 
 /** 새 자리에 내려놓는다 */
@@ -292,14 +292,14 @@ export function warpTo(place) {
     changeWorld('void', island.x, island.z);                    // 세계를 바꿈
     placeAt(island.x + 0.5, findSurfaceY(island.x, island.z), island.z + 0.5); // 섬 위에 섬
     showMessage('🏝️ 공허의 바깥 섬이에요');                       // 안내 (가오리가 나타나면 바뀜)
-  } else if (place === 'village' || place === 'dungeon') {         // [NEW] 마을이나 지하 유적
-    const start = from === 'over' ? here : lastOverSpot || { x: 0, z: 0 }; // [NEW] 지상의 어느 자리에서 찾을지
-    const spot = findNearest(place, start.x, start.z);           // [NEW] 가까운 곳
-    if (!spot) { showMessage('근처에 없어요. 다른 곳에서 다시 눌러 봐요'); return; } // [NEW] 없음
-    changeWorld('over', spot.x, spot.z);                         // [NEW] 지상으로
-    if (place === 'village') { placeAt(spot.x + 0.5, findSurfaceY(spot.x, spot.z + 5), spot.z + 5.5); state.yaw = 0; state.pitch = -0.05; } // [NEW] 우물 앞
-    else { placeAt(spot.x + 3.5, spot.y + 1, spot.z + 3.5); state.yaw = Math.PI / 4; state.pitch = -0.15; } // [NEW] 방 구석
-    showMessage(place === 'village' ? '🏘️ 마을이에요 · 주민을 우클릭하면 거래해요' : '🗝️ 지하 유적이에요 · 어두우면 횃불을 켜요'); // [NEW] 안내
+  } else if (place === 'village' || place === 'dungeon') {         // 마을이나 지하 유적
+    const start = from === 'over' ? here : lastOverSpot || { x: 0, z: 0 }; // 지상의 어느 자리에서 찾을지
+    const spot = findNearest(place, start.x, start.z);           // 가까운 곳
+    if (!spot) { showMessage('근처에 없어요. 다른 곳에서 다시 눌러 봐요'); return; } // 없음
+    changeWorld('over', spot.x, spot.z);                         // 지상으로
+    if (place === 'village') { placeAt(spot.x + 0.5, findSurfaceY(spot.x, spot.z + 5), spot.z + 5.5); state.yaw = 0; state.pitch = -0.05; } // 우물 앞
+    else { placeAt(spot.x + 3.5, spot.y + 1, spot.z + 3.5); state.yaw = Math.PI / 4; state.pitch = -0.15; } // 방 구석
+    showMessage(place === 'village' ? '🏘️ 마을이에요 · 주민을 우클릭하면 거래해요' : '🗝️ 지하 유적이에요 · 어두우면 횃불을 켜요'); // 안내
   } else if (place === 'hell') {                                // 지옥
     const scale = from === 'over' ? 1 / CONFIG.HELL_SCALE : 0;  // 지상에서 가면 자리도 맞추고, 아니면 가운데로
     const x = Math.floor(here.x * scale);                       // 도착 x

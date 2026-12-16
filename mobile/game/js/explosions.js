@@ -1,7 +1,7 @@
 /**
  * explosions.js
  * 역할: 폭발(블록 부수기·피해·불꽃)과 불이 붙은 폭약
- * 사용처: interaction.js(폭약에 불 붙이기), mobs.js(폭탄 버섯), main.js(매 프레임)
+ * 사용처: item-use.js(폭약에 불 붙이기), mob-attacks.js(폭탄 버섯), main.js(매 프레임)
  */
 
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
@@ -11,16 +11,17 @@ import { scene } from './scene.js'; // 3D 공간(scene.js)에서 가져옵니다
 import { BLOCK_TYPES, BLOCK_ID, getDropKey, getDropCount, isLiquid, isOpaque } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock, setBlock, setBlocks, fillWaterAround, toBlockKey } from './world.js'; // 월드(world.js)에서 가져옵니다.
 import { buildBlockGeometry, itemBlockMaterial } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
-import { useEntityLight, createLightUniform } from './lightShader.js'; // 빛 재질(lightShader.js)에서 가져옵니다.
+import { useEntityLight, createLightUniform } from './light-shader.js'; // 빛 재질(light-shader.js)에서 가져옵니다.
 import { updateBodyLight } from './lighting.js'; // 칸마다 빛(lighting.js)에서 가져옵니다.
 import { moveBodyWithPhysics } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js'; // 조각(particles.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
 import { takeAllFromChest } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
-import { shatterCrystal } from './boss.js'; // 회복 수정 깨기(boss.js)에서 가져옵니다.
+import { shatterCrystal } from './boss-crystals.js'; // 회복 수정(boss-crystals.js)에서 가져옵니다.
 import { breakPortalsNear } from './travel.js'; // 깨진 지옥문 치우기(travel.js)에서 가져옵니다.
 import { getIdByKey } from './items.js'; // 물건(items.js)에서 가져옵니다.
-import { mobs, hitMob } from './mobs.js'; // 몬스터(mobs.js)에서 가져옵니다.
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { hitMob } from './mob-damage.js'; // 몹이 맞는 일(mob-damage.js)에서 가져옵니다.
 import { damagePlayer } from './health.js'; // 체력(health.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 

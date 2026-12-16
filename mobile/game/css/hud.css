@@ -105,14 +105,14 @@
 @media (max-width: 760px) { #boss-bar { top: 128px; width: min(420px, 84vw); } #boss-bar:not(.is-hidden) ~ #game-message { top: 182px; } } /* 좁은 화면에서는 체력 표시 아래로 */
 @media (prefers-reduced-motion: reduce) { #burn-overlay.is-active { animation: none; } #boss-fill { transition: none; } } /* 움직임 줄이기 */
 
-/* [NEW] [NEW] ===== 모험 일지 알림·물약·유성 표시 ===== */
-#status-row { flex-wrap: wrap; max-width: calc(100vw - 32px); } /* [NEW] [NEW] 표시가 많으면 다음 줄로 */
-#effect-chip { color: #f2c8ff; white-space: nowrap; } /* [NEW] [NEW] 물약 효과: 연보라 글자 */
-#meteor-chip { color: #ffe27a; white-space: nowrap; } /* [NEW] [NEW] 유성: 별빛 글자 */
-.journal-toast { position: fixed; right: 16px; top: 64px; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 16px; border: 1px solid #ffd23a; border-radius: 12px; background: rgba(28, 32, 40, 0.92); opacity: 0; transform: translateX(24px); transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 8; } /* [NEW] [NEW] 오른쪽에서 스르르 나오는 알림 */
-.journal-toast.is-showing { opacity: 1; transform: none; } /* [NEW] [NEW] 보이는 동안 */
-.journal-toast small { display: block; color: #ffd23a; font-size: 0.76rem; font-weight: 700; } /* [NEW] [NEW] 위 작은 글 */
-.journal-toast strong { font-size: 1rem; } /* [NEW] [NEW] 목표 이름 */
-.journal-icon { flex: none; font-size: 1.5rem; line-height: 1; } /* [NEW] [NEW] 목표 그림 */
-@media (max-width: 760px) { .journal-toast { top: auto; bottom: 130px; right: 12px; } } /* [NEW] [NEW] 좁은 화면: 위쪽 표시와 겹치지 않게 아래로 */
-@media (prefers-reduced-motion: reduce) { .journal-toast { transition: none; } } /* [NEW] [NEW] 움직임 줄이기 설정 */
+/* ===== 모험 일지 알림·물약·유성 표시 ===== */
+#status-row { flex-wrap: wrap; max-width: calc(100vw - 32px); } /* 표시가 많으면 다음 줄로 */
+#effect-chip { color: #f2c8ff; white-space: nowrap; } /* 물약 효과: 연보라 글자 */
+#meteor-chip { color: #ffe27a; white-space: nowrap; } /* 유성: 별빛 글자 */
+.journal-toast { position: fixed; right: 16px; top: 64px; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 16px; border: 1px solid #ffd23a; border-radius: 12px; background: rgba(28, 32, 40, 0.92); opacity: 0; transform: translateX(24px); transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 8; } /* 오른쪽에서 스르르 나오는 알림 */
+.journal-toast.is-showing { opacity: 1; transform: none; } /* 보이는 동안 */
+.journal-toast small { display: block; color: #ffd23a; font-size: 0.76rem; font-weight: 700; } /* 위 작은 글 */
+.journal-toast strong { font-size: 1rem; } /* 목표 이름 */
+.journal-icon { flex: none; font-size: 1.5rem; line-height: 1; } /* 목표 그림 */
+@media (max-width: 760px) { .journal-toast { top: auto; bottom: 130px; right: 12px; } } /* 좁은 화면: 위쪽 표시와 겹치지 않게 아래로 */
+@media (prefers-reduced-motion: reduce) { .journal-toast { transition: none; } } /* 움직임 줄이기 설정 */

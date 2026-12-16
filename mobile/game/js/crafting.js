@@ -8,10 +8,10 @@
 
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { inventoryScreen, bagGrid, bagHotbar, recipeList, stationInfo, cursorItem, showMessage, chestSection, chestGrid, armorGrid, enchantSection, enchantSlotBox, enchantOptions, tradeSection, tradeList } from './ui.js'; // [NEW] 화면 요소(ui.js)에서 가져옵니다.
-import { BLOCK_ID, BLOCK_TYPES } from './blocks.js'; // [NEW] 블록 종류(blocks.js)에서 가져옵니다.
+import { inventoryScreen, bagGrid, bagHotbar, recipeList, stationInfo, cursorItem, showMessage, chestSection, chestGrid, armorGrid, enchantSection, enchantSlotBox, enchantOptions, tradeSection, tradeList } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
+import { BLOCK_ID, BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
-import { getIdByKey, getItemName, getStackLimit, isArmor, isItem, ITEM_TYPES, ARMOR_SLOT_NAMES } from './items.js'; // [NEW] 물건(items.js)에서 가져옵니다.
+import { getIdByKey, getItemName, getStackLimit, isArmor, isItem, ITEM_TYPES, ARMOR_SLOT_NAMES } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { createSlotElement, paintSlot, drawSlotIcon, renderHotbar, addItem, countItem, removeItem, makeStack } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { scheduleSave } from './storage.js'; // 저장(storage.js)에서 가져옵니다.
 import { spawnDrop } from './drops.js'; // 떨어진 물건(drops.js)에서 가져옵니다.
@@ -20,8 +20,8 @@ import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니�
 import { getChestSlots } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
 import { enchantSlots, isEnchantable, renderEnchantOptions, enchantItem } from './enchanting.js'; // 마법부여(enchanting.js)에서 가져옵니다.
 import { createPalette, renderPalette } from './creative.js'; // 크리에이티브 물건 목록(creative.js)에서 가져옵니다.
-import { endTrade, renderTrades, handleTradeClick } from './villagers.js'; // [NEW] 주민과 거래
-import { noticeItem } from './journal.js'; // [NEW] 모험 일지
+import { endTrade, renderTrades, handleTradeClick } from './villagers.js'; // 주민과 거래
+import { noticeItem } from './journal.js'; // 모험 일지
 
 // 제작법: result [이름, 개수], needs [[이름, 개수], ...], station 'craftingTable'(작업대) | 'furnace'(화로) | 없음(맨손)
 export const RECIPES = [
@@ -50,7 +50,7 @@ export const RECIPES = [
   { result: ['goldIngot', 1], needs: [['goldOre', 1]], station: 'furnace' }, // 금 광석 → 금 주괴
   { result: ['cookedMeat', 1], needs: [['rawMeat', 1]], station: 'furnace' },             // 고기 굽기
   { result: ['brick', 1], needs: [['dirt', 1]], station: 'furnace' },                     // 흙을 구워 벽돌
-  { result: ['cookedFish', 1], needs: [['rawFish', 1]], station: 'furnace' }, // [NEW] 구운 생선
+  { result: ['cookedFish', 1], needs: [['rawFish', 1]], station: 'furnace' }, // 구운 생선
   { result: ['coal', 1], needs: [['wood', 1]], station: 'furnace' }, // 나무 → 숯
   { result: ['copperIngot', 1], needs: [['copperOre', 1]], station: 'furnace' }, // 구리 광석 → 주괴
   { result: ['goldIngot', 1], needs: [['hellGoldOre', 1]], station: 'furnace' }, // 지옥 금 광석도
@@ -80,19 +80,19 @@ export const RECIPES = [
   { result: ['copperHoe', 1], needs: [['copperIngot', 2], ['stick', 2]], station: 'craftingTable' }, // 괭이
   ...['Sword', 'Pickaxe', 'Axe', 'Shovel', 'Helmet', 'Chestplate', 'Leggings', 'Boots'].map((part) => ( // 흑강: 다이아몬드 장비를 강화 (걸린 마법은 그대로)
     { result: [`alloy${part}`, 1], needs: [[`diamond${part}`, 1], ['alloyIngot', 1]], station: 'craftingTable', upgrades: `diamond${part}` })), // 부위마다
-  { result: ['fishingRod', 1], needs: [['stick', 3], ['string', 2]], station: 'craftingTable' }, // [NEW] 낚싯대
-  { result: ['shield', 1], needs: [['planks', 6], ['ironIngot', 1]], station: 'craftingTable' }, // [NEW] 방패
-  { result: ['bottle', 3], needs: [['glass', 3]], station: 'craftingTable' }, // [NEW] 빈 병
-  { result: ['brewingStand', 1], needs: [['flameRod', 1], ['stone', 3]], station: 'craftingTable' }, // [NEW] 물약 솥 (마을에서도 삼)
-  { result: ['hayBlock', 1], needs: [['wheat', 9]], station: 'craftingTable' }, // [NEW] 밀짚 더미
-  { result: ['wheat', 9], needs: [['hayBlock', 1]] },            // [NEW] 다시 밀로
-  { result: ['starSword', 1], needs: [['starShard', 5], ['diamond', 1], ['stick', 1]], station: 'craftingTable' }, // [NEW] 별빛 검
-  { result: ['potionSpeed', 1], needs: [['bottle', 1], ['redDust', 2], ['wheat', 1]], station: 'brewingStand' }, // [NEW] 빠름 물약
-  { result: ['potionStrength', 1], needs: [['bottle', 1], ['flamePowder', 1], ['blastPowder', 1]], station: 'brewingStand' }, // [NEW] 힘 물약
-  { result: ['potionHeal', 1], needs: [['bottle', 1], ['apple', 1], ['goldNugget', 3]], station: 'brewingStand' }, // [NEW] 회복 물약
-  { result: ['potionNight', 1], needs: [['bottle', 1], ['lapis', 1], ['mushroom', 1]], station: 'brewingStand' }, // [NEW] 밤눈 물약
-  { result: ['potionFire', 1], needs: [['bottle', 1], ['emberJelly', 1]], station: 'brewingStand' }, // [NEW] 불막이 물약
-  { result: ['potionBreath', 1], needs: [['bottle', 1], ['rawFish', 1], ['lapis', 1]], station: 'brewingStand' }, // [NEW] 물숨 물약
+  { result: ['fishingRod', 1], needs: [['stick', 3], ['string', 2]], station: 'craftingTable' }, // 낚싯대
+  { result: ['shield', 1], needs: [['planks', 6], ['ironIngot', 1]], station: 'craftingTable' }, // 방패
+  { result: ['bottle', 3], needs: [['glass', 3]], station: 'craftingTable' }, // 빈 병
+  { result: ['brewingStand', 1], needs: [['flameRod', 1], ['stone', 3]], station: 'craftingTable' }, // 물약 솥 (마을에서도 삼)
+  { result: ['hayBlock', 1], needs: [['wheat', 9]], station: 'craftingTable' }, // 밀짚 더미
+  { result: ['wheat', 9], needs: [['hayBlock', 1]] },            // 다시 밀로
+  { result: ['starSword', 1], needs: [['starShard', 5], ['diamond', 1], ['stick', 1]], station: 'craftingTable' }, // 별빛 검
+  { result: ['potionSpeed', 1], needs: [['bottle', 1], ['redDust', 2], ['wheat', 1]], station: 'brewingStand' }, // 빠름 물약
+  { result: ['potionStrength', 1], needs: [['bottle', 1], ['flamePowder', 1], ['blastPowder', 1]], station: 'brewingStand' }, // 힘 물약
+  { result: ['potionHeal', 1], needs: [['bottle', 1], ['apple', 1], ['goldNugget', 3]], station: 'brewingStand' }, // 회복 물약
+  { result: ['potionNight', 1], needs: [['bottle', 1], ['lapis', 1], ['mushroom', 1]], station: 'brewingStand' }, // 밤눈 물약
+  { result: ['potionFire', 1], needs: [['bottle', 1], ['emberJelly', 1]], station: 'brewingStand' }, // 불막이 물약
+  { result: ['potionBreath', 1], needs: [['bottle', 1], ['rawFish', 1], ['lapis', 1]], station: 'brewingStand' }, // 물숨 물약
   { result: ['chest', 1], needs: [['planks', 8]], station: 'craftingTable' },             // 상자 (27칸 보관)
   { result: ['door', 3], needs: [['planks', 6]], station: 'craftingTable' },              // 나무 문 3개
   { result: ['ladder', 3], needs: [['stick', 7]], station: 'craftingTable' },             // 사다리 3개
@@ -122,7 +122,7 @@ export const RECIPES = [
   ]),
 ];
 const FUEL_VALUES = [['coal', 8], ['wood', 2], ['planks', 1], ['flameRod', 12], ['coalBlock', 80]]; // 화로 연료와 구울 수 있는 횟수
-const STATION_NAMES = { craftingTable: '작업대', furnace: '화로', brewingStand: '물약 솥' }; // [NEW] 작업 장소 이름
+const STATION_NAMES = { craftingTable: '작업대', furnace: '화로', brewingStand: '물약 솥' }; // 작업 장소 이름
 
 const BAG_ICON = 40;          // 가방 칸 그림 크기(픽셀)
 const bagSlots = [];          // 가방 화면 칸 요소 36개 (번호 = 인벤토리 칸 번호)
@@ -130,7 +130,7 @@ const armorSlots = [];        // 갑옷 칸 요소 4개 (0 머리, 1 몸, 2 다�
 const chestSlotElements = []; // 상자 칸 요소 27개
 const enchantSlotElements = []; // 마법부여 칸 (1개)
 let isEnchantOpen = false; // 마법부여대를 열었는지
-let isTradeOpen = false; // [NEW] 주민과 거래하는 중인지
+let isTradeOpen = false; // 주민과 거래하는 중인지
 let openChestKey = null;      // 지금 연 상자 좌표 키 (상자를 안 열었으면 null)
 let cursorStack = null;       // 마우스로 집어 든 물건 (없으면 null)
 let hovered = null;           // 마우스를 올린 칸 { area, index } (숫자키로 아래 칸과 바꾸기) 가방·상자 구분
@@ -160,14 +160,14 @@ export function createInventoryScreen() {
   inventoryScreen.addEventListener('mousemove', moveCursorItem);   // 집은 물건이 마우스를 따라다닙니다.
   recipeList.addEventListener('click', handleRecipeClick);         // 제작법 버튼
   enchantOptions.addEventListener('click', handleEnchantClick);              // 마법 선택지를 누르면
-  tradeList.addEventListener('click', (event) => { if (handleTradeClick(event)) { renderInventoryScreen(); scheduleSave(); } }); // [NEW] 거래하기
+  tradeList.addEventListener('click', (event) => { if (handleTradeClick(event)) { renderInventoryScreen(); scheduleSave(); } }); // 거래하기
 }
 
 /**
  * 가방 화면을 연다. (E 키 또는 작업대·화로 우클릭) 상자를 우클릭하면 상자 칸도 함께
  * @param {string|null} [chestKey=null] - 연 상자 좌표 키 (상자가 아니면 null)
  */
-export function openInventory(chestKey = null, openEnchant = false, openTrade = false) { // [NEW] openEnchant: 마법부여대를 열 때 true
+export function openInventory(chestKey = null, openEnchant = false, openTrade = false) { // openEnchant: 마법부여대를 열 때 true
   if (!state.isPlaying || state.isGameOver) return;                // 게임 중일 때만
   openChestKey = typeof chestKey === 'string' ? chestKey : null;   // 상자 키 (이벤트 객체가 들어와도 무시)
   chestSection.classList.toggle('is-hidden', !openChestKey);       // 상자를 열었을 때만 상자 칸을 보이고
@@ -175,9 +175,9 @@ export function openInventory(chestKey = null, openEnchant = false, openTrade = 
   isEnchantOpen = openEnchant === true;                                       // 마법부여대인지 기억
   enchantSection.classList.toggle('is-hidden', !isEnchantOpen);               // 마법부여 칸 보이기·숨기기
   inventoryScreen.querySelector('.inventory-panel').classList.toggle('is-enchant', isEnchantOpen); // 만들기는 숨김
-  isTradeOpen = openTrade === true;                             // [NEW] 거래 창인지
-  tradeSection.classList.toggle('is-hidden', !isTradeOpen);     // [NEW] 거래할 때만 보임
-  inventoryScreen.querySelector('.inventory-panel').classList.toggle('is-trade', isTradeOpen); // [NEW] 만들기 대신 거래
+  isTradeOpen = openTrade === true;                             // 거래 창인지
+  tradeSection.classList.toggle('is-hidden', !isTradeOpen);     // 거래할 때만 보임
+  inventoryScreen.querySelector('.inventory-panel').classList.toggle('is-trade', isTradeOpen); // 만들기 대신 거래
   if (openChestKey) playEffect('chestOpen');                       // 상자 뚜껑 여는 소리
   state.isInventoryOpen = true;                                    // 열렸다고 기억 (setPlaying이 일시정지 화면을 띄우지 않게 먼저)
   inventoryScreen.classList.remove('is-hidden');                   // 보입니다.
@@ -200,8 +200,8 @@ export function closeInventory(resume = true) {
   cursorStack = null;                                                         // 손을 비움
   enchantSlots[0] = null;                                                     // 칸도 비움
   isEnchantOpen = false;                                                      //
-  isTradeOpen = false; endTrade();                              // [NEW] 거래 끝
-  if (!state.isCreative) state.slots.forEach((item) => { if (item) noticeItem((isItem(item.id) ? ITEM_TYPES : BLOCK_TYPES)[item.id].key); }); // [NEW] 상자에서 꺼낸 물건도 일지에
+  isTradeOpen = false; endTrade();                              // 거래 끝
+  if (!state.isCreative) state.slots.forEach((item) => { if (item) noticeItem((isItem(item.id) ? ITEM_TYPES : BLOCK_TYPES)[item.id].key); }); // 상자에서 꺼낸 물건도 일지에
   if (openChestKey) playEffect('chestClose');                      // 상자 닫는 소리
   openChestKey = null;                                             // 상자를 닫습니다.
   state.isInventoryOpen = false;                                   // 닫혔다고 기억
@@ -227,7 +227,7 @@ export function renderInventoryScreen() {
   });
   if (openChestKey) chestSlotElements.forEach((slot, index) => paintSlot(slot, getChestSlots(openChestKey)[index])); // 상자 칸
   if (isEnchantOpen) { paintSlot(enchantSlotElements[0], enchantSlots[0]); renderEnchantOptions(); } // 마법부여 칸과 선택지
-  if (isTradeOpen) renderTrades();                              // [NEW] 거래 목록
+  if (isTradeOpen) renderTrades();                              // 거래 목록
   paintCursor();                                                   // 집은 물건
   if (state.isCreative) renderPalette();                        // 크리에이티브면 물건 목록을
   else renderRecipes();                                         // 아니면 만들기 목록을 그립니다.
@@ -374,7 +374,7 @@ function paintCursor() {
 
 /** 플레이어 둘레(CONFIG.STATION_DISTANCE)에 작업대·화로가 있는지 찾는다. */
 export function findNearbyStations() {
-  const found = { craftingTable: false, furnace: false, brewingStand: false };          // [NEW] 처음엔 없음
+  const found = { craftingTable: false, furnace: false, brewingStand: false };          // 처음엔 없음
   const r = CONFIG.STATION_DISTANCE;                               // 찾는 거리
   const px = Math.floor(state.position.x);                         // 플레이어 칸
   const py = Math.floor(state.position.y);                         // 플레이어 발 높이
@@ -385,7 +385,7 @@ export function findNearbyStations() {
         const blockId = getBlock(px + dx, py + dy, pz + dz);       // 그 칸의 블록
         if (blockId === BLOCK_ID.craftingTable) found.craftingTable = true; // 작업대
         if (blockId === BLOCK_ID.furnace) found.furnace = true;    // 화로
-        if (blockId === BLOCK_ID.brewingStand) found.brewingStand = true; // [NEW] 물약 솥
+        if (blockId === BLOCK_ID.brewingStand) found.brewingStand = true; // 물약 솥
       }
     }
   }
@@ -415,7 +415,7 @@ function checkRecipe(recipe, stations) {
 /** 제작법 목록을 그린다. 만들 수 있는 것을 위로. */
 function renderRecipes() {
   const stations = findNearbyStations();                           // 가까운 작업 장소
-  stationInfo.textContent = `작업대 ${stations.craftingTable ? '✔' : '✖'} · 화로 ${stations.furnace ? '✔' : '✖'} · 물약 솥 ${stations.brewingStand ? '✔' : '✖'} · 화로 연료 ${state.furnaceFuel}번`; // [NEW] 위쪽 안내
+  stationInfo.textContent = `작업대 ${stations.craftingTable ? '✔' : '✖'} · 화로 ${stations.furnace ? '✔' : '✖'} · 물약 솥 ${stations.brewingStand ? '✔' : '✖'} · 화로 연료 ${state.furnaceFuel}번`; // 위쪽 안내
   const rows = RECIPES.map((recipe, index) => ({ recipe, index, check: checkRecipe(recipe, stations) })); // 제작법마다 확인
   rows.sort((a, b) => Number(b.check.ok) - Number(a.check.ok));     // 만들 수 있는 것을 위로 (순서는 그대로 유지)
   recipeList.innerHTML = '';                                       // 비우고

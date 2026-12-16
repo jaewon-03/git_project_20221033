@@ -1,14 +1,15 @@
 /**
- * animals.js  [NEW] 새 파일
+ * animals.js  새 파일
  * 역할: 동물 기르기: 먹이를 주면 짝을 찾아 새끼를 낳고, 새끼는 자라서 어른이 된다.
  * 먹이를 준 동물은 '기르는 동물'이 되어 멀리 가도 사라지지 않고 저장된다.
- * 사용처: interaction.js가 먹이를 줄 때 feedAnimal(), mobs.js가 매 프레임 updateAnimal()을 부르고, storage.js·travel.js가 저장하고 되돌린다.
+ * 사용처: item-use.js가 먹이를 줄 때 feedAnimal(), mobs.js가 매 프레임 updateAnimal()을 부르고, storage.js·travel.js가 저장하고 되돌린다.
  */
 import * as THREE from 'three';                                    // 3D 라이브러리
 import { CONFIG } from './config.js';                              // 설정값
 import { state } from './state.js';                                // 게임 상태
-import { mobs, spawnMob } from './mobs.js';                        // 움직이는 것들
-import { getIdByKey } from './items.js';              // 물건
+import { mobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { spawnMob } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
+import { getIdByKey } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { spawnColorParticles } from './particles.js';              // 하트 대신 분홍 조각
 import { spawnXpOrbs } from './survival.js';                       // 경험치
 import { completeGoal } from './journal.js';                       // 모험 일지

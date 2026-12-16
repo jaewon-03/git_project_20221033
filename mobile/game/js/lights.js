@@ -6,7 +6,7 @@
  *       횃불을 아무리 많이 놓아도 모두 밝고 느려지지 않는다. 여기서는 모든 재질이 같이 쓰는 밝기 값 하나만 바꾼다. //
  */
 
-import { sharedLightUniforms } from './lightShader.js'; // 모든 재질이 같이 쓰는 빛 값(lightShader.js)에서 가져옵니다.
+import { sharedLightUniforms } from './light-shader.js'; // 모든 재질이 같이 쓰는 빛 값(light-shader.js)에서 가져옵니다.
 
 let flameTime = 0; // 불꽃이 흔들린 시간(초)
 

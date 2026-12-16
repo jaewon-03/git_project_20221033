@@ -2,7 +2,7 @@
  * drops.js  새 파일
  * 역할: 블록을 부수거나 몬스터·동물을 쓰러뜨리면 땅에 떨어지는 물건을 만든다.
  *       떨어진 물건은 빙글빙글 돌며 떠 있고, 가까이 가면 끌려와서 인벤토리에 들어간다.
- * 사용처: interaction.js(블록 부수기), mobs.js(쓰러뜨림), crafting.js(가방이 꽉 찼을 때)
+ * 사용처: breaking.js(블록 부수기), mob-damage.js(쓰러뜨림), crafting.js(가방이 꽉 찼을 때)
  * PERF: 모양(geometry)은 번호마다 한 번만 만들어 같이 쓴다. 물건이 사라질 때는 무대에서만 뺀다. (모양·재질은 계속 다시 씀)
  */
 
@@ -13,7 +13,8 @@ import { scene } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다
 import { isSolid, isLava, getBlockHeight } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
 import { getBlock } from './world.js'; // 세계 데이터(world.js)에서 가져옵니다.
 import { itemBlockMaterial, buildBlockGeometry } from './mesher.js'; // 블록 모양(mesher.js)에서 가져옵니다.
-import { ITEM_TYPES, isItem, buildItemGeometry, toolMaterial, enchantedMaterial } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { ITEM_TYPES, isItem } from './items.js'; // 물건(items.js)에서 가져옵니다.
+import { buildItemGeometry, toolMaterial, enchantedMaterial } from './item-models.js'; // 물건 입체 모양(item-models.js)에서 가져옵니다.
 import { addItem } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 

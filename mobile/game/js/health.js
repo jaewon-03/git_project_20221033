@@ -7,18 +7,18 @@
 import * as THREE from 'three'; // Three.js 전체를 THREE라는 이름으로 불러옵니다.
 import { CONFIG } from './config.js'; // 설정 값(config.js)에서 가져옵니다.
 import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵니다.
-import { getRules } from './difficulty.js'; // [NEW] 난이도 배율
+import { getRules } from './difficulty.js'; // 난이도 배율
 import { healthBar, healthFill, healthText, damageFlash, gameOverScreen, gameOverDetail, gameOverReason, hungerBar, hungerFill, hungerText, showMessage } from './ui.js'; // 배고픔 막대·안내 글 // 화면 요소(ui.js)에서 가져옵니다.
 import { clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { moveBodyAlongAxis } from './physics.js'; // 물리(physics.js)에서 가져옵니다.
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
-import { removeHostileMobs } from './mobs.js'; // 몬스터·동물(mobs.js)에서 가져옵니다.
+import { removeHostileMobs } from './mob-spawning.js'; // 몹 만들기·없애기(mob-spawning.js)에서 가져옵니다.
 import { handleStartClick, setPlaying } from './input.js'; // 입력(input.js)에서 가져옵니다.
 import { playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 import { applyArmor, dropEverythingOnDeath, clearInventoryAfterDeath } from './survival.js'; // 갑옷·죽음(survival.js)에서 가져옵니다.
-import { blockAttack } from './shield.js'; // [NEW] 방패로 막기
-import { clearEffects } from './effects.js'; // [NEW] 물약 효과
-import { clearHazards } from './bossMoves.js'; // [NEW] 보스의 바닥 공격
+import { blockAttack } from './shield.js'; // 방패로 막기
+import { clearEffects } from './effects.js'; // 물약 효과
+import { clearHazards } from './boss-moves.js'; // 보스의 바닥 공격
 
 /**
  * 체력바 길이·숫자·경고 표시를 지금 체력에 맞춘다.
@@ -39,8 +39,8 @@ export function updateHealthBar() {
  */
 export function damagePlayer(amount, from, reason) {
   if (state.isCreative || clock.elapsedTime < state.invincibleUntil) return; // 크리에이티브이거나 방금 맞았으면 다치지 않습니다.
-  amount = Math.max(1, Math.round(amount * getRules().hurt));                  // [NEW] 난이도만큼 덜하거나 더 아픔
-  if (blockAttack(amount, from)) { state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; return; } // [NEW] 방패로 막음
+  amount = Math.max(1, Math.round(amount * getRules().hurt));                  // 난이도만큼 덜하거나 더 아픔
+  if (blockAttack(amount, from)) { state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS * 0.6; return; } // 방패로 막음
   hurtPlayer(applyArmor(amount), from, reason);                                // 공통 함수로 다칩니다. 몬스터마다 다른 피해 갑옷만큼 줄여서
   state.invincibleUntil = clock.elapsedTime + CONFIG.INVINCIBLE_SECONDS;       // 잠깐 무적이 됩니다.
 }
@@ -84,7 +84,7 @@ export function updateHealth(dt) {
   if (state.health >= CONFIG.MAX_HEALTH) return;                               // 가득이면 끝
   if (state.hunger < CONFIG.REGEN_MIN_HUNGER) return;                          // 배가 고프면 체력이 차지 않습니다.
   if (clock.elapsedTime - state.lastHurtAt < CONFIG.REGEN_DELAY) return;       // 다친 지 얼마 안 됐으면 기다립니다.
-  state.regenAmount += CONFIG.REGEN_PER_SECOND * getRules().regen * dt; // [NEW] 난이도 ·                           // 회복량을 모으고
+  state.regenAmount += CONFIG.REGEN_PER_SECOND * getRules().regen * dt; // 난이도 ·                           // 회복량을 모으고
   if (state.regenAmount < 1) return;                                           // 1이 안 되면 다음 프레임에
   const gain = Math.floor(state.regenAmount);                                  // 정수만큼
   state.regenAmount -= gain;                                                   // 쓰고
@@ -99,7 +99,7 @@ export function healPlayer(amount) {
   state.health = Math.min(CONFIG.MAX_HEALTH, state.health + amount);              // 최대 체력까지만
   updateHealthBar();                                                              // 막대를 바꿉니다.
 }
-/** [NEW] 배고픔 막대를 지금 값에 맞춘다. */
+/** 배고픔 막대를 지금 값에 맞춘다. */
 export function updateHungerBar() {
   const ratio = state.hunger / CONFIG.MAX_HUNGER;                              // 배부른 비율 (0~1)
   hungerFill.style.width = `${ratio * 100}%`;                                  // 그만큼 막대를 채웁니다.
@@ -124,7 +124,7 @@ export function changeHunger(amount) {
 function updateHunger(dt) {
   const isMoving = state.bobAmount > 0.3;                                      // 걷는 중인지 (걸음 흔들림으로 판단)
   const pace = state.isSprinting ? 3 : isMoving ? 1 : 0.5;                     // 달리면 3배, 서 있으면 절반
-  state.hungerTimer += dt * pace * getRules().hunger; // [NEW] 난이도 ·                                              // 시간을 모으고
+  state.hungerTimer += dt * pace * getRules().hunger; // 난이도 ·                                              // 시간을 모으고
   if (state.hungerTimer >= CONFIG.HUNGER_SECONDS) {                            // 정한 시간이 차면
     state.hungerTimer -= CONFIG.HUNGER_SECONDS;                                // 한 번 쓴 시간만큼 빼고
     changeHunger(-1);                                                          // 배고픔 1 감소
@@ -134,7 +134,7 @@ function updateHunger(dt) {
   state.starveTimer += dt;                                                     // 굶는 시간
   if (state.starveTimer < CONFIG.STARVE_SECONDS) return;                       // 아직이면 기다림
   state.starveTimer = 0;                                                       // 굶는 타이머를 처음으로
-  const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - getRules().starveFloor); // [NEW] 난이도 · 정한 체력 아래로는 안 내려감
+  const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - getRules().starveFloor); // 난이도 · 정한 체력 아래로는 안 내려감
   if (damage > 0) hurtPlayer(damage, null, '굶주려 쓰러졌어요');                 // 체력이 줄어듭니다.
 }
 
@@ -177,9 +177,9 @@ export function restartGame() {
   gameOverScreen.classList.add('is-hidden');                                   // 게임 오버 화면을 숨깁니다.
   placePlayerAtSpawn();                                         // 시작 위치로 돌아가고
   state.burnTime = 0;                                           // 몸에 붙은 불도 끔
-  clearEffects();                                                // [NEW] 물약 효과도 사라짐
-  clearHazards();                                                // [NEW] 보스의 바닥 공격도
-  state.pushX = 0; state.pushZ = 0;                              // [NEW] 밀리던 힘도
+  clearEffects();                                                // 물약 효과도 사라짐
+  clearHazards();                                                // 보스의 바닥 공격도
+  state.pushX = 0; state.pushZ = 0;                              // 밀리던 힘도
   removeHostileMobs();                                                         // 주변 몬스터를 모두 치웁니다. (다시 시작하자마자 맞지 않게)
   handleStartClick();                                                          // 시작 화면을 누른 것처럼 게임을 이어 갑니다. (클릭이라 마우스 잠금도 됨)
 }

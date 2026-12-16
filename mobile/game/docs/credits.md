@@ -16,10 +16,10 @@
 | 빗줄기·눈송이·번개·빗소리 (`js/weather.js`) | 코드로 선·점을 그리고 잡음으로 빗소리를 만듦 | 직접 제작 |
 | 경험치 구슬 (`js/survival.js`) | 작은 각진 구(Three.js 기본 도형)에 직접 정한 연두색 | 직접 제작 |
 | 동굴 (`js/terrain.js`) | 격자 값 노이즈 두 장이 모두 0 근처인 곳을 비우는 방식으로 직접 작성 | 직접 작성 |
-| 칸마다 빛 (`js/lighting.js`, `js/lightShader.js`) | 하늘빛·횃불빛이 옆 칸으로 퍼지며 1씩 약해지는 너비 우선 탐색을 직접 작성 | 직접 작성 |
+| 칸마다 빛 (`js/lighting.js`, `js/light-shader.js`) | 하늘빛·횃불빛이 옆 칸으로 퍼지며 1씩 약해지는 너비 우선 탐색을 직접 작성 | 직접 작성 |
 | 지옥·공허의 섬·별의 제단 지형 (`js/dimensions.js`) | 격자 값 노이즈와 심플렉스 노이즈로 직접 작성. 이름·모양·색도 직접 정함 | 직접 작성 |
 | 마을·지하 유적 (`js/structures.js`), 유성 구덩이 (`js/meteors.js`) | 자리와 집·방 모양을 코드로 직접 정함 | 직접 작성 |
-| 보스 공격 표시·낚싯줄·날아가는 별·부메랑 (`js/bossMoves.js`, `js/fishing.js`, `js/weapons.js`) | Three.js 기본 도형과 직접 정한 색 | 직접 제작 |
+| 보스 공격 표시·낚싯줄·날아가는 별·부메랑 (`js/boss-moves.js`, `js/fishing.js`, `js/weapons.js`) | Three.js 기본 도형과 직접 정한 색 | 직접 제작 |
 | 모험 일지 목표 (`js/journal.js`) | 목표와 글을 직접 씀, 그림은 기본 이모지 | 직접 작성 |
 | 폭발 불덩이·불티 (`js/explosions.js`), 마법 반짝임 (`js/items.js`, `css/screens.css`) | Three.js 기본 상자와 직접 정한 색 | 직접 제작 |
 | 심플렉스 노이즈 (`js/terrain.js`) | Ken Perlin의 심플렉스 노이즈 알고리즘을 보고 직접 작성 | 직접 작성 |

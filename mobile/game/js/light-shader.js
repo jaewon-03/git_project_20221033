@@ -1,8 +1,8 @@
 /**
- * lightShader.js
+ * light-shader.js
  * 역할: 재질(그림 프로그램)에 '칸마다 빛'을 넣는다. 땅은 꼭짓점마다 하늘빛·횃불빛 값을 받고,
  *       몹·캐릭터·손은 서 있는 칸의 빛 값 하나를 받아 동굴에서는 어둡고 횃불 옆에서는 주황빛이 된다.
- * 사용처: mesher.js(땅·물), mobs.js(몹), avatar.js·hand.js·items.js(캐릭터·손·든 물건), lighting.js(값 바꾸기)
+ * 사용처: mesher.js(땅·물), mob-looks.js(몹), avatar.js·hand.js·item-models.js(캐릭터·손·든 물건), lighting.js(값 바꾸기)
  * NOTE: 다른 js를 import 하지 않는다. (mesher.js ↔ world.js 서로 부르기에 끼어도 순서 문제가 없게)
  */
 

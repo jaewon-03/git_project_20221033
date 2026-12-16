@@ -9,7 +9,7 @@ import { state } from './state.js'; // 게임 상태(state.js)에서 가져옵�
 import { showMessage } from './ui.js'; // 화면 요소(ui.js)에서 가져옵니다.
 import { clock } from './scene.js'; // 3D 무대(scene.js)에서 가져옵니다.
 import { BLOCK_TYPES } from './blocks.js'; // 블록 종류(blocks.js)에서 가져옵니다.
-import { isValidItemId, getStackLimit, isTool, getMaxDurability, isArmor, ITEM_TYPES, ENCHANTMENTS } from './items.js'; // 무기·도구(items.js)에서 가져옵니다.
+import { isValidItemId, getStackLimit, isTool, getMaxDurability, isArmor, ITEM_TYPES, ENCHANTMENTS } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { chunks, worldChanges, growingBlocks, toBlockKey, removeChunk, updateChunks } from './world.js'; // 월드(world.js)에서 가져옵니다.
 import { changeWorld } from './travel.js'; // 세계 이동(travel.js)에서 가져옵니다.
 import { applyMode } from './creative.js'; // 크리에이티브 모드(creative.js)에서 가져옵니다.
@@ -18,9 +18,9 @@ import { isBodyBlocked } from './physics.js'; // 물리(physics.js)에서 가져
 import { placePlayerAtSpawn } from './player.js'; // 플레이어(player.js)에서 가져옵니다.
 import { chestContents, saveChests } from './chests.js'; // 상자(chests.js)에서 가져옵니다.
 import { fillStartItems, renderHotbar, addStartTools, addStartExtras, makeStack } from './inventory.js'; // 인벤토리(inventory.js)에서 가져옵니다.
-import { readEffects, clearEffects } from './effects.js'; // [NEW] 물약 효과
-import { saveAnimals, forgetAnimals } from './animals.js'; // [NEW] 기르는 동물
-import { resetJournal } from './journal.js'; // [NEW] 모험 일지
+import { readEffects, clearEffects } from './effects.js'; // 물약 효과
+import { saveAnimals, forgetAnimals } from './animals.js'; // 기르는 동물
+import { resetJournal } from './journal.js'; // 모험 일지
 
 // 세계 전체가 아니라 "사람이 바꾼 블록"만 저장합니다. 나머지는 시드로 언제든 똑같이 다시 만들 수 있기 때문입니다.
 let saveTimer = null; // 저장 예약 타이머 번호입니다.
@@ -121,7 +121,7 @@ export function loadInventory() {
 /** 소리·음악 켜고 끈 설정을 저장한다. */
 export function saveSettings() {
   try {                                                         // 저장이 막혀도 게임은 계속
-    localStorage.setItem(CONFIG.SETTINGS_STORAGE_KEY, JSON.stringify({ isMuted: state.isMuted, isMusicOn: state.isMusicOn, difficulty: state.difficulty })); // [NEW] 난이도도 같이 · 켜고 끈 설정을 글자로 저장
+    localStorage.setItem(CONFIG.SETTINGS_STORAGE_KEY, JSON.stringify({ isMuted: state.isMuted, isMusicOn: state.isMusicOn, difficulty: state.difficulty })); // 난이도도 같이 · 켜고 끈 설정을 글자로 저장
   } catch (error) {                                             // 실패하면
     console.warn('설정을 저장하지 못했어요:', error);              // 이유만 남깁니다.
   }
@@ -133,7 +133,7 @@ export function loadSettings() {
     const saved = JSON.parse(localStorage.getItem(CONFIG.SETTINGS_STORAGE_KEY) || 'null'); // 없으면 null
     if (saved && typeof saved.isMuted === 'boolean') state.isMuted = saved.isMuted; // 참·거짓일 때만
     if (saved && typeof saved.isMusicOn === 'boolean') state.isMusicOn = saved.isMusicOn; // 참·거짓일 때만
-    if (saved && Object.hasOwn(CONFIG.DIFFICULTY, saved.difficulty)) state.difficulty = saved.difficulty; // [NEW] 있는 난이도일 때만
+    if (saved && Object.hasOwn(CONFIG.DIFFICULTY, saved.difficulty)) state.difficulty = saved.difficulty; // 있는 난이도일 때만
   } catch (error) {                                             // 읽기에 실패하면
     console.warn('설정을 불러오지 못해 기본값으로 시작해요:', error); // 이유만 남깁니다.
   }
@@ -141,7 +141,7 @@ export function loadSettings() {
 
 /** 플레이어의 세계·자리·체력·모드를 저장한다 */
 export function savePlayer() {
-  saveAnimals();                                                // [NEW] 기르는 동물도 같이
+  saveAnimals();                                                // 기르는 동물도 같이
   const { x, y, z } = state.position;                           // 자리
   const round = (value) => Math.round(value * 100) / 100;       // 소수 둘째 자리까지
   const data = {                                                // 저장할 값
@@ -151,7 +151,7 @@ export function savePlayer() {
     health: state.isGameOver ? CONFIG.MAX_HEALTH : Math.ceil(state.health), // 체력
     hunger: round(state.hunger), time: round(state.timeOfDay),  // 배고픔과 시각
     isCreative: state.isCreative, isFlying: state.isFlying,     // 모드
-    spawnPoint: state.spawnPoint, isBossDefeated: state.isBossDefeated, isMantaDefeated: state.isMantaDefeated, effects: state.isGameOver ? {} : state.effects, // [NEW] 침대 자리와 보스
+    spawnPoint: state.spawnPoint, isBossDefeated: state.isBossDefeated, isMantaDefeated: state.isMantaDefeated, effects: state.isGameOver ? {} : state.effects, // 침대 자리와 보스
   };
   try {                                                         // 저장 공간이 꽉 찼을 수도 있어서
     localStorage.setItem(CONFIG.PLAYER_STORAGE_KEY, JSON.stringify(data)); // 저장
@@ -173,7 +173,7 @@ export function loadPlayer() {
     state.isCreative = saved.isCreative === true;               // 모드
     state.isBossDefeated = saved.isBossDefeated === true;       // 보스
     state.isMantaDefeated = saved.isMantaDefeated === true;     // 바깥 섬 보스
-    readEffects(saved.effects);                                 // [NEW] 물약 효과
+    readEffects(saved.effects);                                 // 물약 효과
     state.health = readNumber(saved.health, 1, CONFIG.MAX_HEALTH, CONFIG.MAX_HEALTH); // 체력
     state.hunger = readNumber(saved.hunger, 0, CONFIG.MAX_HUNGER, CONFIG.MAX_HUNGER); // 배고픔
     state.timeOfDay = readNumber(saved.time, 0, 1, state.timeOfDay); // 시각
@@ -246,9 +246,9 @@ export function resetWorld() {
   Object.values(worldChanges).forEach((changes) => changes.clear()); // 세 세계의 바꾼 블록을 모두 지우고
   state.isBossDefeated = false;                                 // 보스도 다시 나타나게
   state.isMantaDefeated = false;                                // 가오리도
-  clearEffects();                                               // [NEW] 물약 효과
-  forgetAnimals();                                              // [NEW] 기르던 동물
-  resetJournal();                                               // [NEW] 모험 일지
+  clearEffects();                                               // 물약 효과
+  forgetAnimals();                                              // 기르던 동물
+  resetJournal();                                               // 모험 일지
   chestContents.clear();                                        // 상자 안 물건도 잊고
   growingBlocks.clear();                                        // 자라는 묘목·밀도 잊고
   state.armor = [null, null, null, null];                       // 갑옷도 벗고

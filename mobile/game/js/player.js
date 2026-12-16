@@ -15,7 +15,7 @@ import { hurtPlayer } from './health.js'; // 체력(health.js)에서 가져옵�
 import { getEnchantLevel, ITEM_TYPES } from './items.js'; // 물건(items.js)에서 가져옵니다.
 import { changeWorld } from './travel.js'; // 세계 이동(travel.js)에서 가져옵니다.
 import { showMessage } from './ui.js'; // 안내 글(ui.js)에서 가져옵니다.
-import { hasEffect } from './effects.js'; // [NEW] 물약 효과
+import { hasEffect } from './effects.js'; // 물약 효과
 import { playBlockSound, playEffect } from './audio.js'; // 소리(audio.js)에서 가져옵니다.
 
 /**
@@ -159,15 +159,15 @@ export function updatePlayer(dt) {
   const floorType = BLOCK_TYPES[getBlock(Math.floor(state.position.x), Math.floor(state.position.y - 0.1), Math.floor(state.position.z))]; // 밟고 있는 블록
   if (floorType.slow && state.isOnGround) speed *= CONFIG.MIRE_SLOW; // 수렁 모래에서는 발이 빠져 느림
   if (state.isInLava) speed *= 0.6;                             // 용암은 물보다 더 끈적함
-  if (hasEffect('speed')) speed *= CONFIG.SPEED_POTION;           // [NEW] 빠름 물약
-  if (state.isBlocking) speed *= CONFIG.SHIELD_SLOW;              // [NEW] 방패를 들면 천천히
+  if (hasEffect('speed')) speed *= CONFIG.SPEED_POTION;           // 빠름 물약
+  if (state.isBlocking) speed *= CONFIG.SHIELD_SLOW;              // 방패를 들면 천천히
   if (state.isFlying) speed = CONFIG.FLY_SPEED * (state.isSprinting ? CONFIG.FLY_SPRINT : 1); // 나는 속도
   const move = getMoveDirection().multiplyScalar(speed * dt);   // 이번 프레임에 걸어갈 거리
   if (state.isGliding) move.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).multiplyScalar(CONFIG.GLIDE_SPEED * Math.max(0.35, Math.cos(state.pitch)) * dt); // 활공은 보는 쪽으로 저절로 나아감
-  if (Math.abs(state.pushX) + Math.abs(state.pushZ) > 0.2) {      // [NEW] 보스에게 밀리는 중
-    move.x += state.pushX * dt; move.z += state.pushZ * dt;       // [NEW] 밀려남
-    const rest = Math.exp(-dt * 2.6);                             // [NEW] 점점 약해짐
-    state.pushX *= rest; state.pushZ *= rest;                     // [NEW] 줄이기
+  if (Math.abs(state.pushX) + Math.abs(state.pushZ) > 0.2) {      // 보스에게 밀리는 중
+    move.x += state.pushX * dt; move.z += state.pushZ * dt;       // 밀려남
+    const rest = Math.exp(-dt * 2.6);                             // 점점 약해짐
+    state.pushX *= rest; state.pushZ *= rest;                     // 줄이기
   }
   const body = { position: state.position, velocityY: state.velocityY, isOnGround: state.isOnGround, isInWater: state.isInWater, isOnLadder: state.isOnLadder, isFlying: state.isFlying, width: CONFIG.PLAYER_WIDTH, height: CONFIG.PLAYER_HEIGHT }; // 물리 계산용 몸 정보입니다. 사다리면 중력 없음
   const wasOnGround = state.isOnGround;                    // 지난 프레임에 땅에 있었는지
